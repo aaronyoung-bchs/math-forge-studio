@@ -26,7 +26,7 @@
       };
     }
 
-    function startSVGDrag(evt, probId, handleKey) {
+    function startSVGDrag(evt, figId, handleKey) {
       evt.preventDefault();
       evt.stopPropagation();
       const svgEl = evt.currentTarget.ownerSVGElement;
@@ -36,7 +36,7 @@
       const cy = parseFloat(evt.currentTarget.getAttribute('cy'));
       const grabOffsetX = (rawPt && Number.isFinite(cx)) ? (rawPt.x - cx) : 0;
       const grabOffsetY = (rawPt && Number.isFinite(cy)) ? (rawPt.y - cy) : 0;
-      activeSVGDrag = { probId, handleKey, grabOffsetX, grabOffsetY };
+      activeSVGDrag = { figId, handleKey, grabOffsetX, grabOffsetY };
 
       // Touch: the rest of a touch is always sent to the handle it started on, even after a redraw has
       // removed that handle from the page (then it never reaches window). Listen on the handle itself.
@@ -72,17 +72,17 @@
     function handleGlobalSVGDragMove(evt) {
       if (!activeSVGDrag) return;
       if (evt.cancelable) evt.preventDefault();
-      const { probId, handleKey, grabOffsetX, grabOffsetY } = activeSVGDrag;
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      const liveSvgEl = document.querySelector(`#svg-host-${probId} svg`);
+      const { figId, handleKey, grabOffsetX, grabOffsetY } = activeSVGDrag;
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const liveSvgEl = document.querySelector(`#svg-host-${figId} svg`);
       const pt = liveSvgEl ? getSVGCoordsFromEvent(evt, liveSvgEl, grabOffsetX, grabOffsetY) : null;
       if (!pt) {
         activeSVGDrag.missedMoves = (activeSVGDrag.missedMoves || 0) + 1; // counted in the bug-report drag log
         return;
       }
       activeSVGDrag.moves = (activeSVGDrag.moves || 0) + 1;
-      const d = prob.diagram;
+      const d = ref.fig.diagram;
 
       // 1. Triangle constraint solver
       if (d.shapeType === 'triangle') {
@@ -144,7 +144,7 @@
             pts.A.y = pts.C.y = Math.max(pts.B.y + 28, pt.y);
           }
         }
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -213,7 +213,7 @@
           if (idx === 0 || idx === 1) q[0].y = q[1].y = pt.y;
           else q[2].y = q[3].y = pt.y;
         }
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -223,7 +223,7 @@
         if (handleKey === 'cA') d.cAngA = Math.round(deg);
         else if (handleKey === 'cB') d.cAngB = Math.round(deg);
         else if (handleKey === 'cC') d.cAngC = Math.round(deg);
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -231,7 +231,7 @@
       if (d.shapeType === 'ngon' && handleKey === 'ngonR') {
         const dist = Math.hypot(pt.x - 140, pt.y - 98);
         d.ngonR = Math.max(36, Math.min(78, Math.round(dist)));
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -241,7 +241,7 @@
         if (d.irrVertices[idx]) {
           d.irrVertices[idx].x = d.irrSnapGrid ? Math.round(pt.x / 10) * 10 : Math.round(pt.x);
           d.irrVertices[idx].y = d.irrSnapGrid ? Math.round(pt.y / 10) * 10 : Math.round(pt.y);
-          refreshDiagramSVG(probId);
+          refreshDiagramSVG(figId);
         }
         return;
       }
@@ -253,7 +253,7 @@
         const minX = idx === 0 ? 28 : d.saXs[idx - 1] + 24;
         const maxX = idx === count - 1 ? 252 : d.saXs[idx + 1] - 24;
         d.saXs[idx] = Math.max(minX, Math.min(maxX, Math.round(pt.x)));
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -268,7 +268,7 @@
         const minA = idx === 0 ? 0 : d.aaRayAngles[idx - 1] + AA_MIN_GAP;
         const maxA = idx === count - 1 ? 180 : d.aaRayAngles[idx + 1] - AA_MIN_GAP;
         d.aaRayAngles[idx] = Math.max(minA, Math.min(maxA, clampedDeg));
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -282,7 +282,7 @@
         const snapped = Math.round(rawVal / step) * step;
         if (handleKey === 'nl1') d.nlVal1 = Number(snapped.toFixed(2));
         else if (handleKey === 'nl2') d.nlVal2 = Number(snapped.toFixed(2));
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -296,7 +296,7 @@
           const gy = max - ((pt.y - 20) / 156) * (max - min);
           d.cpPoints[idx].x = Math.max(min, Math.min(max, Math.round(gx)));
           d.cpPoints[idx].y = Math.max(min, Math.min(max, Math.round(gy)));
-          refreshDiagramSVG(probId);
+          refreshDiagramSVG(figId);
         }
         return;
       }
@@ -322,7 +322,7 @@
             if (d.simParallel) bt.D.y = bt.E.y = Math.max(bt.A.y + 48, pt.y);
             else bt.E.y = Math.max(bt.B.y + 40, pt.y);
           }
-          refreshDiagramSVG(probId);
+          refreshDiagramSVG(figId);
           return;
         }
 
@@ -344,7 +344,7 @@
               d.nstRatio = Math.max(0.24, Math.min(0.82, Number(rawT.toFixed(2))));
             }
           }
-          refreshDiagramSVG(probId);
+          refreshDiagramSVG(figId);
           return;
         }
 
@@ -363,7 +363,7 @@
             sp.C.x = Math.max(sp.B.x + 28, pt.x);
             sp.C.y = pt.y;
           }
-          refreshDiagramSVG(probId);
+          refreshDiagramSVG(figId);
           return;
         }
       }
@@ -371,20 +371,21 @@
 
     function endSVGDrag() {
       if (!activeSVGDrag) return;
-      const { probId, releaseTouch } = activeSVGDrag;
+      const { figId, releaseTouch } = activeSVGDrag;
       if (releaseTouch) releaseTouch();
       activeSVGDrag = null;
       // Draw the final position now instead of waiting for the next frame
       if (dragRedrawFrame !== null) {
         cancelAnimationFrame(dragRedrawFrame);
         dragRedrawFrame = null;
-        drawDiagramNow(probId);
+        drawDiagramNow(figId);
       }
-      const prob = problems.find(p => p.id === probId);
-      if (prob && prob.diagram && (prob.diagram.shapeType === 'coordplane' || prob.diagram.shapeType === 'numberline')) {
-        renderProblem(probId);
-      } else if (prob && prob.diagram && prob.diagram.shapeType === 'angleaddition') {
-        refreshDiagramSVG(probId);
+      const ref = findFigure(figId);
+      const endedType = ref ? ref.fig.diagram.shapeType : '';
+      if (endedType === 'coordplane' || endedType === 'numberline') {
+        renderProblem(ref.prob.id);
+      } else if (endedType === 'angleaddition') {
+        refreshDiagramSVG(figId);
       }
       persistWorksheetToStorage();
     }

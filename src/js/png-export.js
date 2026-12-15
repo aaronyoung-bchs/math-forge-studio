@@ -3,8 +3,8 @@
      * HIGH-RESOLUTION PNG EXPORT FOR LMS UPLOADS (OTUS, WAYGROUND, GOOGLE FORMS)
      * ============================================================================
      */
-    function copyDiagramAsPNG(probId) {
-      const host = document.getElementById(`svg-host-${probId}`);
+    function copyDiagramAsPNG(figId) {
+      const host = document.getElementById(`svg-host-${figId}`);
       const svgEl = host ? host.querySelector('svg') : null;
       if (!svgEl) return;
 
@@ -38,7 +38,7 @@
             }
           } catch (err) {
             const link = document.createElement('a');
-            link.download = `mathforge-figure-${probId}.png`;
+            link.download = `mathforge-figure-${figId}.png`;
             link.href = canvas.toDataURL('image/png');
             link.click();
             showToast('Downloaded high-res figure PNG');

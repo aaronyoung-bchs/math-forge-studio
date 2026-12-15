@@ -775,11 +775,7 @@
     const STORAGE_KEY = 'math_forge_studio_alpha_v2';
 
     function pushUndoState() {
-      undoStack.push(JSON.stringify({
-        title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
-        columns: worksheetColumns,
-        problems
-      }));
+      undoStack.push(JSON.stringify(worksheetSnapshot()));
       if (undoStack.length > 30) undoStack.shift();
     }
 
@@ -789,7 +785,7 @@
         return;
       }
       const prev = JSON.parse(undoStack.pop());
-      problems = prev.problems;
+      problems = normalizeProblems(prev.problems);
       worksheetColumns = prev.columns || 1;
       const titleEl = document.getElementById('worksheet-title-input');
       if (titleEl) titleEl.value = prev.title || 'Untitled Worksheet';
@@ -823,12 +819,7 @@
       clearTimeout(pendingSaveTimer);
       pendingSaveTimer = null;
       try {
-        const payload = {
-          title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
-          columns: worksheetColumns,
-          problems
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(worksheetSnapshot()));
         const badge = document.getElementById('autosave-status');
         if (badge) {
           badge.textContent = '✓ Auto-Saved';
@@ -846,7 +837,8 @@
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.problems) && parsed.problems.length > 0) {
-          problems = parsed.problems;
+          problems = normalizeProblems(parsed.problems);
+          if (problems.length === 0) problems = createBlankProblems();
           worksheetColumns = parsed.columns || 1;
           const titleEl = document.getElementById('worksheet-title-input');
           if (titleEl && parsed.title) titleEl.value = parsed.title;
@@ -860,14 +852,7 @@
 
     function exportWorksheetFile() {
       const title = (document.getElementById('worksheet-title-input')?.value || 'worksheet').trim();
-      const payload = {
-        app: 'Math Forge Studio Alpha',
-        version: 2,
-        build: APP_BUILD,
-        title,
-        columns: worksheetColumns,
-        problems
-      };
+      const payload = { ...worksheetSnapshot({ app: 'Math Forge Studio Alpha', version: 2, build: APP_BUILD }), title };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -885,7 +870,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-15i';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-15j';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -895,6 +880,8 @@
       if (typeof a === 'string') {
         const idx = problems.findIndex(p => p.id === a);
         if (idx !== -1) return `#${idx + 1}`;                 // problem ids → problem numbers
+        const ref = a.startsWith('fig-') ? findFigure(a) : null;
+        if (ref) return `#${problems.indexOf(ref.prob) + 1} fig ${ref.index + 1}`;   // figure ids → problem and figure numbers
         return a.length > 40 ? JSON.stringify(a.slice(0, 40) + '…') : JSON.stringify(a);
       }
       if (typeof a === 'number' || typeof a === 'boolean') return String(a);
@@ -948,10 +935,10 @@
     // Drags get their own log lines: what was grabbed, with what (trackpad/mouse vs touchscreen), and how the drag went
     {
       const originalStart = window.startSVGDrag;
-      window.startSVGDrag = function (evt, probId, handleKey) {
+      window.startSVGDrag = function (evt, figId, handleKey) {
         const viaTouch = evt.type.startsWith('touch') || !!(evt.sourceCapabilities && evt.sourceCapabilities.firesTouchEvents);
-        const shapeType = problems.find(p => p.id === probId)?.diagram?.shapeType || '?';
-        logAction(`drag start: ${describeArg(probId)} ${shapeType} handle ${handleKey} via ${viaTouch ? 'touch' : 'mouse/trackpad'} (${evt.type})`);
+        const shapeType = findFigure(figId)?.fig.diagram.shapeType || '?';
+        logAction(`drag start: ${describeArg(figId)} ${shapeType} handle ${handleKey} via ${viaTouch ? 'touch' : 'mouse/trackpad'} (${evt.type})`);
         const result = originalStart.apply(this, arguments);
         if (activeSVGDrag) { activeSVGDrag.moves = 0; activeSVGDrag.missedMoves = 0; activeSVGDrag.startedAt = performance.now(); }
         return result;
@@ -998,7 +985,7 @@
         title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
         columns: worksheetColumns,
         answerKeyOn: showAnswerKey,
-        problems
+        problems: compactProblems(problems)
       };
     }
 
@@ -1035,7 +1022,7 @@
     function buildCompactReport(maxSteps) {
       const clean = (s) => String(s).replace(/[{}]/g, '');
       const mins = ((performance.now() - PAGE_START) / 60000).toFixed(1);
-      const probs = problems.map((p, i) => `${i + 1}:${p.qType || 'open'}${p.hasDiagram && p.diagram ? '/' + p.diagram.shapeType : ''}`).join(' ');
+      const probs = problems.map((p, i) => `${i + 1}:${p.qType || 'open'}${(p.figures || []).map(f => '/' + f.diagram.shapeType).join('')}`).join(' ');
       const errs = recentErrors.length ? recentErrors.map(e => `${e.t} ${e.kind}: ${e.message.slice(0, 120)} ${e.where}`).join('\n') : 'none';
       const steps = recentActions.slice(-maxSteps).map(a => `${a.t} ${a.text}${a.count > 1 ? ` (x${a.count})` : ''}`).join('\n');
       return clean([
@@ -1107,8 +1094,10 @@
         try {
           const parsed = JSON.parse(e.target.result);
           if (!parsed || !Array.isArray(parsed.problems)) throw new Error('Invalid file');
+          const loaded = normalizeProblems(parsed.problems);
+          if (loaded.length === 0) throw new Error('No problems in file');
           pushUndoState();
-          problems = parsed.problems;
+          problems = loaded;
           worksheetColumns = parsed.columns || 1;
           const titleEl = document.getElementById('worksheet-title-input');
           if (titleEl && parsed.title) titleEl.value = parsed.title;
@@ -1416,39 +1405,7 @@
 
     // Start with a completely blank worksheet (1 empty problem block)
     function createBlankProblems() {
-      return [
-        {
-          id: 'prob-1',
-          qType: 'open',
-          workspaceSize: 'medium',
-          questionHTML: '',
-          answerHTML: '',
-          hasDiagram: false,
-          diagramOpen: true,
-          diagram: getDefaultDiagramState('triangle'),
-          mcLayout: '2x2',
-          mcCorrect: 0,
-          mcChoices: ['', '', '', ''],
-          matchStyle: 'blank',
-          matchPairs: [
-            { left: '', right: '', answerLetter: 'A' },
-            { left: '', right: '', answerLetter: 'B' },
-            { left: '', right: '', answerLetter: 'C' }
-          ],
-          graphKind: 'coordplane',
-          graphDiagram: getDefaultDiagramState('coordplane'),
-          multiParts: [
-            { prompt: '', answer: '' },
-            { prompt: '', answer: '' }
-          ],
-          proofGiven: '',
-          proofProve: '',
-          proofRows: [
-            { statement: '', reason: '', hideStatement: false, hideReason: true },
-            { statement: '', reason: '', hideStatement: true, hideReason: false }
-          ]
-        }
-      ];
+      return [createProblem('prob-1')];
     }
 
     let problems = createBlankProblems();
@@ -1562,6 +1519,150 @@
       persistWorksheetToStorage();
     }
 
+    /**
+     * ============================================================================
+     * QUESTIONS AND THEIR FIGURES (roadmap Step 2.2, audit D1 and D2)
+     * ============================================================================
+     * Each question keeps a list of figures: prob.figures = [{ id, open, diagram }].
+     * A figure's id (not the question's) is what the figure editor, drawing, dragging
+     * and PNG copy use, so one question can later hold several figures.
+     * In memory a figure's diagram has every setting filled in. Saves, files and undo
+     * snapshots keep only the settings that differ from the defaults (D2), and loading
+     * fills the rest back in. Worksheets saved before Build 2026-12-15j (one `diagram`
+     * per question) are upgraded when they load.
+     */
+
+    // D1: the one place a new question is made
+    function createProblem(id) {
+      return {
+        id,
+        qType: 'open',
+        workspaceSize: 'medium',
+        questionHTML: '',
+        answerHTML: '',
+        figures: [],
+        mcLayout: '2x2',
+        mcCorrect: 0,
+        mcChoices: ['', '', '', ''],
+        matchStyle: 'blank',
+        matchPairs: [
+          { left: '', right: '', answerLetter: 'A' },
+          { left: '', right: '', answerLetter: 'B' },
+          { left: '', right: '', answerLetter: 'C' }
+        ],
+        graphKind: 'coordplane',
+        multiParts: [
+          { prompt: '', answer: '' },
+          { prompt: '', answer: '' }
+        ],
+        proofGiven: '',
+        proofProve: '',
+        proofRows: [
+          { statement: '', reason: '', hideStatement: false, hideReason: true },
+          { statement: '', reason: '', hideStatement: true, hideReason: false }
+        ]
+      };
+    }
+
+    function newFigureId() {
+      return 'fig-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function makeFigure(shapeType, existingDiagram) {
+      return { id: newFigureId(), open: true, diagram: switchDiagramType(existingDiagram, shapeType) };
+    }
+
+    // Look up a figure by its id: { prob, fig, index }, or null
+    function findFigure(figId) {
+      for (const prob of problems) {
+        const figs = prob.figures || [];
+        for (let i = 0; i < figs.length; i++) {
+          if (figs[i].id === figId) return { prob, fig: figs[i], index: i };
+        }
+      }
+      return null;
+    }
+
+    // Used by figure-editor boxes that write straight into a setting
+    function figState(figId) {
+      const ref = findFigure(figId);
+      return ref ? ref.fig.diagram : {};
+    }
+
+    // D2: keep only what differs from the defaults
+    function compactDiagram(d) {
+      if (!d || typeof d !== 'object') return d;
+      const base = getDefaultDiagramState(d.shapeType || 'triangle');
+      const out = { shapeType: d.shapeType || 'triangle' };
+      for (const k of Object.keys(d)) {
+        if (k === 'shapeType') continue;
+        if (JSON.stringify(d[k]) !== JSON.stringify(base[k])) out[k] = d[k];
+      }
+      return out;
+    }
+
+    function expandDiagram(d) {
+      return switchDiagramType(d && typeof d === 'object' ? d : null, (d && d.shapeType) || 'triangle');
+    }
+
+    function compactProblems(list) {
+      return list.map(p => {
+        const out = { ...p, figures: (p.figures || []).map(f => ({ ...f, diagram: compactDiagram(f.diagram) })) };
+        if (p.graphDiagram) out.graphDiagram = compactDiagram(p.graphDiagram);
+        return out;
+      });
+    }
+
+    // Upgrade older saves and fill in every setting. Safe to run on worksheets that are already current.
+    function normalizeProblems(list) {
+      return (list || []).filter(p => p && typeof p === 'object').map((p, i) => {
+        const prob = { ...createProblem(p.id || ('prob-' + Date.now() + '-' + i)), ...p };
+        // Decide from the saved question itself, before the defaults above filled in an empty list
+        if (!Array.isArray(p.figures)) {
+          prob.figures = (p.hasDiagram && p.diagram)
+            ? [{ id: newFigureId(), open: p.diagramOpen !== false, diagram: p.diagram }]
+            : [];
+        }
+        delete prob.hasDiagram;
+        delete prob.diagram;
+        delete prob.diagramOpen;
+        const seen = new Set();
+        prob.figures = prob.figures.filter(f => f && typeof f === 'object').map(f => {
+          let id = f.id;
+          if (!id || seen.has(id)) id = newFigureId();
+          seen.add(id);
+          return { id, open: f.open !== false, diagram: expandDiagram(f.diagram) };
+        });
+        if (prob.graphDiagram) prob.graphDiagram = expandDiagram(prob.graphDiagram);
+        return prob;
+      });
+    }
+
+    // A worksheet as saved: what localStorage, .mathforge files and undo snapshots hold
+    function worksheetSnapshot(extra) {
+      return {
+        ...(extra || {}),
+        title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
+        columns: worksheetColumns,
+        problems: compactProblems(problems)
+      };
+    }
+
+    // Audit D3: one way to finish a change. Takes the undo snapshot, makes the change,
+    // then redraws (one question, or 'all') and saves. Return false from change() to cancel.
+    function commitChange(redraw, change, options) {
+      const undo = !options || options.undo !== false;
+      if (undo) pushUndoState();
+      const result = change();
+      if (result === false) {
+        if (undo) undoStack.pop();
+        return false;
+      }
+      if (redraw === 'all') renderProblems();
+      else if (redraw) renderProblem(redraw);
+      persistWorksheetToStorage();
+      return result;
+    }
     /**
      * ============================================================================
      * TAB-STEPPING INSIDE MATH SLOTS & SLASH COMMAND PALETTE (/)
@@ -2194,42 +2295,11 @@
      * ============================================================================
      */
     function addProblemBlock() {
-      pushUndoState();
       const newId = 'prob-' + Date.now();
-      activeProblemId = newId;
-      problems.push({
-        id: newId,
-        qType: 'open',
-        workspaceSize: 'medium',
-        questionHTML: '',
-        answerHTML: '',
-        hasDiagram: false,
-        diagramOpen: true,
-        diagram: getDefaultDiagramState('triangle'),
-        mcLayout: '2x2',
-        mcCorrect: 0,
-        mcChoices: ['', '', '', ''],
-        matchStyle: 'blank',
-        matchPairs: [
-          { left: '', right: '', answerLetter: 'A' },
-          { left: '', right: '', answerLetter: 'B' },
-          { left: '', right: '', answerLetter: 'C' }
-        ],
-        graphKind: 'coordplane',
-        graphDiagram: getDefaultDiagramState('coordplane'),
-        multiParts: [
-          { prompt: '', answer: '' },
-          { prompt: '', answer: '' }
-        ],
-        proofGiven: '',
-        proofProve: '',
-        proofRows: [
-          { statement: '', reason: '', hideStatement: false, hideReason: true },
-          { statement: '', reason: '', hideStatement: true, hideReason: false }
-        ]
+      commitChange('all', () => {
+        activeProblemId = newId;
+        problems.push(createProblem(newId));
       });
-      renderProblems();
-      persistWorksheetToStorage();
       const newEditable = document.querySelector(`[data-prob-id="${newId}"][data-field="questionHTML"]`);
       if (newEditable) newEditable.focus();
       showToast('Added new problem block');
@@ -2238,14 +2308,13 @@
     function duplicateProblem(probId) {
       const idx = problems.findIndex(p => p.id === probId);
       if (idx === -1) return;
-      pushUndoState();
-      const copy = JSON.parse(JSON.stringify(problems[idx]));
-      copy.id = 'prob-' + Date.now();
-      copy.diagramOpen = false;
-      problems.splice(idx + 1, 0, copy);
-      activeProblemId = copy.id;
-      renderProblems();
-      persistWorksheetToStorage();
+      commitChange('all', () => {
+        const copy = JSON.parse(JSON.stringify(problems[idx]));
+        copy.id = 'prob-' + Date.now();
+        copy.figures = (copy.figures || []).map(f => ({ ...f, id: newFigureId(), open: false }));
+        problems.splice(idx + 1, 0, copy);
+        activeProblemId = copy.id;
+      });
       showToast(`Duplicated Problem ${idx + 1}`);
     }
 
@@ -2253,27 +2322,23 @@
       const idx = problems.findIndex(p => p.id === probId);
       const targetIdx = idx + direction;
       if (idx === -1 || targetIdx < 0 || targetIdx >= problems.length) return;
-      pushUndoState();
-      const [moved] = problems.splice(idx, 1);
-      problems.splice(targetIdx, 0, moved);
-      activeProblemId = moved.id;
-      renderProblems();
-      persistWorksheetToStorage();
+      commitChange('all', () => {
+        const [moved] = problems.splice(idx, 1);
+        problems.splice(targetIdx, 0, moved);
+        activeProblemId = moved.id;
+      });
     }
 
     function changeQuestionType(probId, newType) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
-      pushUndoState();
-      prob.qType = newType;
-      if (newType === 'graphing' && !prob.graphDiagram) {
-        prob.graphDiagram = getDefaultDiagramState(prob.graphKind || 'coordplane');
-      }
-      if (newType === 'proof') {
-        switchPaletteTab('geometry');
-      }
-      renderProblem(probId);
-      persistWorksheetToStorage();
+      commitChange(probId, () => {
+        prob.qType = newType;
+        if (newType === 'graphing' && !prob.graphDiagram) {
+          prob.graphDiagram = getDefaultDiagramState(prob.graphKind || 'coordplane');
+        }
+      });
+      if (newType === 'proof') switchPaletteTab('geometry');
       const labels = {
         open: 'Open Response',
         mc: 'Multiple Choice',
@@ -2309,37 +2374,43 @@
     function addTemplateItem(probId, kind) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
-      if (kind === 'mc') {
-        if (prob.mcChoices.length >= 6) return;
-        prob.mcChoices.push('');
-      } else if (kind === 'matching') {
-        if (prob.matchPairs.length >= 8) return;
-        const nextLetter = String.fromCharCode(65 + prob.matchPairs.length);
-        prob.matchPairs.push({ left: '', right: '', answerLetter: nextLetter });
-      } else if (kind === 'multipart') {
-        if (prob.multiParts.length >= 6) return;
-        prob.multiParts.push({ prompt: '', answer: '' });
-      } else if (kind === 'proof') {
-        if (prob.proofRows.length >= 10) return;
-        prob.proofRows.push({ statement: '', reason: '', hideStatement: false, hideReason: true });
-      }
-      renderProblem(probId);
+      commitChange(probId, () => {
+        if (kind === 'mc') {
+          if (prob.mcChoices.length >= 6) return false;
+          prob.mcChoices.push('');
+        } else if (kind === 'matching') {
+          if (prob.matchPairs.length >= 8) return false;
+          const nextLetter = String.fromCharCode(65 + prob.matchPairs.length);
+          prob.matchPairs.push({ left: '', right: '', answerLetter: nextLetter });
+        } else if (kind === 'multipart') {
+          if (prob.multiParts.length >= 6) return false;
+          prob.multiParts.push({ prompt: '', answer: '' });
+        } else if (kind === 'proof') {
+          if (prob.proofRows.length >= 10) return false;
+          prob.proofRows.push({ statement: '', reason: '', hideStatement: false, hideReason: true });
+        } else {
+          return false;
+        }
+      });
     }
 
     function removeTemplateItem(probId, kind, idx) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
-      if (kind === 'mc' && prob.mcChoices.length > 2) {
-        prob.mcChoices.splice(idx, 1);
-        if (prob.mcCorrect >= prob.mcChoices.length) prob.mcCorrect = 0;
-      } else if (kind === 'matching' && prob.matchPairs.length > 2) {
-        prob.matchPairs.splice(idx, 1);
-      } else if (kind === 'multipart' && prob.multiParts.length > 1) {
-        prob.multiParts.splice(idx, 1);
-      } else if (kind === 'proof' && prob.proofRows.length > 1) {
-        prob.proofRows.splice(idx, 1);
-      }
-      renderProblem(probId);
+      commitChange(probId, () => {
+        if (kind === 'mc' && prob.mcChoices.length > 2) {
+          prob.mcChoices.splice(idx, 1);
+          if (prob.mcCorrect >= prob.mcChoices.length) prob.mcCorrect = 0;
+        } else if (kind === 'matching' && prob.matchPairs.length > 2) {
+          prob.matchPairs.splice(idx, 1);
+        } else if (kind === 'multipart' && prob.multiParts.length > 1) {
+          prob.multiParts.splice(idx, 1);
+        } else if (kind === 'proof' && prob.proofRows.length > 1) {
+          prob.proofRows.splice(idx, 1);
+        } else {
+          return false;
+        }
+      });
     }
 
     // Matching answer-key letters: save while typing (keeping the cursor in place), redraw once the box is left
@@ -2363,13 +2434,13 @@
         if (inOrderCount(best) === 0) break;
       }
       if (!best) return;
-      pushUndoState();
-      const oldRights = pairs.map(p => p.right);
-      best.forEach((oldIdx, k) => { pairs[k].right = oldRights[oldIdx]; });
-      pairs.forEach((p, i) => {
-        if (answers[i] !== -1) p.answerLetter = String.fromCharCode(65 + best.indexOf(answers[i]));
+      commitChange(probId, () => {
+        const oldRights = pairs.map(p => p.right);
+        best.forEach((oldIdx, k) => { pairs[k].right = oldRights[oldIdx]; });
+        pairs.forEach((p, i) => {
+          if (answers[i] !== -1) p.answerLetter = String.fromCharCode(65 + best.indexOf(answers[i]));
+        });
       });
-      renderProblem(probId);
       showToast('Right column shuffled. The answer key moved with it.');
     }
 
@@ -2405,10 +2476,7 @@
         showToast('Worksheet must have at least 1 problem');
         return;
       }
-      pushUndoState();
-      problems = problems.filter(p => p.id !== probId);
-      renderProblems();
-      persistWorksheetToStorage();
+      commitChange('all', () => { problems = problems.filter(p => p.id !== probId); });
       showToast('Removed problem block');
     }
 
@@ -2452,18 +2520,17 @@
       showToast('Worksheet cleared to blank state');
     }
 
+    // "+ Figure" adds a triangle; "✓ Figure" removes the question's figure (Undo brings it back)
     function toggleDiagramOnProblem(probId) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
-      pushUndoState();
-      prob.hasDiagram = !prob.hasDiagram;
-      if (prob.hasDiagram && !prob.diagram) {
-        prob.diagram = getDefaultDiagramState('triangle');
-      }
-      prob.diagramOpen = true;
-      if (prob.hasDiagram) switchPaletteTab('geometry');
-      renderProblem(probId);
-      persistWorksheetToStorage();
+      const removing = prob.figures.length > 0;
+      commitChange(probId, () => {
+        if (removing) prob.figures = [];
+        else prob.figures.push(makeFigure('triangle'));
+      });
+      if (removing) showToast('Figure removed. Press Undo to get it back.');
+      else switchPaletteTab('geometry');
     }
 
     // A figure stores settings for every figure type, so switching types keeps the rest: going back restores what you had.
@@ -2473,35 +2540,36 @@
       return { ...getDefaultDiagramState(shapeType), ...existing, shapeType };
     }
 
-    function resetDiagramToDefaults(probId) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      pushUndoState();
-      prob.diagram = getDefaultDiagramState(prob.diagram.shapeType);
-      renderProblem(probId);
-      persistWorksheetToStorage();
+    function resetDiagramToDefaults(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      commitChange(ref.prob.id, () => { ref.fig.diagram = getDefaultDiagramState(ref.fig.diagram.shapeType); });
       showToast('Figure reset to its starting settings. Press Undo to get yours back.');
     }
 
-    function toggleDiagramControls(probId) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob) return;
-      prob.diagramOpen = !prob.diagramOpen;
-      renderProblem(probId);
+    function toggleDiagramControls(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      ref.fig.open = !ref.fig.open;
+      renderProblem(ref.prob.id);
+    }
+
+    // Put a figure of this type in the question: changes the question's first figure, or adds one if it has none.
+    // Returns the figure so callers can adjust its settings.
+    function placeFigureInProblem(targetProb, shapeType) {
+      problems.forEach(p => (p.figures || []).forEach(f => { f.open = false; }));   // keep the worksheet tidy: one open editor
+      let fig = targetProb.figures[0];
+      if (fig) fig.diagram = switchDiagramType(fig.diagram, shapeType);
+      else targetProb.figures.push(fig = makeFigure(shapeType));
+      fig.open = true;
+      return fig;
     }
 
     function insertDiagramInProblem(probId, shapeType) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
       if (!targetProb) return;
-      pushUndoState();
-      // Collapse other open figure editors to keep the worksheet clean
-      problems.forEach(p => { if (p.id !== targetProb.id) p.diagramOpen = false; });
-      targetProb.hasDiagram = true;
-      targetProb.diagramOpen = true;
-      targetProb.diagram = switchDiagramType(targetProb.diagram, shapeType);
+      commitChange('all', () => { placeFigureInProblem(targetProb, shapeType); });
       switchPaletteTab('geometry');
-      renderProblems();
-      persistWorksheetToStorage();
       showToast(`Inserted ${shapeType} diagram in Problem ${problems.indexOf(targetProb) + 1}`);
     }
 
@@ -2521,20 +2589,15 @@
     function insertSimilarityDiagramInProblem(probId, simMode) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
       if (!targetProb) return;
-      pushUndoState();
-      problems.forEach(p => { if (p.id !== targetProb.id) p.diagramOpen = false; });
-      targetProb.hasDiagram = true;
-      targetProb.diagramOpen = true;
-      const diag = switchDiagramType(targetProb.diagram, 'simcong');
-      diag.simMode = simMode;
-      if (simMode === 'shared') {
-        diag.simTicks = true;
-        diag.simReflexiveTick = true;
-      }
-      targetProb.diagram = diag;
+      commitChange('all', () => {
+        const diag = placeFigureInProblem(targetProb, 'simcong').diagram;
+        diag.simMode = simMode;
+        if (simMode === 'shared') {
+          diag.simTicks = true;
+          diag.simReflexiveTick = true;
+        }
+      });
       switchPaletteTab('geometry');
-      renderProblems();
-      persistWorksheetToStorage();
       const modeNames = {
         bowtie: 'Bowtie / Hourglass Triangles',
         nested: 'Nested / Proportionality Triangles',
@@ -2560,35 +2623,33 @@
     // While a figure is being dragged, redraw at most once per screen frame and save only when the drag ends (audit B1)
     let dragRedrawFrame = null;
 
-    function drawDiagramNow(probId) {
-      const prob = problems.find(p => p.id === probId);
-      const host = document.getElementById(`svg-host-${probId}`);
-      if (prob && host) {
-        host.innerHTML = generateGeometrySVG(prob.diagram, probId);
+    function drawDiagramNow(figId) {
+      const ref = findFigure(figId);
+      const host = document.getElementById(`svg-host-${figId}`);
+      if (ref && host) {
+        host.innerHTML = generateGeometrySVG(ref.fig.diagram, figId);
       }
     }
 
-    function refreshDiagramSVG(probId) {
-      if (activeSVGDrag && activeSVGDrag.probId === probId) {
+    function refreshDiagramSVG(figId) {
+      if (activeSVGDrag && activeSVGDrag.figId === figId) {
         if (dragRedrawFrame === null) {
-          dragRedrawFrame = requestAnimationFrame(() => { dragRedrawFrame = null; drawDiagramNow(probId); });
+          dragRedrawFrame = requestAnimationFrame(() => { dragRedrawFrame = null; drawDiagramNow(figId); });
         }
         return;
       }
-      drawDiagramNow(probId);
+      drawDiagramNow(figId);
       persistWorksheetToStorage();
     }
 
-    function updateDiagramProp(probId, key, val, fullRerender = false) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      const d = prob.diagram;
+    function updateDiagramProp(figId, key, val, fullRerender = false) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const prob = ref.prob;
+      const d = ref.fig.diagram;
 
       if (key === 'shapeType') {
-        pushUndoState();
-        prob.diagram = switchDiagramType(d, val);
-        renderProblem(probId);
-        persistWorksheetToStorage();
+        commitChange(prob.id, () => { ref.fig.diagram = switchDiagramType(d, val); });
         return;
       }
 
@@ -2627,7 +2688,7 @@
           d.sideBC = '10 cm';
           d.sideAC = '12 cm';
         }
-        renderProblem(probId);
+        renderProblem(prob.id);
         return;
       }
 
@@ -2635,7 +2696,7 @@
         d.quadPreset = val;
         d.quadPts = getQuadPresetCoords(val);
         d.qDiagRightAngle = (val === 'rhombus' || val === 'square' || val === 'kite');
-        renderProblem(probId);
+        renderProblem(prob.id);
         return;
       }
 
@@ -2648,25 +2709,25 @@
           for (let i = 1; i < count - 1; i++) a[i] = a[0] + Math.round((90 * i) / (count - 1));
           if (/^\s*\d+(\.\d+)?\s*°?\s*$/.test(d.aaTotalLabel || '')) d.aaTotalLabel = '90°';
         }
-        renderProblem(probId);
+        renderProblem(prob.id);
         return;
       }
 
       if (key === 'ngonSides') {
         d.ngonSides = Math.max(3, Math.min(20, parseInt(val, 10) || 6));
-        renderProblem(probId);
+        renderProblem(prob.id);
         return;
       }
 
       d[key] = val;
       if (fullRerender) {
-        renderProblem(probId);
+        renderProblem(prob.id);
       } else {
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
       }
     }
 
-    function handleDiagramInput(probId, key, inputEl) {
+    function handleDiagramInput(figId, key, inputEl) {
       let val = inputEl.value;
       const replaced = val
         .replace(/deg|\^o/gi, '°')
@@ -2680,31 +2741,34 @@
         inputEl.value = replaced;
         val = replaced;
       }
-      updateDiagramProp(probId, key, val, false);
+      updateDiagramProp(figId, key, val, false);
     }
 
-    function appendDegreeToDiagramField(probId, key) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      const cur = String(prob.diagram[key] || '');
+    function appendDegreeToDiagramField(figId, key) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      const cur = String(ref.fig.diagram[key] || '');
       if (!cur.endsWith('°')) {
-        prob.diagram[key] = cur + '°';
-        renderProblem(probId);
+        ref.fig.diagram[key] = cur + '°';
+        renderProblem(prob.id);
       }
     }
 
-    function updateTableOrMatrixCell(probId, kind, r, c, val) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      if (kind === 'table') prob.diagram.tblCells[r][c] = val;
-      else prob.diagram.matCells[r][c] = val;
-      refreshDiagramSVG(probId);
+    function updateTableOrMatrixCell(figId, kind, r, c, val) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      if (kind === 'table') ref.fig.diagram.tblCells[r][c] = val;
+      else ref.fig.diagram.matCells[r][c] = val;
+      refreshDiagramSVG(figId);
     }
 
-    function addIrregularVertex(probId) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      const vList = prob.diagram.irrVertices;
+    function addIrregularVertex(figId) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      const vList = ref.fig.diagram.irrVertices;
       if (vList.length >= 10) return;
       const nextLetter = String.fromCharCode(65 + vList.length);
       const last = vList[vList.length - 1];
@@ -2716,104 +2780,115 @@
         angle: '',
         side: ''
       });
-      renderProblem(probId);
+      renderProblem(prob.id);
     }
 
-    function removeIrregularVertex(probId, idx) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      if (prob.diagram.irrVertices.length <= 3) return;
-      prob.diagram.irrVertices.splice(idx, 1);
-      renderProblem(probId);
+    function removeIrregularVertex(figId, idx) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      if (ref.fig.diagram.irrVertices.length <= 3) return;
+      ref.fig.diagram.irrVertices.splice(idx, 1);
+      renderProblem(prob.id);
     }
 
-    function adjustParallelLines(probId, delta) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      prob.diagram.plCount = Math.max(2, Math.min(4, (prob.diagram.plCount || 2) + delta));
-      renderProblem(probId);
+    function adjustParallelLines(figId, delta) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      ref.fig.diagram.plCount = Math.max(2, Math.min(4, (ref.fig.diagram.plCount || 2) + delta));
+      renderProblem(prob.id);
     }
 
-    function adjustTransversals(probId, delta) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      prob.diagram.trCount = Math.max(1, Math.min(3, (prob.diagram.trCount || 1) + delta));
-      renderProblem(probId);
+    function adjustTransversals(figId, delta) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      ref.fig.diagram.trCount = Math.max(1, Math.min(3, (ref.fig.diagram.trCount || 1) + delta));
+      renderProblem(prob.id);
     }
 
-    function selectParallelIntersection(probId, ixKey) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      prob.diagram.plSelectedIx = ixKey;
-      renderProblem(probId);
+    function selectParallelIntersection(figId, ixKey) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      ref.fig.diagram.plSelectedIx = ixKey;
+      renderProblem(prob.id);
     }
 
-    function updateParallelIntersectionAngle(probId, ixKey, corner, val) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      if (!prob.diagram.plAngles) prob.diagram.plAngles = {};
-      if (!prob.diagram.plAngles[ixKey]) prob.diagram.plAngles[ixKey] = { tl: '', tr: '', br: '', bl: '' };
-      prob.diagram.plAngles[ixKey][corner] = val;
-      refreshDiagramSVG(probId);
+    function updateParallelIntersectionAngle(figId, ixKey, corner, val) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      if (!ref.fig.diagram.plAngles) ref.fig.diagram.plAngles = {};
+      if (!ref.fig.diagram.plAngles[ixKey]) ref.fig.diagram.plAngles[ixKey] = { tl: '', tr: '', br: '', bl: '' };
+      ref.fig.diagram.plAngles[ixKey][corner] = val;
+      refreshDiagramSVG(figId);
     }
 
-    function addCoordPoint(probId) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      if (!prob.diagram.cpPoints) prob.diagram.cpPoints = [];
-      const nextLabel = String.fromCharCode(65 + (prob.diagram.cpPoints.length % 26));
-      prob.diagram.cpPoints.push({ x: 0, y: 0, label: nextLabel });
-      renderProblem(probId);
+    function addCoordPoint(figId) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      if (!ref.fig.diagram.cpPoints) ref.fig.diagram.cpPoints = [];
+      const nextLabel = String.fromCharCode(65 + (ref.fig.diagram.cpPoints.length % 26));
+      ref.fig.diagram.cpPoints.push({ x: 0, y: 0, label: nextLabel });
+      renderProblem(prob.id);
       persistWorksheetToStorage();
     }
 
-    function updateCoordPoint(probId, idx, field, val) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram || !prob.diagram.cpPoints || !prob.diagram.cpPoints[idx]) return;
-      prob.diagram.cpPoints[idx][field] = (field === 'x' || field === 'y') ? Number(val) : val;
-      refreshDiagramSVG(probId);
+    function updateCoordPoint(figId, idx, field, val) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref || !ref.fig.diagram.cpPoints || !ref.fig.diagram.cpPoints[idx]) return;
+      ref.fig.diagram.cpPoints[idx][field] = (field === 'x' || field === 'y') ? Number(val) : val;
+      refreshDiagramSVG(figId);
       persistWorksheetToStorage();
     }
 
-    function removeCoordPoint(probId, idx) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram || !prob.diagram.cpPoints) return;
-      prob.diagram.cpPoints.splice(idx, 1);
-      renderProblem(probId);
+    function removeCoordPoint(figId, idx) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref || !ref.fig.diagram.cpPoints) return;
+      ref.fig.diagram.cpPoints.splice(idx, 1);
+      renderProblem(prob.id);
       persistWorksheetToStorage();
     }
 
-    function addCoordCurve(probId) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      if (!prob.diagram.cpCurves) prob.diagram.cpCurves = [];
-      if (prob.diagram.cpCurves.length >= 6) return;
+    function addCoordCurve(figId) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      if (!ref.fig.diagram.cpCurves) ref.fig.diagram.cpCurves = [];
+      if (ref.fig.diagram.cpCurves.length >= 6) return;
 
       const palette = ['#4f46e5', '#0d9488', '#e11d48', '#d97706', '#7c3aed', '#0284c7'];
-      const color = palette[prob.diagram.cpCurves.length % palette.length];
+      const color = palette[ref.fig.diagram.cpCurves.length % palette.length];
 
-      prob.diagram.cpCurves.push({ expr: '', color, label: '' });
-      renderProblem(probId);
+      ref.fig.diagram.cpCurves.push({ expr: '', color, label: '' });
+      renderProblem(prob.id);
       persistWorksheetToStorage();
     }
 
-    function removeCoordCurve(probId, idx) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram || !prob.diagram.cpCurves) return;
-      prob.diagram.cpCurves.splice(idx, 1);
-      renderProblem(probId);
+    function removeCoordCurve(figId, idx) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref || !ref.fig.diagram.cpCurves) return;
+      ref.fig.diagram.cpCurves.splice(idx, 1);
+      renderProblem(prob.id);
       persistWorksheetToStorage();
     }
 
-    function updateCoordCurve(probId, idx, field, val) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram || !prob.diagram.cpCurves || !prob.diagram.cpCurves[idx]) return;
-      prob.diagram.cpCurves[idx][field] = val;
+    function updateCoordCurve(figId, idx, field, val) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref || !ref.fig.diagram.cpCurves || !ref.fig.diagram.cpCurves[idx]) return;
+      ref.fig.diagram.cpCurves[idx][field] = val;
       if (field === 'expr') {
-        const note = document.getElementById(`curve-err-${probId}-${idx}`);
+        const note = document.getElementById(`curve-err-${figId}-${idx}`);
         if (note) note.classList.toggle('hidden', !val.trim() || !!compileMathRelation(val));
       }
-      refreshDiagramSVG(probId);
+      refreshDiagramSVG(figId);
       persistWorksheetToStorage();
     }
 
@@ -2973,7 +3048,7 @@
       };
     }
 
-    function startSVGDrag(evt, probId, handleKey) {
+    function startSVGDrag(evt, figId, handleKey) {
       evt.preventDefault();
       evt.stopPropagation();
       const svgEl = evt.currentTarget.ownerSVGElement;
@@ -2983,7 +3058,7 @@
       const cy = parseFloat(evt.currentTarget.getAttribute('cy'));
       const grabOffsetX = (rawPt && Number.isFinite(cx)) ? (rawPt.x - cx) : 0;
       const grabOffsetY = (rawPt && Number.isFinite(cy)) ? (rawPt.y - cy) : 0;
-      activeSVGDrag = { probId, handleKey, grabOffsetX, grabOffsetY };
+      activeSVGDrag = { figId, handleKey, grabOffsetX, grabOffsetY };
 
       // Touch: the rest of a touch is always sent to the handle it started on, even after a redraw has
       // removed that handle from the page (then it never reaches window). Listen on the handle itself.
@@ -3019,17 +3094,17 @@
     function handleGlobalSVGDragMove(evt) {
       if (!activeSVGDrag) return;
       if (evt.cancelable) evt.preventDefault();
-      const { probId, handleKey, grabOffsetX, grabOffsetY } = activeSVGDrag;
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      const liveSvgEl = document.querySelector(`#svg-host-${probId} svg`);
+      const { figId, handleKey, grabOffsetX, grabOffsetY } = activeSVGDrag;
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const liveSvgEl = document.querySelector(`#svg-host-${figId} svg`);
       const pt = liveSvgEl ? getSVGCoordsFromEvent(evt, liveSvgEl, grabOffsetX, grabOffsetY) : null;
       if (!pt) {
         activeSVGDrag.missedMoves = (activeSVGDrag.missedMoves || 0) + 1; // counted in the bug-report drag log
         return;
       }
       activeSVGDrag.moves = (activeSVGDrag.moves || 0) + 1;
-      const d = prob.diagram;
+      const d = ref.fig.diagram;
 
       // 1. Triangle constraint solver
       if (d.shapeType === 'triangle') {
@@ -3091,7 +3166,7 @@
             pts.A.y = pts.C.y = Math.max(pts.B.y + 28, pt.y);
           }
         }
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -3160,7 +3235,7 @@
           if (idx === 0 || idx === 1) q[0].y = q[1].y = pt.y;
           else q[2].y = q[3].y = pt.y;
         }
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -3170,7 +3245,7 @@
         if (handleKey === 'cA') d.cAngA = Math.round(deg);
         else if (handleKey === 'cB') d.cAngB = Math.round(deg);
         else if (handleKey === 'cC') d.cAngC = Math.round(deg);
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -3178,7 +3253,7 @@
       if (d.shapeType === 'ngon' && handleKey === 'ngonR') {
         const dist = Math.hypot(pt.x - 140, pt.y - 98);
         d.ngonR = Math.max(36, Math.min(78, Math.round(dist)));
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -3188,7 +3263,7 @@
         if (d.irrVertices[idx]) {
           d.irrVertices[idx].x = d.irrSnapGrid ? Math.round(pt.x / 10) * 10 : Math.round(pt.x);
           d.irrVertices[idx].y = d.irrSnapGrid ? Math.round(pt.y / 10) * 10 : Math.round(pt.y);
-          refreshDiagramSVG(probId);
+          refreshDiagramSVG(figId);
         }
         return;
       }
@@ -3200,7 +3275,7 @@
         const minX = idx === 0 ? 28 : d.saXs[idx - 1] + 24;
         const maxX = idx === count - 1 ? 252 : d.saXs[idx + 1] - 24;
         d.saXs[idx] = Math.max(minX, Math.min(maxX, Math.round(pt.x)));
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -3215,7 +3290,7 @@
         const minA = idx === 0 ? 0 : d.aaRayAngles[idx - 1] + AA_MIN_GAP;
         const maxA = idx === count - 1 ? 180 : d.aaRayAngles[idx + 1] - AA_MIN_GAP;
         d.aaRayAngles[idx] = Math.max(minA, Math.min(maxA, clampedDeg));
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -3229,7 +3304,7 @@
         const snapped = Math.round(rawVal / step) * step;
         if (handleKey === 'nl1') d.nlVal1 = Number(snapped.toFixed(2));
         else if (handleKey === 'nl2') d.nlVal2 = Number(snapped.toFixed(2));
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
         return;
       }
 
@@ -3243,7 +3318,7 @@
           const gy = max - ((pt.y - 20) / 156) * (max - min);
           d.cpPoints[idx].x = Math.max(min, Math.min(max, Math.round(gx)));
           d.cpPoints[idx].y = Math.max(min, Math.min(max, Math.round(gy)));
-          refreshDiagramSVG(probId);
+          refreshDiagramSVG(figId);
         }
         return;
       }
@@ -3269,7 +3344,7 @@
             if (d.simParallel) bt.D.y = bt.E.y = Math.max(bt.A.y + 48, pt.y);
             else bt.E.y = Math.max(bt.B.y + 40, pt.y);
           }
-          refreshDiagramSVG(probId);
+          refreshDiagramSVG(figId);
           return;
         }
 
@@ -3291,7 +3366,7 @@
               d.nstRatio = Math.max(0.24, Math.min(0.82, Number(rawT.toFixed(2))));
             }
           }
-          refreshDiagramSVG(probId);
+          refreshDiagramSVG(figId);
           return;
         }
 
@@ -3310,7 +3385,7 @@
             sp.C.x = Math.max(sp.B.x + 28, pt.x);
             sp.C.y = pt.y;
           }
-          refreshDiagramSVG(probId);
+          refreshDiagramSVG(figId);
           return;
         }
       }
@@ -3318,20 +3393,21 @@
 
     function endSVGDrag() {
       if (!activeSVGDrag) return;
-      const { probId, releaseTouch } = activeSVGDrag;
+      const { figId, releaseTouch } = activeSVGDrag;
       if (releaseTouch) releaseTouch();
       activeSVGDrag = null;
       // Draw the final position now instead of waiting for the next frame
       if (dragRedrawFrame !== null) {
         cancelAnimationFrame(dragRedrawFrame);
         dragRedrawFrame = null;
-        drawDiagramNow(probId);
+        drawDiagramNow(figId);
       }
-      const prob = problems.find(p => p.id === probId);
-      if (prob && prob.diagram && (prob.diagram.shapeType === 'coordplane' || prob.diagram.shapeType === 'numberline')) {
-        renderProblem(probId);
-      } else if (prob && prob.diagram && prob.diagram.shapeType === 'angleaddition') {
-        refreshDiagramSVG(probId);
+      const ref = findFigure(figId);
+      const endedType = ref ? ref.fig.diagram.shapeType : '';
+      if (endedType === 'coordplane' || endedType === 'numberline') {
+        renderProblem(ref.prob.id);
+      } else if (endedType === 'angleaddition') {
+        refreshDiagramSVG(figId);
       }
       persistWorksheetToStorage();
     }
@@ -4175,7 +4251,7 @@
     function generateAngleAdditionSVG(d, probId) {
       const count = d.aaRayCount === 4 ? 4 : 3;
       const angles = normalizeAngleAddition(d).slice(0, count);
-      const dragging = activeSVGDrag && activeSVGDrag.probId === probId;
+      const dragging = activeSVGDrag && activeSVGDrag.figId === probId;
       if (!dragging || !Number.isFinite(d.aaVx)) d.aaVx = angleAdditionVertexX(angles);
       const vx = d.aaVx, vy = AA_VY, len = AA_LEN;
       const rad = (deg) => (-deg * Math.PI) / 180;
@@ -4249,15 +4325,16 @@
     }
 
     // Sub-angle label boxes (one per small angle)
-    function setAASubLabel(probId, idx, inputEl) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
+    function setAASubLabel(figId, idx, inputEl) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
       const val = inputEl.value.replace(/deg/gi, '°');
       if (val !== inputEl.value) inputEl.value = val;
-      if (!Array.isArray(prob.diagram.aaSubLabels)) prob.diagram.aaSubLabels = [];
-      prob.diagram.aaSubLabels[idx] = val;
-      logAction(`setAASubLabel(${describeArg(probId)}, ${idx}, ${describeArg(val)})`, `setAASubLabel|${probId}|${idx}`);
-      refreshDiagramSVG(probId);
+      if (!Array.isArray(d.aaSubLabels)) d.aaSubLabels = [];
+      d.aaSubLabels[idx] = val;
+      logAction(`setAASubLabel(${describeArg(figId)}, ${idx}, ${describeArg(val)})`, `setAASubLabel|${figId}|${idx}`);
+      refreshDiagramSVG(figId);
     }
 
     function generateNumberLineSVG(d, probId) {
@@ -4633,9 +4710,10 @@
      * DIAGRAM EDITOR PANEL HTML GENERATOR
      * ============================================================================
      */
-    function renderDiagramControlsHTML(prob) {
-      const id = prob.id;
-      const d = prob.diagram;
+    // `id` below is the figure's id: every editor control acts on this one figure
+    function renderDiagramControlsHTML(prob, fig) {
+      const id = fig.id;
+      const d = fig.diagram;
       const st = d.shapeType || 'triangle';
 
       const shapeSelector = `
@@ -4871,9 +4949,9 @@
           <div class="space-y-1 max-h-32 overflow-y-auto pr-1">
             ${d.irrVertices.map((v, i) => `
               <div class="grid grid-cols-12 gap-1 items-center text-xs">
-                <input value="${escapeXML(v.label)}" oninput="problems.find(x=>x.id==='${id}').diagram.irrVertices[${i}].label = this.value; refreshDiagramSVG('${id}');" class="col-span-2 bg-white border border-slate-300 rounded px-1 py-0.5 text-center font-bold"/>
-                <input placeholder="Side" value="${escapeXML(v.side)}" oninput="problems.find(x=>x.id==='${id}').diagram.irrVertices[${i}].side = this.value; refreshDiagramSVG('${id}');" class="col-span-5 bg-white border border-slate-300 rounded px-1.5 py-0.5"/>
-                <input placeholder="Angle" value="${escapeXML(v.angle)}" oninput="problems.find(x=>x.id==='${id}').diagram.irrVertices[${i}].angle = this.value.replace(/deg/gi,'°'); refreshDiagramSVG('${id}');" class="col-span-4 bg-white border border-slate-300 rounded px-1.5 py-0.5"/>
+                <input value="${escapeXML(v.label)}" oninput="figState('${id}').irrVertices[${i}].label = this.value; refreshDiagramSVG('${id}');" class="col-span-2 bg-white border border-slate-300 rounded px-1 py-0.5 text-center font-bold"/>
+                <input placeholder="Side" value="${escapeXML(v.side)}" oninput="figState('${id}').irrVertices[${i}].side = this.value; refreshDiagramSVG('${id}');" class="col-span-5 bg-white border border-slate-300 rounded px-1.5 py-0.5"/>
+                <input placeholder="Angle" value="${escapeXML(v.angle)}" oninput="figState('${id}').irrVertices[${i}].angle = this.value.replace(/deg/gi,'°'); refreshDiagramSVG('${id}');" class="col-span-4 bg-white border border-slate-300 rounded px-1.5 py-0.5"/>
                 ${d.irrVertices.length > 3 ? `<button type="button" onclick="removeIrregularVertex('${id}', ${i})" class="col-span-1 text-rose-500 font-bold cursor-pointer">×</button>` : ''}
               </div>
             `).join('')}
@@ -4905,16 +4983,16 @@
           <div class="grid grid-cols-3 gap-2 mb-2">
             <div>
               <label class="block text-[10px] font-semibold text-slate-500">Part 1 (AB)</label>
-              <input value="${escapeXML(d.saSubLabels[0] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.saSubLabels[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+              <input value="${escapeXML(d.saSubLabels[0] || '')}" oninput="figState('${id}').saSubLabels[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
             </div>
             <div>
               <label class="block text-[10px] font-semibold text-slate-500">Part 2 (BC)</label>
-              <input value="${escapeXML(d.saSubLabels[1] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.saSubLabels[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+              <input value="${escapeXML(d.saSubLabels[1] || '')}" oninput="figState('${id}').saSubLabels[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
             </div>
             ${count === 4 ? `
               <div>
                 <label class="block text-[10px] font-semibold text-slate-500">Part 3 (CD)</label>
-                <input value="${escapeXML(d.saSubLabels[2] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.saSubLabels[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+                <input value="${escapeXML(d.saSubLabels[2] || '')}" oninput="figState('${id}').saSubLabels[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
               </div>
             ` : ''}
           </div>
@@ -4994,9 +5072,9 @@
           const s = d.btSides || {};
           modeInputs = `
             <div class="grid grid-cols-3 gap-2 mb-2">
-              <div><label class="block text-[10px] font-semibold text-slate-500">Top Base (AB)</label><input value="${escapeXML(s.AB || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Base (DE)</label><input value="${escapeXML(s.DE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.DE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">AC / CE</label><div class="flex gap-1"><input placeholder="AC" value="${escapeXML(s.AC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.AC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="CE" value="${escapeXML(s.CE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.CE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Top Base (AB)</label><input value="${escapeXML(s.AB || '')}" oninput="figState('${id}').btSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Base (DE)</label><input value="${escapeXML(s.DE || '')}" oninput="figState('${id}').btSides.DE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">AC / CE</label><div class="flex gap-1"><input placeholder="AC" value="${escapeXML(s.AC || '')}" oninput="figState('${id}').btSides.AC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="CE" value="${escapeXML(s.CE || '')}" oninput="figState('${id}').btSides.CE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
             </div>
             <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
               <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simParallel ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simParallel', this.checked)" class="accent-indigo-600"/> Parallel Bases (AB ∥ DE)</label>
@@ -5008,9 +5086,9 @@
           const s = d.nstSides || {};
           modeInputs = `
             <div class="grid grid-cols-3 gap-2 mb-2">
-              <div><label class="block text-[10px] font-semibold text-slate-500">Left Parts (AD / DB)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="DB" value="${escapeXML(s.DB || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.DB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">Right Parts (AE / EC)</label><div class="flex gap-1"><input placeholder="AE" value="${escapeXML(s.AE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.AE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="EC" value="${escapeXML(s.EC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.EC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">Bases (DE / BC)</label><div class="flex gap-1"><input placeholder="DE" value="${escapeXML(s.DE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.DE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="BC" value="${escapeXML(s.BC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.BC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Left Parts (AD / DB)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="figState('${id}').nstSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="DB" value="${escapeXML(s.DB || '')}" oninput="figState('${id}').nstSides.DB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Right Parts (AE / EC)</label><div class="flex gap-1"><input placeholder="AE" value="${escapeXML(s.AE || '')}" oninput="figState('${id}').nstSides.AE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="EC" value="${escapeXML(s.EC || '')}" oninput="figState('${id}').nstSides.EC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Bases (DE / BC)</label><div class="flex gap-1"><input placeholder="DE" value="${escapeXML(s.DE || '')}" oninput="figState('${id}').nstSides.DE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="BC" value="${escapeXML(s.BC || '')}" oninput="figState('${id}').nstSides.BC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
             </div>
             <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
               <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simParallel ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simParallel', this.checked)" class="accent-indigo-600"/> Parallel Segments (DE ∥ BC)</label>
@@ -5021,9 +5099,9 @@
           const s = d.shSides || {};
           modeInputs = `
             <div class="grid grid-cols-3 gap-2 mb-2">
-              <div><label class="block text-[10px] font-semibold text-slate-500">Top Sides (AB / BC)</label><div class="flex gap-1"><input placeholder="AB" value="${escapeXML(s.AB || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="BC" value="${escapeXML(s.BC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.BC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Sides (AD / CD)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="CD" value="${escapeXML(s.CD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.CD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">Shared Side (BD)</label><input placeholder="BD" value="${escapeXML(s.BD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.BD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Top Sides (AB / BC)</label><div class="flex gap-1"><input placeholder="AB" value="${escapeXML(s.AB || '')}" oninput="figState('${id}').shSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="BC" value="${escapeXML(s.BC || '')}" oninput="figState('${id}').shSides.BC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Sides (AD / CD)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="figState('${id}').shSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="CD" value="${escapeXML(s.CD || '')}" oninput="figState('${id}').shSides.CD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Shared Side (BD)</label><input placeholder="BD" value="${escapeXML(s.BD || '')}" oninput="figState('${id}').shSides.BD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
             </div>
             <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
               <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simTicks ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simTicks', this.checked)" class="accent-indigo-600"/> Outer Congruence Ticks</label>
@@ -5050,17 +5128,17 @@
               <div>
                 <label class="block text-[10px] font-semibold text-slate-500">Left Shape Sides (AB, BC, AC)</label>
                 <div class="flex gap-1">
-                  <input value="${escapeXML(s1[0] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides1[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
-                  <input value="${escapeXML(s1[1] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides1[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
-                  <input value="${escapeXML(s1[2] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides1[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s1[0] || '')}" oninput="figState('${id}').sbsSides1[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s1[1] || '')}" oninput="figState('${id}').sbsSides1[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s1[2] || '')}" oninput="figState('${id}').sbsSides1[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
                 </div>
               </div>
               <div>
                 <label class="block text-[10px] font-semibold text-slate-500">Right Shape Sides (DE, EF, DF)</label>
                 <div class="flex gap-1">
-                  <input value="${escapeXML(s2[0] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides2[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
-                  <input value="${escapeXML(s2[1] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides2[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
-                  <input value="${escapeXML(s2[2] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides2[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s2[0] || '')}" oninput="figState('${id}').sbsSides2[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s2[1] || '')}" oninput="figState('${id}').sbsSides2[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s2[2] || '')}" oninput="figState('${id}').sbsSides2[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
                 </div>
               </div>
             </div>
@@ -5203,8 +5281,8 @@
      * HIGH-RESOLUTION PNG EXPORT FOR LMS UPLOADS (OTUS, WAYGROUND, GOOGLE FORMS)
      * ============================================================================
      */
-    function copyDiagramAsPNG(probId) {
-      const host = document.getElementById(`svg-host-${probId}`);
+    function copyDiagramAsPNG(figId) {
+      const host = document.getElementById(`svg-host-${figId}`);
       const svgEl = host ? host.querySelector('svg') : null;
       if (!svgEl) return;
 
@@ -5238,7 +5316,7 @@
             }
           } catch (err) {
             const link = document.createElement('a');
-            link.download = `mathforge-figure-${probId}.png`;
+            link.download = `mathforge-figure-${figId}.png`;
             link.href = canvas.toDataURL('image/png');
             link.click();
             showToast('Downloaded high-res figure PNG');
@@ -5544,24 +5622,26 @@
     function renderProblemCardHTML(prob, index) {
         const qType = prob.qType || 'open';
         const isActiveCard = prob.id === activeProblemId;
-        const diagramSection = prob.hasDiagram ? `
-          <div class="mt-3 flex flex-col ${worksheetColumns === 2 ? '' : 'md:flex-row'} items-start gap-3">
+        const figureHTML = (fig) => `
+          <div class="mt-3 flex flex-col ${worksheetColumns === 2 ? '' : 'md:flex-row'} items-start gap-3" data-figure-id="${fig.id}">
             <div class="border border-slate-200 rounded-lg bg-white p-2 flex flex-col items-center">
-              <div id="svg-host-${prob.id}" ondblclick="toggleDiagramControls('${prob.id}')" title="Double-click figure to toggle editor">
-                ${generateGeometrySVG(prob.diagram, prob.id)}
+              <div id="svg-host-${fig.id}" ondblclick="toggleDiagramControls('${fig.id}')" title="Double-click figure to toggle editor">
+                ${generateGeometrySVG(fig.diagram, fig.id)}
               </div>
               <div class="no-print w-full pt-1.5 mt-1 border-t border-slate-100 flex items-center justify-between gap-2">
-                <button onclick="toggleDiagramControls('${prob.id}')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
-                  ${prob.diagramOpen ? 'Done Editing' : 'Edit Figure'}
+                <button onclick="toggleDiagramControls('${fig.id}')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+                  ${fig.open ? 'Done Editing' : 'Edit Figure'}
                 </button>
-                <button onclick="copyDiagramAsPNG('${prob.id}')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition cursor-pointer" title="Copy PNG to paste into Otus, Wayground, or Google Forms">
+                <button onclick="copyDiagramAsPNG('${fig.id}')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition cursor-pointer" title="Copy PNG to paste into Otus, Wayground, or Google Forms">
                   Copy PNG
                 </button>
               </div>
             </div>
-            ${prob.diagramOpen ? renderDiagramControlsHTML(prob) : ''}
+            ${fig.open ? renderDiagramControlsHTML(prob, fig) : ''}
           </div>
-        ` : '';
+        `;
+        const hasFigure = (prob.figures || []).length > 0;
+        const diagramSection = (prob.figures || []).map(figureHTML).join('');
 
         return `
           <div data-card-prob-id="${prob.id}" class="problem-card group relative rounded-xl border ${isActiveCard ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200/90'} bg-white p-4 hover:border-slate-300 transition">
@@ -5582,8 +5662,8 @@
               </div>
 
               <div class="flex items-center gap-1">
-                <button onclick="toggleDiagramOnProblem('${prob.id}')" class="px-2 py-1 rounded-md text-xs font-medium border transition cursor-pointer ${prob.hasDiagram ? 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
-                  ${prob.hasDiagram ? '✓ Figure' : '+ Figure'}
+                <button onclick="toggleDiagramOnProblem('${prob.id}')" class="px-2 py-1 rounded-md text-xs font-medium border transition cursor-pointer ${hasFigure ? 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                  ${hasFigure ? '✓ Figure' : '+ Figure'}
                 </button>
 
                 <button onclick="duplicateProblem('${prob.id}')" title="Duplicate Problem" class="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">

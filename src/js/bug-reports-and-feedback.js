@@ -5,7 +5,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-15i';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-15j';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -15,6 +15,8 @@
       if (typeof a === 'string') {
         const idx = problems.findIndex(p => p.id === a);
         if (idx !== -1) return `#${idx + 1}`;                 // problem ids → problem numbers
+        const ref = a.startsWith('fig-') ? findFigure(a) : null;
+        if (ref) return `#${problems.indexOf(ref.prob) + 1} fig ${ref.index + 1}`;   // figure ids → problem and figure numbers
         return a.length > 40 ? JSON.stringify(a.slice(0, 40) + '…') : JSON.stringify(a);
       }
       if (typeof a === 'number' || typeof a === 'boolean') return String(a);
@@ -68,10 +70,10 @@
     // Drags get their own log lines: what was grabbed, with what (trackpad/mouse vs touchscreen), and how the drag went
     {
       const originalStart = window.startSVGDrag;
-      window.startSVGDrag = function (evt, probId, handleKey) {
+      window.startSVGDrag = function (evt, figId, handleKey) {
         const viaTouch = evt.type.startsWith('touch') || !!(evt.sourceCapabilities && evt.sourceCapabilities.firesTouchEvents);
-        const shapeType = problems.find(p => p.id === probId)?.diagram?.shapeType || '?';
-        logAction(`drag start: ${describeArg(probId)} ${shapeType} handle ${handleKey} via ${viaTouch ? 'touch' : 'mouse/trackpad'} (${evt.type})`);
+        const shapeType = findFigure(figId)?.fig.diagram.shapeType || '?';
+        logAction(`drag start: ${describeArg(figId)} ${shapeType} handle ${handleKey} via ${viaTouch ? 'touch' : 'mouse/trackpad'} (${evt.type})`);
         const result = originalStart.apply(this, arguments);
         if (activeSVGDrag) { activeSVGDrag.moves = 0; activeSVGDrag.missedMoves = 0; activeSVGDrag.startedAt = performance.now(); }
         return result;
@@ -118,7 +120,7 @@
         title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
         columns: worksheetColumns,
         answerKeyOn: showAnswerKey,
-        problems
+        problems: compactProblems(problems)
       };
     }
 
@@ -155,7 +157,7 @@
     function buildCompactReport(maxSteps) {
       const clean = (s) => String(s).replace(/[{}]/g, '');
       const mins = ((performance.now() - PAGE_START) / 60000).toFixed(1);
-      const probs = problems.map((p, i) => `${i + 1}:${p.qType || 'open'}${p.hasDiagram && p.diagram ? '/' + p.diagram.shapeType : ''}`).join(' ');
+      const probs = problems.map((p, i) => `${i + 1}:${p.qType || 'open'}${(p.figures || []).map(f => '/' + f.diagram.shapeType).join('')}`).join(' ');
       const errs = recentErrors.length ? recentErrors.map(e => `${e.t} ${e.kind}: ${e.message.slice(0, 120)} ${e.where}`).join('\n') : 'none';
       const steps = recentActions.slice(-maxSteps).map(a => `${a.t} ${a.text}${a.count > 1 ? ` (x${a.count})` : ''}`).join('\n');
       return clean([
@@ -227,8 +229,10 @@
         try {
           const parsed = JSON.parse(e.target.result);
           if (!parsed || !Array.isArray(parsed.problems)) throw new Error('Invalid file');
+          const loaded = normalizeProblems(parsed.problems);
+          if (loaded.length === 0) throw new Error('No problems in file');
           pushUndoState();
-          problems = parsed.problems;
+          problems = loaded;
           worksheetColumns = parsed.columns || 1;
           const titleEl = document.getElementById('worksheet-title-input');
           if (titleEl && parsed.title) titleEl.value = parsed.title;

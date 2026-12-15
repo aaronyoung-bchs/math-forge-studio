@@ -255,39 +255,7 @@
 
     // Start with a completely blank worksheet (1 empty problem block)
     function createBlankProblems() {
-      return [
-        {
-          id: 'prob-1',
-          qType: 'open',
-          workspaceSize: 'medium',
-          questionHTML: '',
-          answerHTML: '',
-          hasDiagram: false,
-          diagramOpen: true,
-          diagram: getDefaultDiagramState('triangle'),
-          mcLayout: '2x2',
-          mcCorrect: 0,
-          mcChoices: ['', '', '', ''],
-          matchStyle: 'blank',
-          matchPairs: [
-            { left: '', right: '', answerLetter: 'A' },
-            { left: '', right: '', answerLetter: 'B' },
-            { left: '', right: '', answerLetter: 'C' }
-          ],
-          graphKind: 'coordplane',
-          graphDiagram: getDefaultDiagramState('coordplane'),
-          multiParts: [
-            { prompt: '', answer: '' },
-            { prompt: '', answer: '' }
-          ],
-          proofGiven: '',
-          proofProve: '',
-          proofRows: [
-            { statement: '', reason: '', hideStatement: false, hideReason: true },
-            { statement: '', reason: '', hideStatement: true, hideReason: false }
-          ]
-        }
-      ];
+      return [createProblem('prob-1')];
     }
 
     let problems = createBlankProblems();

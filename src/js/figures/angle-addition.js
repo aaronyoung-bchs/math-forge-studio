@@ -33,7 +33,7 @@
     function generateAngleAdditionSVG(d, probId) {
       const count = d.aaRayCount === 4 ? 4 : 3;
       const angles = normalizeAngleAddition(d).slice(0, count);
-      const dragging = activeSVGDrag && activeSVGDrag.probId === probId;
+      const dragging = activeSVGDrag && activeSVGDrag.figId === probId;
       if (!dragging || !Number.isFinite(d.aaVx)) d.aaVx = angleAdditionVertexX(angles);
       const vx = d.aaVx, vy = AA_VY, len = AA_LEN;
       const rad = (deg) => (-deg * Math.PI) / 180;
@@ -107,14 +107,15 @@
     }
 
     // Sub-angle label boxes (one per small angle)
-    function setAASubLabel(probId, idx, inputEl) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
+    function setAASubLabel(figId, idx, inputEl) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
       const val = inputEl.value.replace(/deg/gi, '°');
       if (val !== inputEl.value) inputEl.value = val;
-      if (!Array.isArray(prob.diagram.aaSubLabels)) prob.diagram.aaSubLabels = [];
-      prob.diagram.aaSubLabels[idx] = val;
-      logAction(`setAASubLabel(${describeArg(probId)}, ${idx}, ${describeArg(val)})`, `setAASubLabel|${probId}|${idx}`);
-      refreshDiagramSVG(probId);
+      if (!Array.isArray(d.aaSubLabels)) d.aaSubLabels = [];
+      d.aaSubLabels[idx] = val;
+      logAction(`setAASubLabel(${describeArg(figId)}, ${idx}, ${describeArg(val)})`, `setAASubLabel|${figId}|${idx}`);
+      refreshDiagramSVG(figId);
     }
 

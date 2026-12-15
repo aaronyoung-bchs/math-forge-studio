@@ -8,6 +8,17 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-15j
+*Roadmap Step 2.2*
+
+**Groundwork for more than one figure per question.**
+- Each question now keeps a list of figures instead of exactly one. You still see one figure per question for now; "+ Add another figure", figures in multi-part parts and figures in matching items build on this next.
+- **Smaller saves:** a worksheet now saves only the figure settings you changed, not every setting of every figure type. A 20-question test worksheet went from 155 KB to 15 KB, which leaves far more room in the browser's storage and makes undo lighter.
+- **More undo:** adding or removing a choice, matching row, part or proof row can now be undone, like other changes.
+- Clicking **✓ Figure** to remove a figure now really removes it; press Undo to get it back. (Before, the hidden figure was kept in the save.)
+- **Older worksheets load unchanged.** Worksheets saved in the browser or as .mathforge files by earlier builds are upgraded when they open.
+- **Checked:** a worksheet with all 13 figure types, custom settings, a graphing question and a hidden figure was saved by Build 15h, then opened in this build. Every figure drew exactly as before and every setting carried over. Also checked: reload, opening an old .mathforge file, a damaged file (refused, worksheet untouched), duplicate, undo, reset, editor boxes and a mouse drag.
+
 ## Build 2026-12-15i
 *Roadmap Step 2.1 · commit c1ac4d4*
 

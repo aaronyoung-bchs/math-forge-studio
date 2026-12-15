@@ -4,42 +4,11 @@
      * ============================================================================
      */
     function addProblemBlock() {
-      pushUndoState();
       const newId = 'prob-' + Date.now();
-      activeProblemId = newId;
-      problems.push({
-        id: newId,
-        qType: 'open',
-        workspaceSize: 'medium',
-        questionHTML: '',
-        answerHTML: '',
-        hasDiagram: false,
-        diagramOpen: true,
-        diagram: getDefaultDiagramState('triangle'),
-        mcLayout: '2x2',
-        mcCorrect: 0,
-        mcChoices: ['', '', '', ''],
-        matchStyle: 'blank',
-        matchPairs: [
-          { left: '', right: '', answerLetter: 'A' },
-          { left: '', right: '', answerLetter: 'B' },
-          { left: '', right: '', answerLetter: 'C' }
-        ],
-        graphKind: 'coordplane',
-        graphDiagram: getDefaultDiagramState('coordplane'),
-        multiParts: [
-          { prompt: '', answer: '' },
-          { prompt: '', answer: '' }
-        ],
-        proofGiven: '',
-        proofProve: '',
-        proofRows: [
-          { statement: '', reason: '', hideStatement: false, hideReason: true },
-          { statement: '', reason: '', hideStatement: true, hideReason: false }
-        ]
+      commitChange('all', () => {
+        activeProblemId = newId;
+        problems.push(createProblem(newId));
       });
-      renderProblems();
-      persistWorksheetToStorage();
       const newEditable = document.querySelector(`[data-prob-id="${newId}"][data-field="questionHTML"]`);
       if (newEditable) newEditable.focus();
       showToast('Added new problem block');
@@ -48,14 +17,13 @@
     function duplicateProblem(probId) {
       const idx = problems.findIndex(p => p.id === probId);
       if (idx === -1) return;
-      pushUndoState();
-      const copy = JSON.parse(JSON.stringify(problems[idx]));
-      copy.id = 'prob-' + Date.now();
-      copy.diagramOpen = false;
-      problems.splice(idx + 1, 0, copy);
-      activeProblemId = copy.id;
-      renderProblems();
-      persistWorksheetToStorage();
+      commitChange('all', () => {
+        const copy = JSON.parse(JSON.stringify(problems[idx]));
+        copy.id = 'prob-' + Date.now();
+        copy.figures = (copy.figures || []).map(f => ({ ...f, id: newFigureId(), open: false }));
+        problems.splice(idx + 1, 0, copy);
+        activeProblemId = copy.id;
+      });
       showToast(`Duplicated Problem ${idx + 1}`);
     }
 
@@ -63,27 +31,23 @@
       const idx = problems.findIndex(p => p.id === probId);
       const targetIdx = idx + direction;
       if (idx === -1 || targetIdx < 0 || targetIdx >= problems.length) return;
-      pushUndoState();
-      const [moved] = problems.splice(idx, 1);
-      problems.splice(targetIdx, 0, moved);
-      activeProblemId = moved.id;
-      renderProblems();
-      persistWorksheetToStorage();
+      commitChange('all', () => {
+        const [moved] = problems.splice(idx, 1);
+        problems.splice(targetIdx, 0, moved);
+        activeProblemId = moved.id;
+      });
     }
 
     function changeQuestionType(probId, newType) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
-      pushUndoState();
-      prob.qType = newType;
-      if (newType === 'graphing' && !prob.graphDiagram) {
-        prob.graphDiagram = getDefaultDiagramState(prob.graphKind || 'coordplane');
-      }
-      if (newType === 'proof') {
-        switchPaletteTab('geometry');
-      }
-      renderProblem(probId);
-      persistWorksheetToStorage();
+      commitChange(probId, () => {
+        prob.qType = newType;
+        if (newType === 'graphing' && !prob.graphDiagram) {
+          prob.graphDiagram = getDefaultDiagramState(prob.graphKind || 'coordplane');
+        }
+      });
+      if (newType === 'proof') switchPaletteTab('geometry');
       const labels = {
         open: 'Open Response',
         mc: 'Multiple Choice',
@@ -119,37 +83,43 @@
     function addTemplateItem(probId, kind) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
-      if (kind === 'mc') {
-        if (prob.mcChoices.length >= 6) return;
-        prob.mcChoices.push('');
-      } else if (kind === 'matching') {
-        if (prob.matchPairs.length >= 8) return;
-        const nextLetter = String.fromCharCode(65 + prob.matchPairs.length);
-        prob.matchPairs.push({ left: '', right: '', answerLetter: nextLetter });
-      } else if (kind === 'multipart') {
-        if (prob.multiParts.length >= 6) return;
-        prob.multiParts.push({ prompt: '', answer: '' });
-      } else if (kind === 'proof') {
-        if (prob.proofRows.length >= 10) return;
-        prob.proofRows.push({ statement: '', reason: '', hideStatement: false, hideReason: true });
-      }
-      renderProblem(probId);
+      commitChange(probId, () => {
+        if (kind === 'mc') {
+          if (prob.mcChoices.length >= 6) return false;
+          prob.mcChoices.push('');
+        } else if (kind === 'matching') {
+          if (prob.matchPairs.length >= 8) return false;
+          const nextLetter = String.fromCharCode(65 + prob.matchPairs.length);
+          prob.matchPairs.push({ left: '', right: '', answerLetter: nextLetter });
+        } else if (kind === 'multipart') {
+          if (prob.multiParts.length >= 6) return false;
+          prob.multiParts.push({ prompt: '', answer: '' });
+        } else if (kind === 'proof') {
+          if (prob.proofRows.length >= 10) return false;
+          prob.proofRows.push({ statement: '', reason: '', hideStatement: false, hideReason: true });
+        } else {
+          return false;
+        }
+      });
     }
 
     function removeTemplateItem(probId, kind, idx) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
-      if (kind === 'mc' && prob.mcChoices.length > 2) {
-        prob.mcChoices.splice(idx, 1);
-        if (prob.mcCorrect >= prob.mcChoices.length) prob.mcCorrect = 0;
-      } else if (kind === 'matching' && prob.matchPairs.length > 2) {
-        prob.matchPairs.splice(idx, 1);
-      } else if (kind === 'multipart' && prob.multiParts.length > 1) {
-        prob.multiParts.splice(idx, 1);
-      } else if (kind === 'proof' && prob.proofRows.length > 1) {
-        prob.proofRows.splice(idx, 1);
-      }
-      renderProblem(probId);
+      commitChange(probId, () => {
+        if (kind === 'mc' && prob.mcChoices.length > 2) {
+          prob.mcChoices.splice(idx, 1);
+          if (prob.mcCorrect >= prob.mcChoices.length) prob.mcCorrect = 0;
+        } else if (kind === 'matching' && prob.matchPairs.length > 2) {
+          prob.matchPairs.splice(idx, 1);
+        } else if (kind === 'multipart' && prob.multiParts.length > 1) {
+          prob.multiParts.splice(idx, 1);
+        } else if (kind === 'proof' && prob.proofRows.length > 1) {
+          prob.proofRows.splice(idx, 1);
+        } else {
+          return false;
+        }
+      });
     }
 
     // Matching answer-key letters: save while typing (keeping the cursor in place), redraw once the box is left
@@ -173,13 +143,13 @@
         if (inOrderCount(best) === 0) break;
       }
       if (!best) return;
-      pushUndoState();
-      const oldRights = pairs.map(p => p.right);
-      best.forEach((oldIdx, k) => { pairs[k].right = oldRights[oldIdx]; });
-      pairs.forEach((p, i) => {
-        if (answers[i] !== -1) p.answerLetter = String.fromCharCode(65 + best.indexOf(answers[i]));
+      commitChange(probId, () => {
+        const oldRights = pairs.map(p => p.right);
+        best.forEach((oldIdx, k) => { pairs[k].right = oldRights[oldIdx]; });
+        pairs.forEach((p, i) => {
+          if (answers[i] !== -1) p.answerLetter = String.fromCharCode(65 + best.indexOf(answers[i]));
+        });
       });
-      renderProblem(probId);
       showToast('Right column shuffled. The answer key moved with it.');
     }
 
@@ -215,10 +185,7 @@
         showToast('Worksheet must have at least 1 problem');
         return;
       }
-      pushUndoState();
-      problems = problems.filter(p => p.id !== probId);
-      renderProblems();
-      persistWorksheetToStorage();
+      commitChange('all', () => { problems = problems.filter(p => p.id !== probId); });
       showToast('Removed problem block');
     }
 
@@ -262,18 +229,17 @@
       showToast('Worksheet cleared to blank state');
     }
 
+    // "+ Figure" adds a triangle; "✓ Figure" removes the question's figure (Undo brings it back)
     function toggleDiagramOnProblem(probId) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
-      pushUndoState();
-      prob.hasDiagram = !prob.hasDiagram;
-      if (prob.hasDiagram && !prob.diagram) {
-        prob.diagram = getDefaultDiagramState('triangle');
-      }
-      prob.diagramOpen = true;
-      if (prob.hasDiagram) switchPaletteTab('geometry');
-      renderProblem(probId);
-      persistWorksheetToStorage();
+      const removing = prob.figures.length > 0;
+      commitChange(probId, () => {
+        if (removing) prob.figures = [];
+        else prob.figures.push(makeFigure('triangle'));
+      });
+      if (removing) showToast('Figure removed. Press Undo to get it back.');
+      else switchPaletteTab('geometry');
     }
 
     // A figure stores settings for every figure type, so switching types keeps the rest: going back restores what you had.
@@ -283,35 +249,36 @@
       return { ...getDefaultDiagramState(shapeType), ...existing, shapeType };
     }
 
-    function resetDiagramToDefaults(probId) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      pushUndoState();
-      prob.diagram = getDefaultDiagramState(prob.diagram.shapeType);
-      renderProblem(probId);
-      persistWorksheetToStorage();
+    function resetDiagramToDefaults(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      commitChange(ref.prob.id, () => { ref.fig.diagram = getDefaultDiagramState(ref.fig.diagram.shapeType); });
       showToast('Figure reset to its starting settings. Press Undo to get yours back.');
     }
 
-    function toggleDiagramControls(probId) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob) return;
-      prob.diagramOpen = !prob.diagramOpen;
-      renderProblem(probId);
+    function toggleDiagramControls(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      ref.fig.open = !ref.fig.open;
+      renderProblem(ref.prob.id);
+    }
+
+    // Put a figure of this type in the question: changes the question's first figure, or adds one if it has none.
+    // Returns the figure so callers can adjust its settings.
+    function placeFigureInProblem(targetProb, shapeType) {
+      problems.forEach(p => (p.figures || []).forEach(f => { f.open = false; }));   // keep the worksheet tidy: one open editor
+      let fig = targetProb.figures[0];
+      if (fig) fig.diagram = switchDiagramType(fig.diagram, shapeType);
+      else targetProb.figures.push(fig = makeFigure(shapeType));
+      fig.open = true;
+      return fig;
     }
 
     function insertDiagramInProblem(probId, shapeType) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
       if (!targetProb) return;
-      pushUndoState();
-      // Collapse other open figure editors to keep the worksheet clean
-      problems.forEach(p => { if (p.id !== targetProb.id) p.diagramOpen = false; });
-      targetProb.hasDiagram = true;
-      targetProb.diagramOpen = true;
-      targetProb.diagram = switchDiagramType(targetProb.diagram, shapeType);
+      commitChange('all', () => { placeFigureInProblem(targetProb, shapeType); });
       switchPaletteTab('geometry');
-      renderProblems();
-      persistWorksheetToStorage();
       showToast(`Inserted ${shapeType} diagram in Problem ${problems.indexOf(targetProb) + 1}`);
     }
 
@@ -331,20 +298,15 @@
     function insertSimilarityDiagramInProblem(probId, simMode) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
       if (!targetProb) return;
-      pushUndoState();
-      problems.forEach(p => { if (p.id !== targetProb.id) p.diagramOpen = false; });
-      targetProb.hasDiagram = true;
-      targetProb.diagramOpen = true;
-      const diag = switchDiagramType(targetProb.diagram, 'simcong');
-      diag.simMode = simMode;
-      if (simMode === 'shared') {
-        diag.simTicks = true;
-        diag.simReflexiveTick = true;
-      }
-      targetProb.diagram = diag;
+      commitChange('all', () => {
+        const diag = placeFigureInProblem(targetProb, 'simcong').diagram;
+        diag.simMode = simMode;
+        if (simMode === 'shared') {
+          diag.simTicks = true;
+          diag.simReflexiveTick = true;
+        }
+      });
       switchPaletteTab('geometry');
-      renderProblems();
-      persistWorksheetToStorage();
       const modeNames = {
         bowtie: 'Bowtie / Hourglass Triangles',
         nested: 'Nested / Proportionality Triangles',
@@ -370,35 +332,33 @@
     // While a figure is being dragged, redraw at most once per screen frame and save only when the drag ends (audit B1)
     let dragRedrawFrame = null;
 
-    function drawDiagramNow(probId) {
-      const prob = problems.find(p => p.id === probId);
-      const host = document.getElementById(`svg-host-${probId}`);
-      if (prob && host) {
-        host.innerHTML = generateGeometrySVG(prob.diagram, probId);
+    function drawDiagramNow(figId) {
+      const ref = findFigure(figId);
+      const host = document.getElementById(`svg-host-${figId}`);
+      if (ref && host) {
+        host.innerHTML = generateGeometrySVG(ref.fig.diagram, figId);
       }
     }
 
-    function refreshDiagramSVG(probId) {
-      if (activeSVGDrag && activeSVGDrag.probId === probId) {
+    function refreshDiagramSVG(figId) {
+      if (activeSVGDrag && activeSVGDrag.figId === figId) {
         if (dragRedrawFrame === null) {
-          dragRedrawFrame = requestAnimationFrame(() => { dragRedrawFrame = null; drawDiagramNow(probId); });
+          dragRedrawFrame = requestAnimationFrame(() => { dragRedrawFrame = null; drawDiagramNow(figId); });
         }
         return;
       }
-      drawDiagramNow(probId);
+      drawDiagramNow(figId);
       persistWorksheetToStorage();
     }
 
-    function updateDiagramProp(probId, key, val, fullRerender = false) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      const d = prob.diagram;
+    function updateDiagramProp(figId, key, val, fullRerender = false) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const prob = ref.prob;
+      const d = ref.fig.diagram;
 
       if (key === 'shapeType') {
-        pushUndoState();
-        prob.diagram = switchDiagramType(d, val);
-        renderProblem(probId);
-        persistWorksheetToStorage();
+        commitChange(prob.id, () => { ref.fig.diagram = switchDiagramType(d, val); });
         return;
       }
 
@@ -437,7 +397,7 @@
           d.sideBC = '10 cm';
           d.sideAC = '12 cm';
         }
-        renderProblem(probId);
+        renderProblem(prob.id);
         return;
       }
 
@@ -445,7 +405,7 @@
         d.quadPreset = val;
         d.quadPts = getQuadPresetCoords(val);
         d.qDiagRightAngle = (val === 'rhombus' || val === 'square' || val === 'kite');
-        renderProblem(probId);
+        renderProblem(prob.id);
         return;
       }
 
@@ -458,25 +418,25 @@
           for (let i = 1; i < count - 1; i++) a[i] = a[0] + Math.round((90 * i) / (count - 1));
           if (/^\s*\d+(\.\d+)?\s*°?\s*$/.test(d.aaTotalLabel || '')) d.aaTotalLabel = '90°';
         }
-        renderProblem(probId);
+        renderProblem(prob.id);
         return;
       }
 
       if (key === 'ngonSides') {
         d.ngonSides = Math.max(3, Math.min(20, parseInt(val, 10) || 6));
-        renderProblem(probId);
+        renderProblem(prob.id);
         return;
       }
 
       d[key] = val;
       if (fullRerender) {
-        renderProblem(probId);
+        renderProblem(prob.id);
       } else {
-        refreshDiagramSVG(probId);
+        refreshDiagramSVG(figId);
       }
     }
 
-    function handleDiagramInput(probId, key, inputEl) {
+    function handleDiagramInput(figId, key, inputEl) {
       let val = inputEl.value;
       const replaced = val
         .replace(/deg|\^o/gi, '°')
@@ -490,31 +450,34 @@
         inputEl.value = replaced;
         val = replaced;
       }
-      updateDiagramProp(probId, key, val, false);
+      updateDiagramProp(figId, key, val, false);
     }
 
-    function appendDegreeToDiagramField(probId, key) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      const cur = String(prob.diagram[key] || '');
+    function appendDegreeToDiagramField(figId, key) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      const cur = String(ref.fig.diagram[key] || '');
       if (!cur.endsWith('°')) {
-        prob.diagram[key] = cur + '°';
-        renderProblem(probId);
+        ref.fig.diagram[key] = cur + '°';
+        renderProblem(prob.id);
       }
     }
 
-    function updateTableOrMatrixCell(probId, kind, r, c, val) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      if (kind === 'table') prob.diagram.tblCells[r][c] = val;
-      else prob.diagram.matCells[r][c] = val;
-      refreshDiagramSVG(probId);
+    function updateTableOrMatrixCell(figId, kind, r, c, val) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      if (kind === 'table') ref.fig.diagram.tblCells[r][c] = val;
+      else ref.fig.diagram.matCells[r][c] = val;
+      refreshDiagramSVG(figId);
     }
 
-    function addIrregularVertex(probId) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      const vList = prob.diagram.irrVertices;
+    function addIrregularVertex(figId) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      const vList = ref.fig.diagram.irrVertices;
       if (vList.length >= 10) return;
       const nextLetter = String.fromCharCode(65 + vList.length);
       const last = vList[vList.length - 1];
@@ -526,104 +489,115 @@
         angle: '',
         side: ''
       });
-      renderProblem(probId);
+      renderProblem(prob.id);
     }
 
-    function removeIrregularVertex(probId, idx) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      if (prob.diagram.irrVertices.length <= 3) return;
-      prob.diagram.irrVertices.splice(idx, 1);
-      renderProblem(probId);
+    function removeIrregularVertex(figId, idx) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      if (ref.fig.diagram.irrVertices.length <= 3) return;
+      ref.fig.diagram.irrVertices.splice(idx, 1);
+      renderProblem(prob.id);
     }
 
-    function adjustParallelLines(probId, delta) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      prob.diagram.plCount = Math.max(2, Math.min(4, (prob.diagram.plCount || 2) + delta));
-      renderProblem(probId);
+    function adjustParallelLines(figId, delta) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      ref.fig.diagram.plCount = Math.max(2, Math.min(4, (ref.fig.diagram.plCount || 2) + delta));
+      renderProblem(prob.id);
     }
 
-    function adjustTransversals(probId, delta) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      prob.diagram.trCount = Math.max(1, Math.min(3, (prob.diagram.trCount || 1) + delta));
-      renderProblem(probId);
+    function adjustTransversals(figId, delta) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      ref.fig.diagram.trCount = Math.max(1, Math.min(3, (ref.fig.diagram.trCount || 1) + delta));
+      renderProblem(prob.id);
     }
 
-    function selectParallelIntersection(probId, ixKey) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      prob.diagram.plSelectedIx = ixKey;
-      renderProblem(probId);
+    function selectParallelIntersection(figId, ixKey) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      ref.fig.diagram.plSelectedIx = ixKey;
+      renderProblem(prob.id);
     }
 
-    function updateParallelIntersectionAngle(probId, ixKey, corner, val) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      if (!prob.diagram.plAngles) prob.diagram.plAngles = {};
-      if (!prob.diagram.plAngles[ixKey]) prob.diagram.plAngles[ixKey] = { tl: '', tr: '', br: '', bl: '' };
-      prob.diagram.plAngles[ixKey][corner] = val;
-      refreshDiagramSVG(probId);
+    function updateParallelIntersectionAngle(figId, ixKey, corner, val) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      if (!ref.fig.diagram.plAngles) ref.fig.diagram.plAngles = {};
+      if (!ref.fig.diagram.plAngles[ixKey]) ref.fig.diagram.plAngles[ixKey] = { tl: '', tr: '', br: '', bl: '' };
+      ref.fig.diagram.plAngles[ixKey][corner] = val;
+      refreshDiagramSVG(figId);
     }
 
-    function addCoordPoint(probId) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      if (!prob.diagram.cpPoints) prob.diagram.cpPoints = [];
-      const nextLabel = String.fromCharCode(65 + (prob.diagram.cpPoints.length % 26));
-      prob.diagram.cpPoints.push({ x: 0, y: 0, label: nextLabel });
-      renderProblem(probId);
+    function addCoordPoint(figId) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      if (!ref.fig.diagram.cpPoints) ref.fig.diagram.cpPoints = [];
+      const nextLabel = String.fromCharCode(65 + (ref.fig.diagram.cpPoints.length % 26));
+      ref.fig.diagram.cpPoints.push({ x: 0, y: 0, label: nextLabel });
+      renderProblem(prob.id);
       persistWorksheetToStorage();
     }
 
-    function updateCoordPoint(probId, idx, field, val) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram || !prob.diagram.cpPoints || !prob.diagram.cpPoints[idx]) return;
-      prob.diagram.cpPoints[idx][field] = (field === 'x' || field === 'y') ? Number(val) : val;
-      refreshDiagramSVG(probId);
+    function updateCoordPoint(figId, idx, field, val) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref || !ref.fig.diagram.cpPoints || !ref.fig.diagram.cpPoints[idx]) return;
+      ref.fig.diagram.cpPoints[idx][field] = (field === 'x' || field === 'y') ? Number(val) : val;
+      refreshDiagramSVG(figId);
       persistWorksheetToStorage();
     }
 
-    function removeCoordPoint(probId, idx) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram || !prob.diagram.cpPoints) return;
-      prob.diagram.cpPoints.splice(idx, 1);
-      renderProblem(probId);
+    function removeCoordPoint(figId, idx) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref || !ref.fig.diagram.cpPoints) return;
+      ref.fig.diagram.cpPoints.splice(idx, 1);
+      renderProblem(prob.id);
       persistWorksheetToStorage();
     }
 
-    function addCoordCurve(probId) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram) return;
-      if (!prob.diagram.cpCurves) prob.diagram.cpCurves = [];
-      if (prob.diagram.cpCurves.length >= 6) return;
+    function addCoordCurve(figId) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref) return;
+      if (!ref.fig.diagram.cpCurves) ref.fig.diagram.cpCurves = [];
+      if (ref.fig.diagram.cpCurves.length >= 6) return;
 
       const palette = ['#4f46e5', '#0d9488', '#e11d48', '#d97706', '#7c3aed', '#0284c7'];
-      const color = palette[prob.diagram.cpCurves.length % palette.length];
+      const color = palette[ref.fig.diagram.cpCurves.length % palette.length];
 
-      prob.diagram.cpCurves.push({ expr: '', color, label: '' });
-      renderProblem(probId);
+      ref.fig.diagram.cpCurves.push({ expr: '', color, label: '' });
+      renderProblem(prob.id);
       persistWorksheetToStorage();
     }
 
-    function removeCoordCurve(probId, idx) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram || !prob.diagram.cpCurves) return;
-      prob.diagram.cpCurves.splice(idx, 1);
-      renderProblem(probId);
+    function removeCoordCurve(figId, idx) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref || !ref.fig.diagram.cpCurves) return;
+      ref.fig.diagram.cpCurves.splice(idx, 1);
+      renderProblem(prob.id);
       persistWorksheetToStorage();
     }
 
-    function updateCoordCurve(probId, idx, field, val) {
-      const prob = problems.find(p => p.id === probId);
-      if (!prob || !prob.diagram || !prob.diagram.cpCurves || !prob.diagram.cpCurves[idx]) return;
-      prob.diagram.cpCurves[idx][field] = val;
+    function updateCoordCurve(figId, idx, field, val) {
+      const ref = findFigure(figId);
+      const prob = ref && ref.prob;
+      if (!ref || !ref.fig.diagram.cpCurves || !ref.fig.diagram.cpCurves[idx]) return;
+      ref.fig.diagram.cpCurves[idx][field] = val;
       if (field === 'expr') {
-        const note = document.getElementById(`curve-err-${probId}-${idx}`);
+        const note = document.getElementById(`curve-err-${figId}-${idx}`);
         if (note) note.classList.toggle('hidden', !val.trim() || !!compileMathRelation(val));
       }
-      refreshDiagramSVG(probId);
+      refreshDiagramSVG(figId);
       persistWorksheetToStorage();
     }
 

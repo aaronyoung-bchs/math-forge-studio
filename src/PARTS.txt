@@ -4,6 +4,7 @@ body.html
 js/state-and-storage.js
 js/bug-reports-and-feedback.js
 js/math-builders-and-defaults.js
+js/figure-model.js
 js/slash-menu-and-tab-stepping.js
 js/smart-shortcuts.js
 js/toolbar-insertion.js

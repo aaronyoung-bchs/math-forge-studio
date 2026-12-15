@@ -14,11 +14,7 @@
     const STORAGE_KEY = 'math_forge_studio_alpha_v2';
 
     function pushUndoState() {
-      undoStack.push(JSON.stringify({
-        title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
-        columns: worksheetColumns,
-        problems
-      }));
+      undoStack.push(JSON.stringify(worksheetSnapshot()));
       if (undoStack.length > 30) undoStack.shift();
     }
 
@@ -28,7 +24,7 @@
         return;
       }
       const prev = JSON.parse(undoStack.pop());
-      problems = prev.problems;
+      problems = normalizeProblems(prev.problems);
       worksheetColumns = prev.columns || 1;
       const titleEl = document.getElementById('worksheet-title-input');
       if (titleEl) titleEl.value = prev.title || 'Untitled Worksheet';
@@ -62,12 +58,7 @@
       clearTimeout(pendingSaveTimer);
       pendingSaveTimer = null;
       try {
-        const payload = {
-          title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
-          columns: worksheetColumns,
-          problems
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(worksheetSnapshot()));
         const badge = document.getElementById('autosave-status');
         if (badge) {
           badge.textContent = '✓ Auto-Saved';
@@ -85,7 +76,8 @@
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.problems) && parsed.problems.length > 0) {
-          problems = parsed.problems;
+          problems = normalizeProblems(parsed.problems);
+          if (problems.length === 0) problems = createBlankProblems();
           worksheetColumns = parsed.columns || 1;
           const titleEl = document.getElementById('worksheet-title-input');
           if (titleEl && parsed.title) titleEl.value = parsed.title;
@@ -99,14 +91,7 @@
 
     function exportWorksheetFile() {
       const title = (document.getElementById('worksheet-title-input')?.value || 'worksheet').trim();
-      const payload = {
-        app: 'Math Forge Studio Alpha',
-        version: 2,
-        build: APP_BUILD,
-        title,
-        columns: worksheetColumns,
-        problems
-      };
+      const payload = { ...worksheetSnapshot({ app: 'Math Forge Studio Alpha', version: 2, build: APP_BUILD }), title };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

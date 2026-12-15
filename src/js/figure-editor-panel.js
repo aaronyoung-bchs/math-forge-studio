@@ -3,9 +3,10 @@
      * DIAGRAM EDITOR PANEL HTML GENERATOR
      * ============================================================================
      */
-    function renderDiagramControlsHTML(prob) {
-      const id = prob.id;
-      const d = prob.diagram;
+    // `id` below is the figure's id: every editor control acts on this one figure
+    function renderDiagramControlsHTML(prob, fig) {
+      const id = fig.id;
+      const d = fig.diagram;
       const st = d.shapeType || 'triangle';
 
       const shapeSelector = `
@@ -241,9 +242,9 @@
           <div class="space-y-1 max-h-32 overflow-y-auto pr-1">
             ${d.irrVertices.map((v, i) => `
               <div class="grid grid-cols-12 gap-1 items-center text-xs">
-                <input value="${escapeXML(v.label)}" oninput="problems.find(x=>x.id==='${id}').diagram.irrVertices[${i}].label = this.value; refreshDiagramSVG('${id}');" class="col-span-2 bg-white border border-slate-300 rounded px-1 py-0.5 text-center font-bold"/>
-                <input placeholder="Side" value="${escapeXML(v.side)}" oninput="problems.find(x=>x.id==='${id}').diagram.irrVertices[${i}].side = this.value; refreshDiagramSVG('${id}');" class="col-span-5 bg-white border border-slate-300 rounded px-1.5 py-0.5"/>
-                <input placeholder="Angle" value="${escapeXML(v.angle)}" oninput="problems.find(x=>x.id==='${id}').diagram.irrVertices[${i}].angle = this.value.replace(/deg/gi,'°'); refreshDiagramSVG('${id}');" class="col-span-4 bg-white border border-slate-300 rounded px-1.5 py-0.5"/>
+                <input value="${escapeXML(v.label)}" oninput="figState('${id}').irrVertices[${i}].label = this.value; refreshDiagramSVG('${id}');" class="col-span-2 bg-white border border-slate-300 rounded px-1 py-0.5 text-center font-bold"/>
+                <input placeholder="Side" value="${escapeXML(v.side)}" oninput="figState('${id}').irrVertices[${i}].side = this.value; refreshDiagramSVG('${id}');" class="col-span-5 bg-white border border-slate-300 rounded px-1.5 py-0.5"/>
+                <input placeholder="Angle" value="${escapeXML(v.angle)}" oninput="figState('${id}').irrVertices[${i}].angle = this.value.replace(/deg/gi,'°'); refreshDiagramSVG('${id}');" class="col-span-4 bg-white border border-slate-300 rounded px-1.5 py-0.5"/>
                 ${d.irrVertices.length > 3 ? `<button type="button" onclick="removeIrregularVertex('${id}', ${i})" class="col-span-1 text-rose-500 font-bold cursor-pointer">×</button>` : ''}
               </div>
             `).join('')}
@@ -275,16 +276,16 @@
           <div class="grid grid-cols-3 gap-2 mb-2">
             <div>
               <label class="block text-[10px] font-semibold text-slate-500">Part 1 (AB)</label>
-              <input value="${escapeXML(d.saSubLabels[0] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.saSubLabels[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+              <input value="${escapeXML(d.saSubLabels[0] || '')}" oninput="figState('${id}').saSubLabels[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
             </div>
             <div>
               <label class="block text-[10px] font-semibold text-slate-500">Part 2 (BC)</label>
-              <input value="${escapeXML(d.saSubLabels[1] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.saSubLabels[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+              <input value="${escapeXML(d.saSubLabels[1] || '')}" oninput="figState('${id}').saSubLabels[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
             </div>
             ${count === 4 ? `
               <div>
                 <label class="block text-[10px] font-semibold text-slate-500">Part 3 (CD)</label>
-                <input value="${escapeXML(d.saSubLabels[2] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.saSubLabels[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+                <input value="${escapeXML(d.saSubLabels[2] || '')}" oninput="figState('${id}').saSubLabels[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
               </div>
             ` : ''}
           </div>
@@ -364,9 +365,9 @@
           const s = d.btSides || {};
           modeInputs = `
             <div class="grid grid-cols-3 gap-2 mb-2">
-              <div><label class="block text-[10px] font-semibold text-slate-500">Top Base (AB)</label><input value="${escapeXML(s.AB || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Base (DE)</label><input value="${escapeXML(s.DE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.DE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">AC / CE</label><div class="flex gap-1"><input placeholder="AC" value="${escapeXML(s.AC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.AC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="CE" value="${escapeXML(s.CE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.CE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Top Base (AB)</label><input value="${escapeXML(s.AB || '')}" oninput="figState('${id}').btSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Base (DE)</label><input value="${escapeXML(s.DE || '')}" oninput="figState('${id}').btSides.DE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">AC / CE</label><div class="flex gap-1"><input placeholder="AC" value="${escapeXML(s.AC || '')}" oninput="figState('${id}').btSides.AC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="CE" value="${escapeXML(s.CE || '')}" oninput="figState('${id}').btSides.CE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
             </div>
             <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
               <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simParallel ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simParallel', this.checked)" class="accent-indigo-600"/> Parallel Bases (AB ∥ DE)</label>
@@ -378,9 +379,9 @@
           const s = d.nstSides || {};
           modeInputs = `
             <div class="grid grid-cols-3 gap-2 mb-2">
-              <div><label class="block text-[10px] font-semibold text-slate-500">Left Parts (AD / DB)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="DB" value="${escapeXML(s.DB || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.DB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">Right Parts (AE / EC)</label><div class="flex gap-1"><input placeholder="AE" value="${escapeXML(s.AE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.AE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="EC" value="${escapeXML(s.EC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.EC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">Bases (DE / BC)</label><div class="flex gap-1"><input placeholder="DE" value="${escapeXML(s.DE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.DE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="BC" value="${escapeXML(s.BC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.BC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Left Parts (AD / DB)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="figState('${id}').nstSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="DB" value="${escapeXML(s.DB || '')}" oninput="figState('${id}').nstSides.DB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Right Parts (AE / EC)</label><div class="flex gap-1"><input placeholder="AE" value="${escapeXML(s.AE || '')}" oninput="figState('${id}').nstSides.AE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="EC" value="${escapeXML(s.EC || '')}" oninput="figState('${id}').nstSides.EC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Bases (DE / BC)</label><div class="flex gap-1"><input placeholder="DE" value="${escapeXML(s.DE || '')}" oninput="figState('${id}').nstSides.DE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="BC" value="${escapeXML(s.BC || '')}" oninput="figState('${id}').nstSides.BC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
             </div>
             <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
               <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simParallel ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simParallel', this.checked)" class="accent-indigo-600"/> Parallel Segments (DE ∥ BC)</label>
@@ -391,9 +392,9 @@
           const s = d.shSides || {};
           modeInputs = `
             <div class="grid grid-cols-3 gap-2 mb-2">
-              <div><label class="block text-[10px] font-semibold text-slate-500">Top Sides (AB / BC)</label><div class="flex gap-1"><input placeholder="AB" value="${escapeXML(s.AB || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="BC" value="${escapeXML(s.BC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.BC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Sides (AD / CD)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="CD" value="${escapeXML(s.CD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.CD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
-              <div><label class="block text-[10px] font-semibold text-slate-500">Shared Side (BD)</label><input placeholder="BD" value="${escapeXML(s.BD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.BD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Top Sides (AB / BC)</label><div class="flex gap-1"><input placeholder="AB" value="${escapeXML(s.AB || '')}" oninput="figState('${id}').shSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="BC" value="${escapeXML(s.BC || '')}" oninput="figState('${id}').shSides.BC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Sides (AD / CD)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="figState('${id}').shSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="CD" value="${escapeXML(s.CD || '')}" oninput="figState('${id}').shSides.CD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Shared Side (BD)</label><input placeholder="BD" value="${escapeXML(s.BD || '')}" oninput="figState('${id}').shSides.BD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
             </div>
             <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
               <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simTicks ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simTicks', this.checked)" class="accent-indigo-600"/> Outer Congruence Ticks</label>
@@ -420,17 +421,17 @@
               <div>
                 <label class="block text-[10px] font-semibold text-slate-500">Left Shape Sides (AB, BC, AC)</label>
                 <div class="flex gap-1">
-                  <input value="${escapeXML(s1[0] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides1[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
-                  <input value="${escapeXML(s1[1] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides1[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
-                  <input value="${escapeXML(s1[2] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides1[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s1[0] || '')}" oninput="figState('${id}').sbsSides1[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s1[1] || '')}" oninput="figState('${id}').sbsSides1[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s1[2] || '')}" oninput="figState('${id}').sbsSides1[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
                 </div>
               </div>
               <div>
                 <label class="block text-[10px] font-semibold text-slate-500">Right Shape Sides (DE, EF, DF)</label>
                 <div class="flex gap-1">
-                  <input value="${escapeXML(s2[0] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides2[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
-                  <input value="${escapeXML(s2[1] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides2[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
-                  <input value="${escapeXML(s2[2] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides2[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s2[0] || '')}" oninput="figState('${id}').sbsSides2[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s2[1] || '')}" oninput="figState('${id}').sbsSides2[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s2[2] || '')}" oninput="figState('${id}').sbsSides2[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
                 </div>
               </div>
             </div>

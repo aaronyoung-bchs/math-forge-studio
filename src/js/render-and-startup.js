@@ -294,24 +294,26 @@
     function renderProblemCardHTML(prob, index) {
         const qType = prob.qType || 'open';
         const isActiveCard = prob.id === activeProblemId;
-        const diagramSection = prob.hasDiagram ? `
-          <div class="mt-3 flex flex-col ${worksheetColumns === 2 ? '' : 'md:flex-row'} items-start gap-3">
+        const figureHTML = (fig) => `
+          <div class="mt-3 flex flex-col ${worksheetColumns === 2 ? '' : 'md:flex-row'} items-start gap-3" data-figure-id="${fig.id}">
             <div class="border border-slate-200 rounded-lg bg-white p-2 flex flex-col items-center">
-              <div id="svg-host-${prob.id}" ondblclick="toggleDiagramControls('${prob.id}')" title="Double-click figure to toggle editor">
-                ${generateGeometrySVG(prob.diagram, prob.id)}
+              <div id="svg-host-${fig.id}" ondblclick="toggleDiagramControls('${fig.id}')" title="Double-click figure to toggle editor">
+                ${generateGeometrySVG(fig.diagram, fig.id)}
               </div>
               <div class="no-print w-full pt-1.5 mt-1 border-t border-slate-100 flex items-center justify-between gap-2">
-                <button onclick="toggleDiagramControls('${prob.id}')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
-                  ${prob.diagramOpen ? 'Done Editing' : 'Edit Figure'}
+                <button onclick="toggleDiagramControls('${fig.id}')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+                  ${fig.open ? 'Done Editing' : 'Edit Figure'}
                 </button>
-                <button onclick="copyDiagramAsPNG('${prob.id}')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition cursor-pointer" title="Copy PNG to paste into Otus, Wayground, or Google Forms">
+                <button onclick="copyDiagramAsPNG('${fig.id}')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition cursor-pointer" title="Copy PNG to paste into Otus, Wayground, or Google Forms">
                   Copy PNG
                 </button>
               </div>
             </div>
-            ${prob.diagramOpen ? renderDiagramControlsHTML(prob) : ''}
+            ${fig.open ? renderDiagramControlsHTML(prob, fig) : ''}
           </div>
-        ` : '';
+        `;
+        const hasFigure = (prob.figures || []).length > 0;
+        const diagramSection = (prob.figures || []).map(figureHTML).join('');
 
         return `
           <div data-card-prob-id="${prob.id}" class="problem-card group relative rounded-xl border ${isActiveCard ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200/90'} bg-white p-4 hover:border-slate-300 transition">
@@ -332,8 +334,8 @@
               </div>
 
               <div class="flex items-center gap-1">
-                <button onclick="toggleDiagramOnProblem('${prob.id}')" class="px-2 py-1 rounded-md text-xs font-medium border transition cursor-pointer ${prob.hasDiagram ? 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
-                  ${prob.hasDiagram ? '✓ Figure' : '+ Figure'}
+                <button onclick="toggleDiagramOnProblem('${prob.id}')" class="px-2 py-1 rounded-md text-xs font-medium border transition cursor-pointer ${hasFigure ? 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                  ${hasFigure ? '✓ Figure' : '+ Figure'}
                 </button>
 
                 <button onclick="duplicateProblem('${prob.id}')" title="Duplicate Problem" class="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">
