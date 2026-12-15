@@ -1,0 +1,150 @@
+    /**
+     * ============================================================================
+     * TOOLBAR INSERTION HELPERS (WORKS FOR BOTH EDITABLES & DIAGRAM INPUTS)
+     * ============================================================================
+     */
+    document.addEventListener('selectionchange', () => {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      const container = range.commonAncestorContainer;
+      const el = container.nodeType === 1 ? container : container.parentElement;
+      const editable = el ? el.closest('[contenteditable="true"]') : null;
+      if (editable) {
+        lastActiveEditable = editable;
+        savedSelectionRange = range.cloneRange();
+      }
+    });
+
+    document.addEventListener('focusin', (e) => {
+      const probCard = e.target?.closest('[data-card-prob-id]');
+      if (probCard) {
+        const newActiveId = probCard.getAttribute('data-card-prob-id');
+        if (newActiveId && newActiveId !== activeProblemId) {
+          activeProblemId = newActiveId;
+          document.querySelectorAll('[data-card-prob-id]').forEach(card => {
+            const isMatch = card.getAttribute('data-card-prob-id') === activeProblemId;
+            card.classList.toggle('ring-1', isMatch);
+            card.classList.toggle('ring-indigo-300', isMatch);
+          });
+        }
+      }
+      if (e.target && e.target.matches('input[data-diag-input="true"]')) {
+        lastFocusedDiagramInput = e.target;
+      } else if (e.target && e.target.getAttribute('contenteditable') === 'true') {
+        lastFocusedDiagramInput = null;
+        lastActiveEditable = e.target;
+      }
+    });
+
+    function getTargetEditable() {
+      if (lastActiveEditable && document.body.contains(lastActiveEditable)) {
+        return lastActiveEditable;
+      }
+      const first = document.querySelector('[data-rich-editable="true"]');
+      if (first) {
+        first.focus();
+        lastActiveEditable = first;
+      }
+      return first;
+    }
+
+    function insertHTMLAtCursor(htmlString) {
+      const target = getTargetEditable();
+      if (!target) return;
+      target.focus();
+
+      const sel = window.getSelection();
+      if (savedSelectionRange && target.contains(savedSelectionRange.commonAncestorContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(savedSelectionRange);
+      } else {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      const temp = document.createElement('div');
+      temp.innerHTML = htmlString;
+      const frag = document.createDocumentFragment();
+      let lastNode = null;
+      while (temp.firstChild) {
+        lastNode = frag.appendChild(temp.firstChild);
+      }
+      range.insertNode(frag);
+
+      if (lastNode) {
+        const newRange = document.createRange();
+        newRange.setStartAfter(lastNode);
+        newRange.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+        savedSelectionRange = newRange.cloneRange();
+      }
+
+      const rootProbEditable = target.closest('[data-prob-id]');
+      if (rootProbEditable) syncProblemHTMLFromDOM(rootProbEditable);
+    }
+
+    function insertTextAtCursor(textStr) {
+      if (lastFocusedDiagramInput && document.body.contains(lastFocusedDiagramInput)) {
+        const inp = lastFocusedDiagramInput;
+        const start = inp.selectionStart ?? inp.value.length;
+        const end = inp.selectionEnd ?? inp.value.length;
+        inp.value = inp.value.slice(0, start) + textStr + inp.value.slice(end);
+        inp.focus();
+        inp.setSelectionRange(start + textStr.length, start + textStr.length);
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+      insertHTMLAtCursor(escapeXML(textStr));
+    }
+
+    function insertGeoNotation(type, letters) {
+      insertHTMLAtCursor(createGeoHTML(type, letters));
+    }
+
+    function insertFraction(num, den) {
+      insertHTMLAtCursor(createFractionHTML(num, den));
+    }
+
+    function insertScript(tag, placeholder) {
+      insertHTMLAtCursor(`<${tag} class="math-edit-slot" contenteditable="true">${escapeXML(placeholder)}</${tag}>&#8203;`);
+    }
+
+    function insertAbs(inner) {
+      insertHTMLAtCursor(createAbsHTML(inner));
+    }
+
+    function insertRoot(idx, rad) {
+      insertHTMLAtCursor(createRootHTML(idx, rad));
+    }
+
+    function insertLog(base, arg) {
+      insertHTMLAtCursor(createLogHTML(base, arg));
+    }
+
+    function insertPiecewise() {
+      insertHTMLAtCursor(createPiecewiseHTML());
+    }
+
+    function insertLimit(v, t) {
+      insertHTMLAtCursor(createLimitHTML(v, t));
+    }
+
+    function insertBigOp(sym, lo, hi) {
+      insertHTMLAtCursor(createBigOpHTML(sym, lo, hi));
+    }
+
+    function insertEvalBar(lo, hi) {
+      insertHTMLAtCursor(createEvalBarHTML(lo, hi));
+    }
+
+    function insertVector(x, y) {
+      insertHTMLAtCursor(createVectorHTML(x, y));
+    }
+

@@ -1,0 +1,128 @@
+    /**
+     * Universal deterministic equation & relation compiler.
+     * Supports:
+     *  - Explicit functions: f(x) = x + 2, y = sqrt(x - 3), y <= 2x - 1
+     *  - Vertical/Horizontal/Implicit relations: x = 3, x = y^2 - 1, 2(x-2)^2 + (y-1)^2 = 4, x^2/4 - y^2/9 = 1
+     *  - Inequalities: <, <=, >, >= (with dashed boundary for strict < / > and shaded region)
+     */
+    function compileMathRelation(rawInput) {
+      if (!rawInput || typeof rawInput !== 'string') return null;
+      let str = rawInput.trim();
+      if (!str) return null;
+
+      // Normalize unicode symbols
+      str = str
+        .replace(/−/g, '-')
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/≤/g, '<=')
+        .replace(/≥/g, '>=')
+        .replace(/π/g, 'pi')
+        .replace(/√/g, 'sqrt');
+
+      // Detect comparison operator (=, <=, >=, <, >)
+      let op = '=';
+      let lhsRaw = '';
+      let rhsRaw = '';
+      const opMatch = str.match(/(<=|>=|<|>|=)/);
+      if (opMatch) {
+        op = opMatch[1];
+        const splitIdx = opMatch.index;
+        lhsRaw = str.slice(0, splitIdx).trim();
+        rhsRaw = str.slice(splitIdx + op.length).trim();
+      } else {
+        // Bare expression like "x^2 - 3" treated as "y = x^2 - 3"
+        lhsRaw = 'y';
+        rhsRaw = str;
+      }
+
+      if (!lhsRaw || !rhsRaw) return null;
+
+      // Treat f(x) or g(x) or h(x) on LHS as y
+      if (/^[a-zA-Z]\s*\(\s*x\s*\)$/.test(lhsRaw)) {
+        lhsRaw = 'y';
+      }
+
+      // Token-by-token translation to JavaScript. Only whitelisted tokens are ever emitted, so nothing else can run.
+      // Handles implicit multiplication (2x, 3(x-1), 2πx, xy), leading negatives (-x^2), |x| bars,
+      // log = base 10, ln = natural log.
+      const FUNCS = { sqrt: 'Math.sqrt', sin: 'Math.sin', cos: 'Math.cos', tan: 'Math.tan', abs: 'Math.abs', log: 'Math.log10', exp: 'Math.exp', ln: 'Math.log' };
+      const NAMES = ['sqrt', 'sin', 'cos', 'tan', 'abs', 'log', 'exp', 'ln', 'pi'];
+      const toJS = (expr) => {
+        const s = expr.replace(/\s+/g, '');
+        const out = [];
+        let prev = null; // 'val' | 'op' | 'open' | 'func' | 'pow'
+        let absDepth = 0;
+        const multiplyIfNeeded = () => { if (prev === 'val') out.push('*'); };
+        let i = 0;
+        while (i < s.length) {
+          const ch = s[i];
+          if (/[0-9.]/.test(ch)) {
+            const num = (s.slice(i).match(/^\d*\.?\d+|^\d+\.?/) || [])[0];
+            if (!num) return null;
+            multiplyIfNeeded(); out.push(num); prev = 'val'; i += num.length; continue;
+          }
+          if (/[a-zA-Z]/.test(ch)) {
+            const rest = s.slice(i).toLowerCase();
+            const name = NAMES.find(n => rest.startsWith(n));
+            if (name) {
+              multiplyIfNeeded();
+              if (name === 'pi') { out.push('Math.PI'); prev = 'val'; }
+              else { out.push(FUNCS[name]); prev = 'func'; }
+              i += name.length; continue;
+            }
+            const c = rest[0];
+            if (c === 'x' || c === 'y') { multiplyIfNeeded(); out.push(c); prev = 'val'; i++; continue; }
+            if (c === 'e') { multiplyIfNeeded(); out.push('Math.E'); prev = 'val'; i++; continue; }
+            return null;
+          }
+          if (ch === '(') { if (prev !== 'func') multiplyIfNeeded(); out.push('('); prev = 'open'; i++; continue; }
+          if (ch === ')') { out.push(')'); prev = 'val'; i++; continue; }
+          if (ch === '|') {
+            if (absDepth > 0 && prev === 'val') { out.push(')'); absDepth--; prev = 'val'; }
+            else { multiplyIfNeeded(); out.push('Math.abs('); absDepth++; prev = 'open'; }
+            i++; continue;
+          }
+          if (ch === '^') { out.push('**'); prev = 'pow'; i++; continue; }
+          if (ch === '*' || ch === '/' || ch === '+') { out.push(ch); prev = 'op'; i++; continue; }
+          if (ch === '-') {
+            // Binary minus after a value; right after ^ JS allows a plain unary minus (2^-x);
+            // anywhere else a leading minus becomes -1* so that -x^2 means -(x^2)
+            if (prev === 'val' || prev === 'pow') out.push('-');
+            else out.push('-1*');
+            prev = 'op'; i++; continue;
+          }
+          return null;
+        }
+        if (absDepth !== 0 || out.length === 0) return null;
+        return out.join(' ');
+      };
+
+      const lhs = toJS(lhsRaw);
+      const rhs = toJS(rhsRaw);
+      if (lhs === null || rhs === null) return null;
+
+      // Fast-path explicit y = f(x) (when LHS is just "y" and RHS does not contain "y")
+      const hasYOnRHS = /\by\b/i.test(rhs);
+      if (/^y$/i.test(lhs.trim()) && !hasYOnRHS) {
+        try {
+          const fnY = new Function('x', `"use strict"; return (${rhs.replace(/X/g, 'x')});`);
+          return { mode: 'explicitY', op, fnY };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // General 2D Implicit Relation: F(x, y) = LHS - RHS = 0 (or <, <=, >, >=)
+      try {
+        const cleanL = lhs.replace(/X/g, 'x').replace(/Y/g, 'y');
+        const cleanR = rhs.replace(/X/g, 'x').replace(/Y/g, 'y');
+        const fnXY = new Function('x', 'y', `"use strict"; return (${cleanL}) - (${cleanR});`);
+        // Quick sanity check
+        fnXY(0, 0);
+        return { mode: 'implicit', op, fnXY };
+      } catch (e) {
+        return null;
+      }
+    }
+

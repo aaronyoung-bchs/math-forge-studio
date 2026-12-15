@@ -1,0 +1,397 @@
+    /**
+     * ============================================================================
+     * CONSTRAINT-PRESERVING DRAG ENGINE FOR SVG GEOMETRY HANDLES
+     * ============================================================================
+     */
+    let activeSVGDrag = null;
+
+    function getRawSVGPoint(evt, svgEl) {
+      if (!svgEl) return null;
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      const ctm = svgEl.getScreenCTM();
+      if (ctm && svgEl.createSVGPoint) {
+        const pt = svgEl.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const svgPt = pt.matrixTransform(ctm.inverse());
+        return { x: svgPt.x, y: svgPt.y };
+      }
+      const rect = svgEl.getBoundingClientRect();
+      const vb = svgEl.viewBox.baseVal;
+      if (!rect.width || !rect.height) return null;
+      return {
+        x: ((clientX - rect.left) / rect.width) * vb.width,
+        y: ((clientY - rect.top) / rect.height) * vb.height
+      };
+    }
+
+    function startSVGDrag(evt, probId, handleKey) {
+      evt.preventDefault();
+      evt.stopPropagation();
+      const svgEl = evt.currentTarget.ownerSVGElement;
+      if (!svgEl) return;
+      const rawPt = getRawSVGPoint(evt, svgEl);
+      const cx = parseFloat(evt.currentTarget.getAttribute('cx'));
+      const cy = parseFloat(evt.currentTarget.getAttribute('cy'));
+      const grabOffsetX = (rawPt && Number.isFinite(cx)) ? (rawPt.x - cx) : 0;
+      const grabOffsetY = (rawPt && Number.isFinite(cy)) ? (rawPt.y - cy) : 0;
+      activeSVGDrag = { probId, handleKey, grabOffsetX, grabOffsetY };
+
+      // Touch: the rest of a touch is always sent to the handle it started on, even after a redraw has
+      // removed that handle from the page (then it never reaches window). Listen on the handle itself.
+      if (evt.type === 'touchstart') {
+        const target = evt.currentTarget;
+        const onMove = (e) => { e.stopPropagation(); handleGlobalSVGDragMove(e); };
+        const onEnd = (e) => { e.stopPropagation(); window.endSVGDrag(e); };
+        target.addEventListener('touchmove', onMove, { passive: false });
+        target.addEventListener('touchend', onEnd);
+        target.addEventListener('touchcancel', onEnd);
+        activeSVGDrag.releaseTouch = () => {
+          target.removeEventListener('touchmove', onMove);
+          target.removeEventListener('touchend', onEnd);
+          target.removeEventListener('touchcancel', onEnd);
+        };
+      }
+    }
+
+    function getSVGCoordsFromEvent(evt, svgEl, grabOffsetX = 0, grabOffsetY = 0) {
+      const rawPt = getRawSVGPoint(evt, svgEl);
+      if (!rawPt) return null;
+      const vb = svgEl.viewBox.baseVal;
+      const maxW = (vb && vb.width) ? vb.width : 280;
+      const maxH = (vb && vb.height) ? vb.height : 185;
+      const x = rawPt.x - grabOffsetX;
+      const y = rawPt.y - grabOffsetY;
+      return {
+        x: Math.max(16, Math.min(maxW - 16, x)),
+        y: Math.max(16, Math.min(maxH - 16, y))
+      };
+    }
+
+    function handleGlobalSVGDragMove(evt) {
+      if (!activeSVGDrag) return;
+      if (evt.cancelable) evt.preventDefault();
+      const { probId, handleKey, grabOffsetX, grabOffsetY } = activeSVGDrag;
+      const prob = problems.find(p => p.id === probId);
+      if (!prob || !prob.diagram) return;
+      const liveSvgEl = document.querySelector(`#svg-host-${probId} svg`);
+      const pt = liveSvgEl ? getSVGCoordsFromEvent(evt, liveSvgEl, grabOffsetX, grabOffsetY) : null;
+      if (!pt) {
+        activeSVGDrag.missedMoves = (activeSVGDrag.missedMoves || 0) + 1; // counted in the bug-report drag log
+        return;
+      }
+      activeSVGDrag.moves = (activeSVGDrag.moves || 0) + 1;
+      const d = prob.diagram;
+
+      // 1. Triangle constraint solver
+      if (d.shapeType === 'triangle') {
+        const pts = d.triPts;
+        if (d.preset === 'right') {
+          // Right angle locked at A (pts.A.x, pts.A.y); B stays vertically above A, C stays horizontally right of A
+          if (handleKey === 'A') {
+            const dx = pt.x - pts.A.x;
+            const dy = pt.y - pts.A.y;
+            pts.A.x += dx; pts.A.y += dy;
+            pts.B.x += dx; pts.B.y += dy;
+            pts.C.x += dx; pts.C.y += dy;
+          } else if (handleKey === 'B') {
+            pts.B.x = pts.A.x;
+            pts.B.y = Math.min(pts.A.y - 30, pt.y);
+          } else if (handleKey === 'C') {
+            pts.C.y = pts.A.y;
+            pts.C.x = Math.max(pts.A.x + 35, pt.x);
+          }
+        } else if (d.preset === 'isosceles') {
+          // Base AC horizontal, B stays centered above midpoint of AC
+          const midX = (pts.A.x + pts.C.x) / 2;
+          if (handleKey === 'B') {
+            pts.B.x = midX;
+            pts.B.y = Math.min(pts.A.y - 30, pt.y);
+          } else if (handleKey === 'A') {
+            const halfSpan = Math.max(25, Math.min(115, midX - pt.x));
+            pts.A.x = midX - halfSpan;
+            pts.C.x = midX + halfSpan;
+            pts.A.y = pts.C.y = Math.max(pts.B.y + 30, pt.y);
+          } else if (handleKey === 'C') {
+            const halfSpan = Math.max(25, Math.min(115, pt.x - midX));
+            pts.A.x = midX - halfSpan;
+            pts.C.x = midX + halfSpan;
+            pts.A.y = pts.C.y = Math.max(pts.B.y + 30, pt.y);
+          }
+        } else if (d.preset === 'obtuse') {
+          // Keep angle A obtuse (B stays to the left of A, AC horizontal)
+          if (handleKey === 'B') {
+            pts.B.x = Math.min(pts.A.x - 18, pt.x);
+            pts.B.y = Math.min(pts.A.y - 28, pt.y);
+          } else if (handleKey === 'A') {
+            pts.A.x = Math.max(pts.B.x + 18, Math.min(pts.C.x - 35, pt.x));
+            pts.A.y = pts.C.y = Math.max(pts.B.y + 28, pt.y);
+          } else if (handleKey === 'C') {
+            pts.C.x = Math.max(pts.A.x + 35, pt.x);
+            pts.A.y = pts.C.y = Math.max(pts.B.y + 28, pt.y);
+          }
+        } else {
+          // Acute triangle: keep B horizontally between A and C
+          if (handleKey === 'B') {
+            pts.B.x = Math.max(pts.A.x + 15, Math.min(pts.C.x - 15, pt.x));
+            pts.B.y = Math.min(pts.A.y - 28, pt.y);
+          } else if (handleKey === 'A') {
+            pts.A.x = Math.min(pts.B.x - 15, pt.x);
+            pts.A.y = pts.C.y = Math.max(pts.B.y + 28, pt.y);
+          } else if (handleKey === 'C') {
+            pts.C.x = Math.max(pts.B.x + 15, pt.x);
+            pts.A.y = pts.C.y = Math.max(pts.B.y + 28, pt.y);
+          }
+        }
+        refreshDiagramSVG(probId);
+        return;
+      }
+
+      // 2. Quadrilateral constraint solver
+      if (d.shapeType === 'quadrilateral') {
+        const idx = parseInt(handleKey.replace('q', ''), 10);
+        const q = d.quadPts;
+        if (d.quadPreset === 'rectangle') {
+          const opp = (idx + 2) % 4;
+          const x1 = Math.min(pt.x, q[opp].x), x2 = Math.max(pt.x, q[opp].x);
+          const y1 = Math.min(pt.y, q[opp].y), y2 = Math.max(pt.y, q[opp].y);
+          q[0] = { x: x1, y: y1 }; q[1] = { x: x2, y: y1 };
+          q[2] = { x: x2, y: y2 }; q[3] = { x: x1, y: y2 };
+        } else if (d.quadPreset === 'square') {
+          const cx = (q[0].x + q[2].x) / 2;
+          const cy = (q[0].y + q[2].y) / 2;
+          const half = Math.max(24, Math.min(72, Math.max(Math.abs(pt.x - cx), Math.abs(pt.y - cy))));
+          q[0] = { x: cx - half, y: cy - half }; q[1] = { x: cx + half, y: cy - half };
+          q[2] = { x: cx + half, y: cy + half }; q[3] = { x: cx - half, y: cy + half };
+        } else if (d.quadPreset === 'parallelogram') {
+          q[idx].x = pt.x; q[idx].y = pt.y;
+          if (idx === 0) { q[1].y = q[0].y; q[2].x = q[3].x + (q[1].x - q[0].x); }
+          else if (idx === 1) { q[0].y = q[1].y; q[2].x = q[3].x + (q[1].x - q[0].x); }
+          else if (idx === 2) { q[3].y = q[2].y; q[1].x = q[0].x + (q[2].x - q[3].x); }
+          else if (idx === 3) { q[2].y = q[3].y; q[0].x = q[1].x - (q[2].x - q[3].x); }
+        } else if (d.quadPreset === 'rhombus') {
+          const cx = (q[0].x + q[2].x) / 2;
+          const cy = (q[0].y + q[2].y) / 2;
+          if (idx === 0 || idx === 2) {
+            const dy = Math.max(24, Math.min(75, Math.abs(pt.y - cy)));
+            q[0] = { x: cx, y: cy - dy }; q[2] = { x: cx, y: cy + dy };
+          } else {
+            const dx = Math.max(30, Math.min(110, Math.abs(pt.x - cx)));
+            q[1] = { x: cx + dx, y: cy }; q[3] = { x: cx - dx, y: cy };
+          }
+        } else if (d.quadPreset === 'kite') {
+          const cx = q[0].x;
+          if (idx === 0) q[0].y = Math.min(q[1].y - 16, pt.y);
+          else if (idx === 2) q[2].y = Math.max(q[1].y + 20, pt.y);
+          else {
+            const dx = Math.max(24, Math.min(105, Math.abs(pt.x - cx)));
+            q[1] = { x: cx + dx, y: pt.y };
+            q[3] = { x: cx - dx, y: pt.y };
+          }
+        } else if (d.quadPreset === 'right_trap') {
+          q[idx].x = pt.x; q[idx].y = pt.y;
+          if (idx === 0 || idx === 3) {
+            q[0].x = q[3].x = pt.x;
+          }
+          q[1].y = q[0].y;
+          q[2].y = q[3].y;
+        } else if (d.quadPreset === 'isosceles_trap') {
+          const cx = (q[0].x + q[1].x) / 2;
+          if (idx === 0 || idx === 1) {
+            const halfTop = Math.max(20, Math.min(95, Math.abs(pt.x - cx)));
+            q[0] = { x: cx - halfTop, y: pt.y };
+            q[1] = { x: cx + halfTop, y: pt.y };
+          } else {
+            const halfBot = Math.max(30, Math.min(115, Math.abs(pt.x - cx)));
+            q[3] = { x: cx - halfBot, y: pt.y };
+            q[2] = { x: cx + halfBot, y: pt.y };
+          }
+        } else {
+          // General Trapezoid: top & bottom remain horizontal parallel bases
+          q[idx].x = pt.x;
+          if (idx === 0 || idx === 1) q[0].y = q[1].y = pt.y;
+          else q[2].y = q[3].y = pt.y;
+        }
+        refreshDiagramSVG(probId);
+        return;
+      }
+
+      // 3. Circle points constrained to circle circumference
+      if (d.shapeType === 'circle') {
+        const deg = (Math.atan2(pt.y - 98, pt.x - 140) * 180) / Math.PI;
+        if (handleKey === 'cA') d.cAngA = Math.round(deg);
+        else if (handleKey === 'cB') d.cAngB = Math.round(deg);
+        else if (handleKey === 'cC') d.cAngC = Math.round(deg);
+        refreshDiagramSVG(probId);
+        return;
+      }
+
+      // 4. Regular n-gon radius resize handle
+      if (d.shapeType === 'ngon' && handleKey === 'ngonR') {
+        const dist = Math.hypot(pt.x - 140, pt.y - 98);
+        d.ngonR = Math.max(36, Math.min(78, Math.round(dist)));
+        refreshDiagramSVG(probId);
+        return;
+      }
+
+      // 5. Irregular polygon vertices
+      if (d.shapeType === 'irregular') {
+        const idx = parseInt(handleKey.replace('irr', ''), 10);
+        if (d.irrVertices[idx]) {
+          d.irrVertices[idx].x = d.irrSnapGrid ? Math.round(pt.x / 10) * 10 : Math.round(pt.x);
+          d.irrVertices[idx].y = d.irrSnapGrid ? Math.round(pt.y / 10) * 10 : Math.round(pt.y);
+          refreshDiagramSVG(probId);
+        }
+        return;
+      }
+
+      // 6. Segment addition points constrained along the horizontal line
+      if (d.shapeType === 'segaddition') {
+        const idx = parseInt(handleKey.replace('sa', ''), 10);
+        const count = d.saPointCount || 3;
+        const minX = idx === 0 ? 28 : d.saXs[idx - 1] + 24;
+        const maxX = idx === count - 1 ? 252 : d.saXs[idx + 1] - 24;
+        d.saXs[idx] = Math.max(minX, Math.min(maxX, Math.round(pt.x)));
+        refreshDiagramSVG(probId);
+        return;
+      }
+
+      // 7. Angle addition rays constrained around the vertex, anywhere from 0 to 180 degrees
+      if (d.shapeType === 'angleaddition') {
+        const idx = parseInt(handleKey.replace('aa', ''), 10);
+        const count = d.aaRayCount === 4 ? 4 : 3;
+        if (d.aaRightAngle && (idx === 0 || idx === count - 1)) return; // outer rays hold the 90 degree angle
+        let rawDeg = (-Math.atan2(pt.y - AA_VY, pt.x - (Number.isFinite(d.aaVx) ? d.aaVx : AA_VX)) * 180) / Math.PI;
+        if (rawDeg < 0) rawDeg = rawDeg < -90 ? 180 : 0; // pointer below the vertex: pin to the nearest end
+        const clampedDeg = Math.max(0, Math.min(180, Math.round(rawDeg)));
+        const minA = idx === 0 ? 0 : d.aaRayAngles[idx - 1] + AA_MIN_GAP;
+        const maxA = idx === count - 1 ? 180 : d.aaRayAngles[idx + 1] - AA_MIN_GAP;
+        d.aaRayAngles[idx] = Math.max(minA, Math.min(maxA, clampedDeg));
+        refreshDiagramSVG(probId);
+        return;
+      }
+
+      // 8. Number line draggable values
+      if (d.shapeType === 'numberline') {
+        const min = numOr(d.nlMin, -5);
+        const max = numOr(d.nlMax, 5);
+        const step = Math.max(0.25, Number(d.nlStep) || 1);
+        const ratio = Math.max(0, Math.min(1, (pt.x - 30) / 220));
+        const rawVal = min + ratio * (max - min);
+        const snapped = Math.round(rawVal / step) * step;
+        if (handleKey === 'nl1') d.nlVal1 = Number(snapped.toFixed(2));
+        else if (handleKey === 'nl2') d.nlVal2 = Number(snapped.toFixed(2));
+        refreshDiagramSVG(probId);
+        return;
+      }
+
+      // 9. Coordinate plane draggable points
+      if (d.shapeType === 'coordplane') {
+        const idx = parseInt(handleKey.replace('cp', ''), 10);
+        const min = numOr(d.cpMin, -5);
+        const max = numOr(d.cpMax, 5);
+        if (d.cpPoints[idx] && max > min) {
+          const gx = min + ((pt.x - 32) / 216) * (max - min);
+          const gy = max - ((pt.y - 20) / 156) * (max - min);
+          d.cpPoints[idx].x = Math.max(min, Math.min(max, Math.round(gx)));
+          d.cpPoints[idx].y = Math.max(min, Math.min(max, Math.round(gy)));
+          refreshDiagramSVG(probId);
+        }
+        return;
+      }
+
+      // 10. Similarity & Congruence draggable handles
+      if (d.shapeType === 'simcong') {
+        if (d.simMode === 'bowtie') {
+          const bt = d.btPts;
+          if (handleKey === 'btA') {
+            bt.A.x = Math.min(bt.B.x - 30, pt.x);
+            if (d.simParallel) bt.A.y = bt.B.y = Math.min(bt.D.y - 48, pt.y);
+            else bt.A.y = Math.min(bt.D.y - 40, pt.y);
+          } else if (handleKey === 'btB') {
+            bt.B.x = Math.max(bt.A.x + 30, pt.x);
+            if (d.simParallel) bt.A.y = bt.B.y = Math.min(bt.D.y - 48, pt.y);
+            else bt.B.y = Math.min(bt.E.y - 40, pt.y);
+          } else if (handleKey === 'btD') {
+            bt.D.x = Math.min(bt.E.x - 30, pt.x);
+            if (d.simParallel) bt.D.y = bt.E.y = Math.max(bt.A.y + 48, pt.y);
+            else bt.D.y = Math.max(bt.A.y + 40, pt.y);
+          } else if (handleKey === 'btE') {
+            bt.E.x = Math.max(bt.D.x + 30, pt.x);
+            if (d.simParallel) bt.D.y = bt.E.y = Math.max(bt.A.y + 48, pt.y);
+            else bt.E.y = Math.max(bt.B.y + 40, pt.y);
+          }
+          refreshDiagramSVG(probId);
+          return;
+        }
+
+        if (d.simMode === 'nested') {
+          const np = d.nstPts;
+          if (handleKey === 'nstA') {
+            np.A.x = Math.max(np.B.x + 15, Math.min(np.C.x - 15, pt.x));
+            np.A.y = Math.min(np.B.y - 50, pt.y);
+          } else if (handleKey === 'nstB') {
+            np.B.x = Math.min(np.A.x - 15, pt.x);
+            np.B.y = np.C.y = Math.max(np.A.y + 50, pt.y);
+          } else if (handleKey === 'nstC') {
+            np.C.x = Math.max(np.A.x + 15, pt.x);
+            np.B.y = np.C.y = Math.max(np.A.y + 50, pt.y);
+          } else if (handleKey === 'nstD') {
+            const dy = np.B.y - np.A.y;
+            if (dy > 10) {
+              const rawT = (pt.y - np.A.y) / dy;
+              d.nstRatio = Math.max(0.24, Math.min(0.82, Number(rawT.toFixed(2))));
+            }
+          }
+          refreshDiagramSVG(probId);
+          return;
+        }
+
+        if (d.simMode === 'shared') {
+          const sp = d.shPts;
+          if (handleKey === 'shB') {
+            sp.B.x = sp.D.x = Math.max(85, Math.min(195, pt.x));
+            sp.B.y = Math.min(sp.D.y - 45, pt.y);
+          } else if (handleKey === 'shD') {
+            sp.B.x = sp.D.x = Math.max(85, Math.min(195, pt.x));
+            sp.D.y = Math.max(sp.B.y + 45, pt.y);
+          } else if (handleKey === 'shA') {
+            sp.A.x = Math.min(sp.B.x - 28, pt.x);
+            sp.A.y = pt.y;
+          } else if (handleKey === 'shC') {
+            sp.C.x = Math.max(sp.B.x + 28, pt.x);
+            sp.C.y = pt.y;
+          }
+          refreshDiagramSVG(probId);
+          return;
+        }
+      }
+    }
+
+    function endSVGDrag() {
+      if (!activeSVGDrag) return;
+      const { probId, releaseTouch } = activeSVGDrag;
+      if (releaseTouch) releaseTouch();
+      activeSVGDrag = null;
+      // Draw the final position now instead of waiting for the next frame
+      if (dragRedrawFrame !== null) {
+        cancelAnimationFrame(dragRedrawFrame);
+        dragRedrawFrame = null;
+        drawDiagramNow(probId);
+      }
+      const prob = problems.find(p => p.id === probId);
+      if (prob && prob.diagram && (prob.diagram.shapeType === 'coordplane' || prob.diagram.shapeType === 'numberline')) {
+        renderProblem(probId);
+      } else if (prob && prob.diagram && prob.diagram.shapeType === 'angleaddition') {
+        refreshDiagramSVG(probId);
+      }
+      persistWorksheetToStorage();
+    }
+
+    window.addEventListener('mousemove', handleGlobalSVGDragMove);
+    window.addEventListener('touchmove', handleGlobalSVGDragMove, { passive: false });
+    window.addEventListener('mouseup', endSVGDrag);
+    window.addEventListener('touchend', endSVGDrag);
+    window.addEventListener('touchcancel', endSVGDrag);
+

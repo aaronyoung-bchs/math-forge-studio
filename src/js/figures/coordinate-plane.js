@@ -1,0 +1,241 @@
+    function generateCoordPlaneSVG(d, probId) {
+      const min = numOr(d.cpMin, -5);
+      const max = numOr(d.cpMax, 5);
+      const step = Math.max(1, Number(d.cpStep) || 1);
+      const xL = 32, xR = 248, yT = 20, yB = 176;
+      const span = Math.max(1, max - min);
+      const toX = (gx) => xL + ((gx - min) / span) * (xR - xL);
+      const toY = (gy) => yB - ((gy - min) / span) * (yB - yT);
+      const ox = Math.max(xL, Math.min(xR, toX(0)));
+      const oy = Math.max(yT, Math.min(yB, toY(0)));
+      const clipId = `cp-clip-${probId || 'preview'}-${Math.random().toString(36).slice(2, 7)}`;
+
+      let gridSVG = '';
+      let labelsSVG = '';
+      if (max > min && span / step <= 40) {
+        for (let v = min; v <= max; v += step) {
+          const px = toX(v);
+          const py = toY(v);
+          if (d.cpShowGrid !== false) {
+            gridSVG += `<line x1="${px.toFixed(1)}" y1="${yT}" x2="${px.toFixed(1)}" y2="${yB}" stroke="#e2e8f0" stroke-width="1"/>`;
+            gridSVG += `<line x1="${xL}" y1="${py.toFixed(1)}" x2="${xR}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+          }
+          if (d.cpShowNumbers && v !== 0) {
+            labelsSVG += `<text x="${px.toFixed(1)}" y="${Math.min(yB + 12, oy + 13).toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="9.5" fill="#475569">${v}</text>`;
+            labelsSVG += `<text x="${Math.max(xL - 4, ox - 5).toFixed(1)}" y="${(py + 3).toFixed(1)}" text-anchor="end" font-family="STIX Two Text, Georgia, serif" font-size="9.5" fill="#475569">${v}</text>`;
+          }
+        }
+      }
+
+      // Render Curves, Equations, Conics, and Inequalities inside clipped coordinate region
+      const curves = d.cpCurves || [];
+      let curvesSVG = '';
+      let curveLabelsSVG = '';
+
+      if (max > min && curves.length > 0) {
+        curves.forEach((curve) => {
+          const color = curve.color || '#4f46e5';
+          const rel = compileMathRelation(curve.expr);
+          if (!rel) return;
+
+          const op = rel.op;
+          const isDashed = (op === '<' || op === '>');
+          const dashAttr = isDashed ? 'stroke-dasharray="5,4"' : '';
+
+          if (rel.mode === 'explicitY') {
+            const samples = 200;
+            const dx = (max - min) / samples;
+            const segments = [];
+            let currentSeg = [];
+            const yMargin = (max - min) * 2.5;
+
+            for (let i = 0; i <= samples; i++) {
+              const gx = min + i * dx;
+              let gy;
+              try {
+                gy = rel.fnY(gx);
+              } catch (e) {
+                gy = NaN;
+              }
+              if (typeof gy === 'number' && Number.isFinite(gy) && Math.abs(gy) <= Math.max(Math.abs(min), Math.abs(max)) + yMargin) {
+                currentSeg.push({ px: toX(gx), py: toY(gy) });
+              } else if (currentSeg.length > 0) {
+                if (currentSeg.length >= 2) segments.push(currentSeg);
+                currentSeg = [];
+              }
+            }
+            if (currentSeg.length >= 2) segments.push(currentSeg);
+
+            segments.forEach((seg) => {
+              const ptsStr = seg.map(p => `${p.px.toFixed(1)},${p.py.toFixed(1)}`).join(' ');
+              if (op === '>' || op === '>=') {
+                const first = seg[0], last = seg[seg.length - 1];
+                curvesSVG += `<polygon points="${first.px.toFixed(1)},${yT} ${ptsStr} ${last.px.toFixed(1)},${yT}" fill="${color}" fill-opacity="0.16" stroke="none"/>`;
+              } else if (op === '<' || op === '<=') {
+                const first = seg[0], last = seg[seg.length - 1];
+                curvesSVG += `<polygon points="${first.px.toFixed(1)},${yB} ${ptsStr} ${last.px.toFixed(1)},${yB}" fill="${color}" fill-opacity="0.16" stroke="none"/>`;
+              }
+              curvesSVG += `<polyline points="${ptsStr}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${dashAttr}/>`;
+            });
+
+            if (curve.label && segments.length > 0) {
+              const midSeg = segments[0];
+              const anchorPt = midSeg[Math.floor(midSeg.length * 0.72)] || midSeg[midSeg.length - 1];
+              const lx = Math.max(xL + 6, Math.min(xR - 34, anchorPt.px + 5));
+              const ly = Math.max(yT + 12, Math.min(yB - 6, anchorPt.py - 6));
+              curveLabelsSVG += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-family="STIX Two Text, Georgia, serif" font-style="italic" font-size="11" fill="${color}">${escapeXML(curve.label)}</text>`;
+            }
+          } else if (rel.mode === 'implicit') {
+            // Marching Squares Contour + Inequality Shading on 2D Grid (handles circles, ellipses, hyperbolas, x = f(y), etc.)
+            const cols = 64;
+            const rows = 48;
+            const cellW = (xR - xL) / cols;
+            const cellH = (yB - yT) / rows;
+            const span = max - min;
+
+            const grid = Array.from({ length: rows + 1 }, (_, r) => {
+              const py = yT + r * cellH;
+              const gy = max - (r / rows) * span;
+              return Array.from({ length: cols + 1 }, (_, c) => {
+                const px = xL + c * cellW;
+                const gx = min + (c / cols) * span;
+                let val;
+                try {
+                  val = rel.fnXY(gx, gy);
+                } catch (e) {
+                  val = NaN;
+                }
+                return { px, py, val };
+              });
+            });
+
+            const isIneq = op !== '=';
+            let shadeRects = '';
+            let segPaths = [];
+            let labelAnchor = null;
+
+            const interp = (p1, p2) => {
+              const v1 = p1.val, v2 = p2.val;
+              if (Math.abs(v2 - v1) < 1e-12) return { x: (p1.px + p2.px) / 2, y: (p1.py + p2.py) / 2 };
+              const t = Math.max(0, Math.min(1, -v1 / (v2 - v1)));
+              return {
+                x: p1.px + t * (p2.px - p1.px),
+                y: p1.py + t * (p2.py - p1.py)
+              };
+            };
+
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                const tl = grid[r][c];
+                const tr = grid[r][c + 1];
+                const br = grid[r + 1][c + 1];
+                const bl = grid[r + 1][c];
+
+                if (!Number.isFinite(tl.val) || !Number.isFinite(tr.val) || !Number.isFinite(br.val) || !Number.isFinite(bl.val)) {
+                  continue;
+                }
+
+                // Inequality region shading at cell center
+                if (isIneq) {
+                  const midVal = (tl.val + tr.val + br.val + bl.val) / 4;
+                  const satisfies = (op === '<' || op === '<=') ? (midVal < 0) : (midVal > 0);
+                  if (satisfies) {
+                    shadeRects += `<rect x="${tl.px.toFixed(1)}" y="${tl.py.toFixed(1)}" width="${(cellW + 0.4).toFixed(1)}" height="${(cellH + 0.4).toFixed(1)}" fill="${color}" fill-opacity="0.16"/>`;
+                  }
+                }
+
+                // Marching Squares contour segments where F(x, y) = 0
+                let mask = 0;
+                if (tl.val > 0) mask |= 8;
+                if (tr.val > 0) mask |= 4;
+                if (br.val > 0) mask |= 2;
+                if (bl.val > 0) mask |= 1;
+
+                if (mask === 0 || mask === 15) continue;
+
+                // Guard against asymptote sign-flip jumps (e.g. hyperbola or 1/x blowup)
+                const maxDiff = Math.max(
+                  Math.abs(tl.val - tr.val),
+                  Math.abs(tr.val - br.val),
+                  Math.abs(br.val - bl.val),
+                  Math.abs(bl.val - tl.val)
+                );
+                if (maxDiff > 250) continue;
+
+                const topPt = () => interp(tl, tr);
+                const rightPt = () => interp(tr, br);
+                const botPt = () => interp(bl, br);
+                const leftPt = () => interp(tl, bl);
+
+                const addSeg = (a, b) => {
+                  segPaths.push(`M ${a.x.toFixed(1)} ${a.y.toFixed(1)} L ${b.x.toFixed(1)} ${b.y.toFixed(1)}`);
+                  if (!labelAnchor && a.x > xL + 20 && a.x < xR - 35 && a.y > yT + 18 && a.y < yB - 14) {
+                    labelAnchor = a;
+                  }
+                };
+
+                switch (mask) {
+                  case 1: case 14: addSeg(leftPt(), botPt()); break;
+                  case 2: case 13: addSeg(botPt(), rightPt()); break;
+                  case 3: case 12: addSeg(leftPt(), rightPt()); break;
+                  case 4: case 11: addSeg(topPt(), rightPt()); break;
+                  case 5: addSeg(leftPt(), topPt()); addSeg(botPt(), rightPt()); break;
+                  case 6: case 9: addSeg(topPt(), botPt()); break;
+                  case 7: case 8: addSeg(leftPt(), topPt()); break;
+                  case 10: addSeg(topPt(), rightPt()); addSeg(leftPt(), botPt()); break;
+                }
+              }
+            }
+
+            if (shadeRects) curvesSVG += shadeRects;
+            if (segPaths.length > 0) {
+              curvesSVG += `<path d="${segPaths.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" ${dashAttr}/>`;
+            }
+            if (curve.label && labelAnchor) {
+              curveLabelsSVG += `<text x="${(labelAnchor.x + 6).toFixed(1)}" y="${(labelAnchor.y - 6).toFixed(1)}" font-family="STIX Two Text, Georgia, serif" font-style="italic" font-size="11" fill="${color}">${escapeXML(curve.label)}</text>`;
+            }
+          }
+        });
+      }
+
+      const pts = d.cpPoints || [];
+      let polySVG = '';
+      if (d.cpConnectPoly && pts.length >= 2) {
+        const str = pts.map(p => `${toX(p.x).toFixed(1)},${toY(p.y).toFixed(1)}`).join(' ');
+        polySVG = pts.length >= 3
+          ? `<polygon points="${str}" fill="#4f46e5" fill-opacity="0.14" stroke="#4f46e5" stroke-width="1.8"/>`
+          : `<polyline points="${str}" fill="none" stroke="#4f46e5" stroke-width="1.8"/>`;
+      }
+
+      const ptsSVG = pts.map((p, idx) => {
+        const px = toX(p.x), py = toY(p.y);
+        return `
+          <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="#4f46e5" class="${probId ? 'cursor-move' : ''}" ${probId ? `onmousedown="startSVGDrag(event, '${probId}', 'cp${idx}')" ontouchstart="startSVGDrag(event, '${probId}', 'cp${idx}')"` : ''}/>
+          ${p.label ? `<text x="${(px + 6).toFixed(1)}" y="${(py - 6).toFixed(1)}" font-family="STIX Two Text, Georgia, serif" font-weight="bold" font-size="11" fill="#1e293b">${escapeXML(p.label)}</text>` : ''}
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 280 196" width="280" height="196" xmlns="http://www.w3.org/2000/svg" class="max-w-full h-auto select-none">
+          <defs>
+            <clipPath id="${clipId}">
+              <rect x="${xL}" y="${yT}" width="${xR - xL}" height="${yB - yT}"/>
+            </clipPath>
+          </defs>
+          <rect x="${xL}" y="${yT}" width="${xR - xL}" height="${yB - yT}" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          ${gridSVG}
+          <line x1="${xL - 6}" y1="${oy}" x2="${xR + 6}" y2="${oy}" stroke="#0f172a" stroke-width="1.6"/>
+          <line x1="${ox}" y1="${yT - 6}" x2="${ox}" y2="${yB + 6}" stroke="#0f172a" stroke-width="1.6"/>
+          <text x="${xR + 10}" y="${oy + 4}" font-family="STIX Two Text, Georgia, serif" font-style="italic" font-weight="bold" font-size="12" fill="#0f172a">x</text>
+          <text x="${ox + 5}" y="${yT - 8}" font-family="STIX Two Text, Georgia, serif" font-style="italic" font-weight="bold" font-size="12" fill="#0f172a">y</text>
+          ${labelsSVG}
+          <g clip-path="url(#${clipId})">
+            ${curvesSVG}
+            ${polySVG}
+          </g>
+          ${curveLabelsSVG}
+          ${ptsSVG}
+        </svg>
+      `;
+    }
+

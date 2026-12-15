@@ -1,0 +1,212 @@
+    /**
+     * ============================================================================
+     * TAB-STEPPING INSIDE MATH SLOTS & SLASH COMMAND PALETTE (/)
+     * ============================================================================
+     */
+    const SLASH_COMMANDS = [
+      { cmd: '/tri', label: 'Insert Triangle Figure', cat: 'Shape', run: (id) => insertDiagramInProblem(id, 'triangle') },
+      { cmd: '/quad', label: 'Insert Quadrilateral Figure', cat: 'Shape', run: (id) => insertDiagramInProblem(id, 'quadrilateral') },
+      { cmd: '/circle', label: 'Insert Circle Figure', cat: 'Shape', run: (id) => insertDiagramInProblem(id, 'circle') },
+      { cmd: '/ngon', label: 'Insert Regular n-gon', cat: 'Shape', run: (id) => insertDiagramInProblem(id, 'ngon') },
+      { cmd: '/poly', label: 'Insert Irregular Polygon', cat: 'Shape', run: (id) => insertDiagramInProblem(id, 'irregular') },
+      { cmd: '/seg', label: 'Segment Addition Diagram', cat: 'Lines', run: (id) => insertDiagramInProblem(id, 'segaddition') },
+      { cmd: '/trans', label: 'Parallel Lines & Transversal', cat: 'Lines', run: (id) => insertDiagramInProblem(id, 'transversal') },
+      { cmd: '/angle', label: 'Angle Addition Diagram', cat: 'Angles', run: (id) => insertDiagramInProblem(id, 'angleaddition') },
+      { cmd: '/bowtie', label: 'Bowtie / Hourglass Triangles', cat: 'Sim/Cong', run: (id) => insertSimilarityDiagramInProblem(id, 'bowtie') },
+      { cmd: '/nested', label: 'Nested / Proportionality Triangles', cat: 'Sim/Cong', run: (id) => insertSimilarityDiagramInProblem(id, 'nested') },
+      { cmd: '/shared', label: 'Shared-Side (Reflexive) Triangles', cat: 'Sim/Cong', run: (id) => insertSimilarityDiagramInProblem(id, 'shared') },
+      { cmd: '/similar', label: 'Side-by-Side Similar / Congruent', cat: 'Sim/Cong', run: (id) => insertSimilarityDiagramInProblem(id, 'sidebyside') },
+      { cmd: '/nl', label: 'Number Line', cat: 'Graph', run: (id) => insertDiagramInProblem(id, 'numberline') },
+      { cmd: '/coord', label: 'Coordinate Plane', cat: 'Graph', run: (id) => insertDiagramInProblem(id, 'coordplane') },
+      { cmd: '/table', label: 'Data Table (up to 6×6)', cat: 'Array', run: (id) => insertDiagramInProblem(id, 'table') },
+      { cmd: '/matrix', label: 'Matrix [ ] (up to 6×6)', cat: 'Array', run: (id) => insertDiagramInProblem(id, 'matrix') },
+      { cmd: '/mc', label: 'Format: Multiple Choice', cat: 'Format', run: (id) => changeQuestionType(id, 'mc') },
+      { cmd: '/match', label: 'Format: Two-Column Matching', cat: 'Format', run: (id) => changeQuestionType(id, 'matching') },
+      { cmd: '/graph', label: 'Format: Side-by-Side Graphing', cat: 'Format', run: (id) => changeQuestionType(id, 'graphing') },
+      { cmd: '/multi', label: 'Format: Multi-Part (a, b, c)', cat: 'Format', run: (id) => changeQuestionType(id, 'multipart') },
+      { cmd: '/proof', label: 'Format: Two-Column Proof', cat: 'Format', run: (id) => changeQuestionType(id, 'proof') }
+    ];
+
+    let slashState = { open: false, probId: null, query: '', selectedIndex: 0, node: null, startOffset: 0, endOffset: 0 };
+
+    function closeSlashMenu() {
+      slashState.open = false;
+      const menu = document.getElementById('slash-menu');
+      if (menu) menu.classList.add('hidden');
+    }
+
+    function renderSlashMenu() {
+      const menu = document.getElementById('slash-menu');
+      const itemsHost = document.getElementById('slash-menu-items');
+      const badge = document.getElementById('slash-filter-badge');
+      if (!menu || !itemsHost) return;
+
+      const filtered = SLASH_COMMANDS.filter(c =>
+        c.cmd.includes(slashState.query.toLowerCase()) ||
+        c.label.toLowerCase().includes(slashState.query.toLowerCase())
+      );
+
+      if (filtered.length === 0) {
+        closeSlashMenu();
+        return;
+      }
+
+      if (slashState.selectedIndex >= filtered.length) slashState.selectedIndex = 0;
+      if (badge) badge.textContent = '/' + slashState.query;
+
+      itemsHost.innerHTML = filtered.map((item, idx) => `
+        <button type="button" onmousedown="event.preventDefault(); executeSlashCommand(${idx})" class="w-full text-left px-3 py-1.5 flex items-center justify-between gap-2 cursor-pointer ${idx === slashState.selectedIndex ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-indigo-50'}">
+          <div>
+            <span class="font-mono font-bold mr-1.5 ${idx === slashState.selectedIndex ? 'text-indigo-200' : 'text-indigo-600'}">${item.cmd}</span>
+            <span>${item.label}</span>
+          </div>
+          <span class="text-[9px] uppercase px-1.5 py-0.5 rounded ${idx === slashState.selectedIndex ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-500'}">${item.cat}</span>
+        </button>
+      `).join('');
+    }
+
+    function executeSlashCommand(filteredIdx) {
+      const filtered = SLASH_COMMANDS.filter(c =>
+        c.cmd.includes(slashState.query.toLowerCase()) ||
+        c.label.toLowerCase().includes(slashState.query.toLowerCase())
+      );
+      const chosen = filtered[filteredIdx];
+      if (!chosen) return;
+
+      // Remove the "/..." trigger text from the DOM node
+      if (slashState.node && slashState.node.parentElement) {
+        const r = document.createRange();
+        r.setStart(slashState.node, slashState.startOffset);
+        r.setEnd(slashState.node, slashState.endOffset);
+        r.deleteContents();
+        const rootEditable = slashState.node.parentElement.closest('[data-prob-id]');
+        if (rootEditable) syncProblemHTMLFromDOM(rootEditable);
+      }
+
+      const targetProbId = slashState.probId || activeProblemId || problems[0]?.id;
+      closeSlashMenu();
+      if (targetProbId) chosen.run(targetProbId);
+    }
+
+    function checkSlashTrigger(editableEl) {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return closeSlashMenu();
+      const range = sel.getRangeAt(0);
+      if (!range.collapsed || range.startContainer.nodeType !== Node.TEXT_NODE) return closeSlashMenu();
+
+      const text = range.startContainer.textContent;
+      const caret = range.startOffset;
+      const before = text.slice(0, caret);
+      const match = before.match(/(?:^|\s)(\/[a-z]*)$/i);
+
+      if (!match) return closeSlashMenu();
+
+      const probHolder = editableEl.closest('[data-prob-id]');
+      slashState = {
+        open: true,
+        probId: probHolder ? probHolder.getAttribute('data-prob-id') : activeProblemId,
+        query: match[1].slice(1),
+        selectedIndex: 0,
+        node: range.startContainer,
+        startOffset: caret - match[1].length,
+        endOffset: caret
+      };
+
+      const rect = range.getBoundingClientRect();
+      const menu = document.getElementById('slash-menu');
+      if (menu) {
+        menu.style.left = `${Math.min(window.innerWidth - 270, Math.max(12, rect.left))}px`;
+        menu.style.top = `${Math.min(window.innerHeight - 250, rect.bottom + 6)}px`;
+        menu.classList.remove('hidden');
+      }
+      renderSlashMenu();
+    }
+
+    // Global keyboard handler: Slash menu navigation, Tab-stepping through math slots, and Ctrl+Z Undo
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        const activeEl = document.activeElement;
+        const activeTag = activeEl?.tagName;
+        // While typing in any text box, let the browser's own undo handle Ctrl+Z (it remembers keystrokes; the app's undo only remembers structural changes)
+        const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || !!activeEl?.isContentEditable;
+        if (!isTyping) {
+          e.preventDefault();
+          undoLastAction();
+          return;
+        }
+      }
+
+      if (slashState.open) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          slashState.selectedIndex++;
+          renderSlashMenu();
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          slashState.selectedIndex = Math.max(0, slashState.selectedIndex - 1);
+          renderSlashMenu();
+          return;
+        }
+        if (e.key === 'Enter' || e.key === 'Tab') {
+          e.preventDefault();
+          executeSlashCommand(slashState.selectedIndex);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeSlashMenu();
+          return;
+        }
+      }
+
+      // Backspace right after an auto-format puts back exactly what was typed (like Word / Google Docs)
+      if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.altKey && tryRevertAutoFormat()) {
+        e.preventDefault();
+        return;
+      }
+
+      // Tab / Shift+Tab navigation inside inline math structures (fractions, roots, limits, etc.)
+      if (e.key === 'Tab') {
+        const sel = window.getSelection();
+        if (!sel || !sel.rangeCount) return;
+        const container = sel.getRangeAt(0).startContainer;
+        const el = container.nodeType === 1 ? container : container.parentElement;
+        const currentSlot = el ? el.closest('.math-frac-num, .math-frac-den, .math-edit-slot, .geo-letters') : null;
+        if (!currentSlot) return;
+
+        const rootEditable = currentSlot.closest('[data-rich-editable="true"]');
+        if (!rootEditable) return;
+
+        e.preventDefault();
+        const allSlots = Array.from(rootEditable.querySelectorAll('.math-frac-num, .math-frac-den, .math-edit-slot, .geo-letters'));
+        const idx = allSlots.indexOf(currentSlot);
+
+        const focusSlotWithSelection = (slotEl) => {
+          slotEl.focus();
+          const r = document.createRange();
+          r.selectNodeContents(slotEl);
+          sel.removeAllRanges();
+          sel.addRange(r);
+        };
+
+        if (!e.shiftKey) {
+          if (idx >= 0 && idx < allSlots.length - 1) {
+            focusSlotWithSelection(allSlots[idx + 1]);
+          } else {
+            // Exit the math wrapper right after the outermost math widget
+            const wrapper = currentSlot.closest('.math-frac, .math-root, .math-abs, .math-limit, .math-bigop, .math-eval, .math-piecewise, .geo-notation') || currentSlot;
+            rootEditable.focus();
+            const r = document.createRange();
+            r.setStartAfter(wrapper);
+            r.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(r);
+          }
+        } else if (idx > 0) {
+          focusSlotWithSelection(allSlots[idx - 1]);
+        }
+      }
+    });
+

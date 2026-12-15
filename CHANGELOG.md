@@ -8,6 +8,13 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-15i
+*Roadmap Step 2.1*
+
+**Behind the scenes only. Nothing changes for teachers.**
+- The app's code is now organized into 27 smaller source files (one per area, and one per figure type), which a build script joins back into the same single page. Future changes to one figure are much less likely to break another.
+- **Checked:** the rebuilt page matched the previous build exactly, except that the embedded styles are about 800 bytes smaller (17 unused style rules dropped). All 6 question types and all 13 figure types drew with no errors.
+
 ## Build 2026-12-15h
 *commit a1638d2*
 

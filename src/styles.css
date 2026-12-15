@@ -1,0 +1,281 @@
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Academic Math Typography inside Worksheet */
+    .math-doc {
+      font-family: 'STIX Two Text', 'Times New Roman', Georgia, serif;
+      line-height: 1.75;
+    }
+
+    /* Custom Inline Geometry Overbars, Rays, Lines, and Arcs */
+    .geo-notation {
+      position: relative;
+      display: inline-block;
+      vertical-align: baseline;
+      margin: 0 2px;
+      padding-top: 0.24em;
+      font-style: italic;
+    }
+
+    .geo-notation .geo-bar {
+      position: absolute;
+      top: 0.04em;
+      left: 0;
+      width: 100%;
+      height: 6px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .geo-notation .geo-letters {
+      display: inline-block;
+      line-height: 1;
+      outline: none;
+      border-radius: 2px;
+      padding: 0;
+    }
+
+    .geo-notation .geo-letters:focus {
+      background-color: #e0e7ff;
+      box-shadow: 0 0 0 1px #6366f1;
+    }
+
+    /* Stacked Inline Fraction */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.88em;
+      line-height: 1.15;
+    }
+
+    .math-frac-num {
+      border-bottom: 1.5px solid #0f172a;
+      padding: 0 4px 1px 4px;
+      min-width: 14px;
+      text-align: center;
+      outline: none;
+    }
+
+    .math-frac-den {
+      padding: 1px 4px 0 4px;
+      min-width: 14px;
+      text-align: center;
+      outline: none;
+    }
+
+    .math-frac-num:focus,
+    .math-frac-den:focus,
+    .math-edit-slot:focus {
+      background-color: #e0e7ff;
+      border-radius: 2px;
+      box-shadow: 0 0 0 1px #6366f1;
+    }
+
+    .math-edit-slot {
+      outline: none;
+      padding: 0 2px;
+      border-radius: 2px;
+      min-width: 10px;
+      display: inline-block;
+    }
+
+    /* Absolute Value Bars */
+    .math-abs {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: middle;
+      margin: 0 2px;
+    }
+    .math-abs-bar {
+      width: 1.5px;
+      background-color: #0f172a;
+      display: inline-block;
+      margin: 1px 2px;
+    }
+
+    /* Radical / Root Structure */
+    .math-root {
+      display: inline-flex;
+      align-items: baseline;
+      vertical-align: middle;
+      margin: 0 2px;
+    }
+    .math-root-index {
+      font-size: 0.68em;
+      transform: translateY(-0.55em);
+      margin-right: -2px;
+      font-weight: 600;
+    }
+    .math-root-sign {
+      font-size: 1.12em;
+      line-height: 1;
+      margin-right: 0;
+    }
+    .math-root-radicand {
+      border-top: 1.4px solid #0f172a;
+      padding: 0 3px;
+      line-height: 1.15;
+    }
+
+    /* Piecewise Function */
+    .math-piecewise {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      margin: 2px 4px;
+    }
+    .math-piecewise-brace {
+      font-size: 2.3em;
+      line-height: 0.9;
+      font-weight: 300;
+      margin-right: 3px;
+      user-select: none;
+    }
+    .math-piecewise-rows {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.9em;
+      line-height: 1.25;
+    }
+    .math-piecewise-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Stacked Limit */
+    .math-limit {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.05;
+    }
+    .math-limit-op {
+      font-style: normal;
+      font-size: 0.98em;
+    }
+    .math-limit-sub {
+      font-size: 0.72em;
+      margin-top: 1px;
+    }
+
+    /* Big Operator (Integral / Summation) with Bounds */
+    .math-bigop {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+    }
+    .math-bigop-sym {
+      font-size: 1.35em;
+      line-height: 1;
+    }
+    .math-bigop-bounds {
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 0.68em;
+      line-height: 1.05;
+      margin-left: 1px;
+    }
+
+    /* Evaluation Bar */
+    .math-eval {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: middle;
+      margin: 0 3px;
+    }
+    .math-eval-line {
+      width: 1.5px;
+      background-color: #0f172a;
+      margin-right: 2px;
+    }
+    .math-eval-bounds {
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 0.68em;
+      line-height: 1.05;
+    }
+
+    /* Editable placeholders */
+    [contenteditable="true"]:empty:before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      font-style: italic;
+      pointer-events: none;
+    }
+
+    [contenteditable="true"]:focus {
+      outline: none;
+    }
+
+    /* Subtle custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Print Stylesheet: Crisp Academic Worksheet Output */
+    /* Drag handles: a finger on a handle drags it instead of scrolling the page */
+    svg .cursor-move { touch-action: none; }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #workspace-container {
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+      }
+      #worksheet-paper {
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      #problems-list {
+        gap: 1.25rem !important;
+      }
+      .problem-card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0.35rem 0 !important;
+        margin-bottom: 0.75rem !important;
+        break-inside: avoid;
+      }
+      .problem-editable-box {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+      }
+      input.header-line-input {
+        border-bottom: 1px solid #000 !important;
+      }
+    }

@@ -1,0 +1,403 @@
+    function createGeoHTML(type, letters = 'AB') {
+      let svgInner = '';
+      if (type === 'segment') {
+        svgInner = `<line x1="0" y1="4.5" x2="40" y2="4.5" stroke="#0f172a" stroke-width="1.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+      } else if (type === 'ray') {
+        svgInner = `
+          <line x1="0" y1="4.5" x2="38.5" y2="4.5" stroke="#0f172a" stroke-width="1.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+          <polyline points="34,2.2 39.2,4.5 34,6.8" fill="none" stroke="#0f172a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        `;
+      } else if (type === 'line') {
+        svgInner = `
+          <line x1="1.5" y1="4.5" x2="38.5" y2="4.5" stroke="#0f172a" stroke-width="1.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+          <polyline points="6,2.2 0.8,4.5 6,6.8" fill="none" stroke="#0f172a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+          <polyline points="34,2.2 39.2,4.5 34,6.8" fill="none" stroke="#0f172a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        `;
+      } else if (type === 'arc') {
+        svgInner = `<path d="M 1 6 Q 20 1 39 6" fill="none" stroke="#0f172a" stroke-width="1.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+      }
+      return `<span class="geo-notation" contenteditable="false"><svg class="geo-bar" viewBox="0 0 40 7" preserveAspectRatio="none">${svgInner}</svg><span class="geo-letters" contenteditable="true">${escapeXML(letters)}</span></span>&#8203;`;
+    }
+
+    function createFractionHTML(num = 'a', den = 'b') {
+      return `<span class="math-frac" contenteditable="false"><span class="math-frac-num" contenteditable="true">${escapeXML(num)}</span><span class="math-frac-den" contenteditable="true">${escapeXML(den)}</span></span>&#8203;`;
+    }
+
+    function createAbsHTML(inner = 'x') {
+      return `<span class="math-abs" contenteditable="false"><span class="math-abs-bar"></span><span class="math-edit-slot" contenteditable="true">${escapeXML(inner)}</span><span class="math-abs-bar"></span></span>&#8203;`;
+    }
+
+    function createRootHTML(index = '', radicand = 'x') {
+      const idxHTML = index ? `<span class="math-root-index math-edit-slot" contenteditable="true">${escapeXML(index)}</span>` : '';
+      return `<span class="math-root" contenteditable="false">${idxHTML}<span class="math-root-sign">√</span><span class="math-root-radicand math-edit-slot" contenteditable="true">${escapeXML(radicand)}</span></span>&#8203;`;
+    }
+
+    function createLogHTML(base = 'b', arg = 'x') {
+      return `<span>log</span><sub class="math-edit-slot" contenteditable="true">${escapeXML(base)}</sub><span>(</span><span class="math-edit-slot" contenteditable="true">${escapeXML(arg)}</span><span>)</span>&#8203;`;
+    }
+
+    function createPiecewiseHTML() {
+      return `<span class="math-piecewise" contenteditable="false"><span class="math-piecewise-brace">{</span><span class="math-piecewise-rows"><span class="math-piecewise-row"><span class="math-edit-slot" contenteditable="true">x + 2</span><span>, if </span><span class="math-edit-slot" contenteditable="true">x &lt; 0</span></span><span class="math-piecewise-row"><span class="math-edit-slot" contenteditable="true">x²</span><span>, if </span><span class="math-edit-slot" contenteditable="true">x ≥ 0</span></span></span></span>&#8203;`;
+    }
+
+    function createLimitHTML(varName = 'x', targetVal = '0') {
+      return `<span class="math-limit" contenteditable="false"><span class="math-limit-op">lim</span><span class="math-limit-sub"><span class="math-edit-slot" contenteditable="true">${escapeXML(varName)}</span>→<span class="math-edit-slot" contenteditable="true">${escapeXML(targetVal)}</span></span></span>&#8203;`;
+    }
+
+    function createBigOpHTML(symbol = '∫', lower = 'a', upper = 'b') {
+      return `<span class="math-bigop" contenteditable="false"><span class="math-bigop-sym">${escapeXML(symbol)}</span><span class="math-bigop-bounds"><span class="math-edit-slot" contenteditable="true">${escapeXML(upper)}</span><span class="math-edit-slot" contenteditable="true">${escapeXML(lower)}</span></span></span>&#8203;`;
+    }
+
+    function createEvalBarHTML(lower = 'a', upper = 'b') {
+      return `<span class="math-eval" contenteditable="false"><span class="math-eval-line"></span><span class="math-eval-bounds"><span class="math-edit-slot" contenteditable="true">${escapeXML(upper)}</span><span class="math-edit-slot" contenteditable="true">${escapeXML(lower)}</span></span></span>&#8203;`;
+    }
+
+    function createVectorHTML(xComp = 'x', yComp = 'y') {
+      return `<span>⟨</span><span class="math-edit-slot" contenteditable="true">${escapeXML(xComp)}</span><span>, </span><span class="math-edit-slot" contenteditable="true">${escapeXML(yComp)}</span><span>⟩</span>&#8203;`;
+    }
+
+    // Default diagram configs for each of the geometry, graphing, table, and matrix figure types
+    function getDefaultDiagramState(shapeType = 'triangle') {
+      return {
+        shapeType,
+        // Triangle settings & constrained points
+        preset: 'obtuse',
+        triPts: { A: { x: 96, y: 152 }, B: { x: 42, y: 52 }, C: { x: 238, y: 152 } },
+        vA: 'A', vB: 'B', vC: 'C',
+        sideAB: '9 cm', sideBC: '', sideAC: '14 cm',
+        angA: '120°', angB: '', angC: '',
+        rightAngle: false,
+        showAltitude: true,
+        altLabel: 'h',
+        tickAB: false, tickBC: false, tickAC: false,
+        // Quadrilateral settings & constrained points
+        quadPreset: 'parallelogram',
+        quadPts: [
+          { x: 85, y: 45 },
+          { x: 235, y: 45 },
+          { x: 195, y: 152 },
+          { x: 45, y: 152 }
+        ],
+        qA: 'A', qB: 'B', qC: 'C', qD: 'D',
+        qTop: '12 cm', qBottom: '12 cm', qLeft: '7 cm', qRight: '',
+        qDiag1: '', qDiag2: '',
+        qHeight: 'h',
+        qDiagonals: false,
+        qDiagRightAngle: false,
+        qParallel: true,
+        qTicks: false,
+        qShowHeight: false,
+        // Circle settings & draggable angles
+        circlePreset: 'central',
+        cAngA: 0,
+        cAngB: -65,
+        cAngC: 195,
+        cCenter: 'O', cA: 'A', cB: 'B', cC: 'C',
+        cRadius: '6 cm', cAngle: '75°', cArc: '',
+        cShaded: true,
+        // Regular n-gon settings (3 <= n <= 20)
+        ngonSides: 6,
+        ngonR: 68,
+        nSideLabel: '8 cm',
+        nApothemLabel: 'a',
+        nRadiusLabel: '',
+        nCentralLabel: '',
+        nShowApothem: true,
+        nShowRadius: false,
+        nShowCentralAngle: false,
+        // Irregular Polygon settings (draggable vertices)
+        irrSnapGrid: true,
+        irrVertices: [
+          { x: 65, y: 45, label: 'A', angle: '', side: '10 cm' },
+          { x: 205, y: 38, label: 'B', angle: '95°', side: '8 cm' },
+          { x: 235, y: 122, label: 'C', angle: '', side: '12 cm' },
+          { x: 135, y: 162, label: 'D', angle: '', side: '9 cm' },
+          { x: 48, y: 118, label: 'E', angle: '', side: '7 cm' }
+        ],
+        // Parallel Lines & Transversals settings (2-4 parallel lines, 1-3 transversals)
+        plCount: 2,
+        trCount: 1,
+        plLabels: ['l', 'm', 'n', 'p'],
+        trLabels: ['t', 'u', 'v'],
+        plShowArrows: true,
+        plAutoNumber: false,
+        plSelectedIx: '0-0',
+        plAngles: {
+          '0-0': { tl: '1', tr: '2', br: '3', bl: '4' },
+          '1-0': { tl: '5', tr: '6', br: '7', bl: '8' }
+        },
+        // Number Line settings
+        nlMin: -5,
+        nlMax: 5,
+        nlStep: 1,
+        nlShowNumbers: true,
+        nlMode: 'blank',
+        nlVal1: -2,
+        nlType1: 'open',
+        nlDir1: 'left',
+        nlVal2: 3,
+        nlType2: 'closed',
+        nlDir2: 'right',
+        nlConnectBetween: false,
+        nlPointLabel1: '',
+        nlPointLabel2: '',
+        // Coordinate Plane settings
+        cpMin: -5,
+        cpMax: 5,
+        cpStep: 1,
+        cpShowNumbers: true,
+        cpShowGrid: true,
+        cpConnectPoly: false,
+        cpPoints: [],
+        cpCurves: [],
+        // Segment Addition Postulate settings (3 or 4 collinear points with stacked dimension spans)
+        saPointCount: 3,
+        saXs: [42, 132, 238, 250],
+        saLineMode: 'segment',
+        saPoints: ['A', 'B', 'C', 'D'],
+        saSubLabels: ['2x + 4', '3 − x', '5'],
+        saTotalLabel: '15',
+        saShowTotal: true,
+        saTicks: false,
+        // Angle Addition Postulate settings (2 or 3 adjacent sub-angles with inner & outer arcs)
+        aaRayCount: 3,
+        aaRayAngles: [0, 40, 85, 120],
+        aaVertex: 'O',
+        aaRays: ['A', 'B', 'C', 'D'],
+        aaSubLabels: ['(2x + 10)°', '(3x − 5)°', '25°'],
+        aaTotalLabel: '85°',
+        aaShowTotal: true,
+        aaRightAngle: false,
+        // Table settings (up to 6x6)
+        tblRows: 4,
+        tblCols: 2,
+        tblHeaderRow: true,
+        tblHeaderCol: false,
+        tblCells: Array.from({ length: 6 }, (_, r) =>
+          Array.from({ length: 6 }, (_, c) => {
+            if (r === 0 && c === 0) return 'x';
+            if (r === 0 && c === 1) return 'f(x)';
+            if (r === 1 && c === 0) return '-1';
+            if (r === 1 && c === 1) return '2';
+            if (r === 2 && c === 0) return '0';
+            if (r === 2 && c === 1) return '5';
+            if (r === 3 && c === 0) return '1';
+            if (r === 3 && c === 1) return '8';
+            return '';
+          })
+        ),
+        // Matrix settings (up to 6x6)
+        matRows: 2,
+        matCols: 2,
+        matName: 'A =',
+        matCells: Array.from({ length: 6 }, (_, r) =>
+          Array.from({ length: 6 }, (_, c) => {
+            const defaults = [
+              ['3', '-2', '1', '0', '0', '0'],
+              ['5', '4', '-1', '0', '0', '0'],
+              ['0', '1', '2', '0', '0', '0'],
+              ['0', '0', '0', '1', '0', '0'],
+              ['0', '0', '0', '0', '1', '0'],
+              ['0', '0', '0', '0', '0', '1']
+            ];
+            return defaults[r][c];
+          })
+        ),
+        // Similarity & Congruence settings
+        simMode: 'bowtie',
+        simParallel: true,
+        simTicks: false,
+        simVerticalArcs: true,
+        simReflexiveTick: true,
+        simScale: 0.65,
+        simShapeKind: 'triangle',
+        // Bowtie points: A (top-left), B (top-right), C (center intersection), D (bottom-left), E (bottom-right)
+        btPts: { A: { x: 46, y: 34 }, B: { x: 204, y: 34 }, D: { x: 64, y: 156 }, E: { x: 234, y: 156 } },
+        btLabels: { A: 'A', B: 'B', C: 'C', D: 'D', E: 'E' },
+        btSides: { AB: '12', DE: '18', AC: '8', CE: 'x', BC: '', CD: '' },
+        // Nested triangle points: A (top), B (bottom-left), C (bottom-right), tRatio (0.25..0.80 along AB/AC)
+        nstPts: { A: { x: 132, y: 26 }, B: { x: 44, y: 156 }, C: { x: 236, y: 156 } },
+        nstRatio: 0.52,
+        nstLabels: { A: 'A', B: 'B', C: 'C', D: 'D', E: 'E' },
+        nstSides: { AD: '6', DB: '4', AE: '9', EC: 'x', DE: '', BC: '' },
+        // Shared-side (reflexive) triangles: B (top), D (bottom), A (left), C (right)
+        shPts: { B: { x: 140, y: 28 }, D: { x: 140, y: 158 }, A: { x: 42, y: 96 }, C: { x: 238, y: 96 } },
+        shLabels: { A: 'A', B: 'B', C: 'C', D: 'D' },
+        shSides: { AB: '10', BC: '10', AD: '7', CD: '7', BD: '' },
+        // Side-by-side similar / congruent shapes
+        sbsLabels1: ['A', 'B', 'C', 'D'],
+        sbsLabels2: ['D', 'E', 'F', 'G'],
+        sbsSides1: ['12', '15', '18', '10'],
+        sbsSides2: ['8', '10', 'x', 'y'],
+        sbsAngles1: ['65°', '', '', ''],
+        sbsAngles2: ['65°', '', '', '']
+      };
+    }
+
+    // Helper to reset preset vertex coordinates cleanly
+    function getTrianglePresetCoords(preset) {
+      if (preset === 'right') return { A: { x: 60, y: 152 }, B: { x: 60, y: 45 }, C: { x: 225, y: 152 } };
+      if (preset === 'acute') return { A: { x: 52, y: 152 }, B: { x: 132, y: 42 }, C: { x: 228, y: 152 } };
+      if (preset === 'isosceles') return { A: { x: 68, y: 152 }, B: { x: 140, y: 38 }, C: { x: 212, y: 152 } };
+      return { A: { x: 96, y: 152 }, B: { x: 42, y: 52 }, C: { x: 238, y: 152 } };
+    }
+
+    function getQuadPresetCoords(preset) {
+      if (preset === 'rectangle') return [{ x: 55, y: 45 }, { x: 225, y: 45 }, { x: 225, y: 150 }, { x: 55, y: 150 }];
+      if (preset === 'square') return [{ x: 88, y: 42 }, { x: 192, y: 42 }, { x: 192, y: 146 }, { x: 88, y: 146 }];
+      if (preset === 'trapezoid') return [{ x: 85, y: 45 }, { x: 190, y: 45 }, { x: 238, y: 152 }, { x: 42, y: 152 }];
+      if (preset === 'right_trap') return [{ x: 65, y: 45 }, { x: 185, y: 45 }, { x: 235, y: 152 }, { x: 65, y: 152 }];
+      if (preset === 'isosceles_trap') return [{ x: 85, y: 45 }, { x: 195, y: 45 }, { x: 235, y: 152 }, { x: 45, y: 152 }];
+      if (preset === 'rhombus') return [{ x: 140, y: 32 }, { x: 225, y: 98 }, { x: 140, y: 164 }, { x: 55, y: 98 }];
+      if (preset === 'kite') return [{ x: 140, y: 28 }, { x: 205, y: 80 }, { x: 140, y: 168 }, { x: 75, y: 80 }];
+      return [{ x: 85, y: 45 }, { x: 235, y: 45 }, { x: 195, y: 152 }, { x: 45, y: 152 }];
+    }
+
+    // Start with a completely blank worksheet (1 empty problem block)
+    function createBlankProblems() {
+      return [
+        {
+          id: 'prob-1',
+          qType: 'open',
+          workspaceSize: 'medium',
+          questionHTML: '',
+          answerHTML: '',
+          hasDiagram: false,
+          diagramOpen: true,
+          diagram: getDefaultDiagramState('triangle'),
+          mcLayout: '2x2',
+          mcCorrect: 0,
+          mcChoices: ['', '', '', ''],
+          matchStyle: 'blank',
+          matchPairs: [
+            { left: '', right: '', answerLetter: 'A' },
+            { left: '', right: '', answerLetter: 'B' },
+            { left: '', right: '', answerLetter: 'C' }
+          ],
+          graphKind: 'coordplane',
+          graphDiagram: getDefaultDiagramState('coordplane'),
+          multiParts: [
+            { prompt: '', answer: '' },
+            { prompt: '', answer: '' }
+          ],
+          proofGiven: '',
+          proofProve: '',
+          proofRows: [
+            { statement: '', reason: '', hideStatement: false, hideReason: true },
+            { statement: '', reason: '', hideStatement: true, hideReason: false }
+          ]
+        }
+      ];
+    }
+
+    let problems = createBlankProblems();
+
+    function escapeXML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      const label = document.getElementById('toast-message');
+      if (!banner || !label) return;
+      label.textContent = msg;
+      banner.classList.remove('opacity-0', 'translate-y-2');
+      banner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    function switchPaletteTab(tabName) {
+      ['algebra', 'geometry', 'calculus'].forEach(t => {
+        const panel = document.getElementById(`palette-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (!panel || !btn) return;
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.classList.add('bg-white', 'text-indigo-700', 'shadow-sm');
+          btn.classList.remove('text-slate-600');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('bg-white', 'text-indigo-700', 'shadow-sm');
+          btn.classList.add('text-slate-600');
+        }
+      });
+    }
+
+    function toggleFigureDropdown(menuKey) {
+      const target = document.getElementById(`fig-menu-${menuKey}`);
+      const wasHidden = target ? target.classList.contains('hidden') : true;
+      closeFigureDropdowns();
+      if (target && wasHidden) target.classList.remove('hidden');
+    }
+
+    function closeFigureDropdowns() {
+      document.querySelectorAll('.fig-dropdown').forEach(el => el.classList.add('hidden'));
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-fig-menu="true"]')) {
+        closeFigureDropdowns();
+      }
+    });
+
+    function openShortcutsModal() {
+      const m = document.getElementById('shortcuts-modal');
+      if (m) m.classList.remove('hidden');
+    }
+
+    function closeShortcutsModal() {
+      const m = document.getElementById('shortcuts-modal');
+      if (m) m.classList.add('hidden');
+    }
+
+    // Read a numeric setting; fall back only when it's blank or not a number (so a real 0 stays 0)
+    function numOr(val, fallback) {
+      if (val === '' || val === null || val === undefined) return fallback;
+      const n = Number(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function demoInsertShortcut(type, args) {
+      closeShortcutsModal();
+      if (type === 'root') insertRoot(args[0], args[1]);
+      else if (type === 'abs') insertAbs(args[0]);
+      else if (type === 'log') insertLog(args[0], args[1]);
+      else if (type === 'piecewise') insertPiecewise();
+      else if (type === 'sub') insertScript('sub', args[1]);
+      else if (type === 'sup') insertScript('sup', args[1]);
+      else if (type === 'frac') insertFraction(args[0], args[1]);
+      else if (type === 'geo') insertGeoNotation(args[0], args[1]);
+      else if (type === 'limit') insertLimit(args[0], args[1]);
+      else if (type === 'bigop') insertBigOp(args[0], args[1], args[2]);
+      else if (type === 'text') insertTextAtCursor(args[0]);
+    }
+
+    function syncProblemHTMLFromDOM(editableEl) {
+      const probId = editableEl.getAttribute('data-prob-id');
+      const field = editableEl.getAttribute('data-field');
+      const subIdx = editableEl.getAttribute('data-sub-idx');
+      const subKey = editableEl.getAttribute('data-sub-key');
+      const prob = problems.find(p => p.id === probId);
+      if (!prob || !field) return;
+
+      if (subIdx !== null && Array.isArray(prob[field])) {
+        const idx = Number(subIdx);
+        if (subKey) {
+          prob[field][idx][subKey] = editableEl.innerHTML;
+        } else {
+          prob[field][idx] = editableEl.innerHTML;
+        }
+      } else {
+        prob[field] = editableEl.innerHTML;
+      }
+      persistWorksheetToStorage();
+    }
+

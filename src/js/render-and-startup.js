@@ -1,0 +1,409 @@
+    /**
+     * ============================================================================
+     * MAIN WORKSHEET RENDERER & INITIALIZATION
+     * ============================================================================
+     */
+    function renderQuestionTemplateBody(prob) {
+      const id = prob.id;
+      const qType = prob.qType || 'open';
+
+      // 1. OPEN RESPONSE
+      if (qType === 'open') {
+        const heightMap = { compact: 'h-10', medium: 'h-20', large: 'h-36' };
+        const wsHeight = heightMap[prob.workspaceSize || 'medium'] || 'h-20';
+        return `
+          <div class="no-print mt-2 flex items-center gap-2 text-[11px] text-slate-500">
+            <span class="font-semibold">Student Workspace:</span>
+            <select onchange="updateProblemProp('${id}', 'workspaceSize', this.value)" class="bg-slate-50 border border-slate-200 rounded px-2 py-0.5 text-slate-700 font-medium">
+              <option value="compact" ${prob.workspaceSize === 'compact' ? 'selected' : ''}>Compact (1 line)</option>
+              <option value="medium" ${(prob.workspaceSize || 'medium') === 'medium' ? 'selected' : ''}>Medium (Standard)</option>
+              <option value="large" ${prob.workspaceSize === 'large' ? 'selected' : ''}>Large (Show Work Box)</option>
+            </select>
+          </div>
+          <div class="${showAnswerKey ? 'hidden' : 'block'} ${wsHeight} ${prob.workspaceSize === 'large' ? 'mt-2 border border-dashed border-slate-300 rounded-lg' : ''}"></div>
+          <div class="${showAnswerKey ? 'block' : 'hidden'} mt-3 rounded-lg bg-rose-50/90 border border-rose-200 px-3 py-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-rose-700 mb-0.5">Answer / Solution</div>
+            <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="answerHTML" data-placeholder="Enter teacher solution steps or final answer..." oninput="handleSmartAutoFormat(this, event)" class="math-doc text-sm font-semibold text-rose-900 min-h-[24px]">${prob.answerHTML}</div>
+          </div>
+        `;
+      }
+
+      // 2. MULTIPLE CHOICE
+      if (qType === 'mc') {
+        const gridClass = prob.mcLayout === '1col' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2';
+        return `
+          <div class="no-print mt-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-slate-600">Layout:</span>
+              <select onchange="updateProblemProp('${id}', 'mcLayout', this.value)" class="bg-white border border-slate-300 rounded px-2 py-0.5 font-medium">
+                <option value="2x2" ${prob.mcLayout === '2x2' ? 'selected' : ''}>2×2 Grid</option>
+                <option value="1col" ${prob.mcLayout === '1col' ? 'selected' : ''}>1 Column</option>
+              </select>
+            </div>
+            <button type="button" onclick="addTemplateItem('${id}', 'mc')" class="text-indigo-700 hover:underline font-semibold cursor-pointer">+ Add Choice</button>
+          </div>
+          <div class="mt-3 grid ${gridClass} gap-2.5">
+            ${prob.mcChoices.map((choiceHTML, idx) => {
+              const letter = String.fromCharCode(65 + idx);
+              const isCorrect = prob.mcCorrect === idx;
+              const highlightClass = showAnswerKey && isCorrect
+                ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400'
+                : 'border-slate-200 bg-white';
+              return `
+                <div class="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${highlightClass} transition">
+                  <button type="button" onclick="updateProblemProp('${id}', 'mcCorrect', ${idx})" title="Mark ${letter} as Correct Answer" class="no-print w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border transition cursor-pointer shrink-0 ${isCorrect ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-indigo-50'}">
+                    ${letter}
+                  </button>
+                  <span class="hidden print:inline-flex w-6 h-6 rounded-full items-center justify-center text-xs font-bold border shrink-0 ${showAnswerKey && isCorrect ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-800 text-slate-900'}">
+                    ${letter}
+                  </span>
+                  <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="mcChoices" data-sub-idx="${idx}" data-placeholder="Choice ${letter}..." oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[16px] text-slate-900 min-h-[26px]">${choiceHTML}</div>
+                  ${prob.mcChoices.length > 2 ? `<button type="button" onclick="removeTemplateItem('${id}', 'mc', ${idx})" class="no-print text-slate-400 hover:text-rose-600 text-sm font-bold px-1 cursor-pointer" title="Remove choice">×</button>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // 3. TWO-COLUMN MATCHING
+      if (qType === 'matching') {
+        const isDrawLine = prob.matchStyle === 'lines';
+        return `
+          <div class="no-print mt-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-slate-600">Matching Style:</span>
+              <select onchange="updateProblemProp('${id}', 'matchStyle', this.value)" class="bg-white border border-slate-300 rounded px-2 py-0.5 font-medium">
+                <option value="blank" ${!isDrawLine ? 'selected' : ''}>Write Letter Blanks (1. ____ )</option>
+                <option value="lines" ${isDrawLine ? 'selected' : ''}>Draw Connecting Lines (•   •)</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="shuffleMatchingChoices('${id}')" title="Mix up the right column. The answer key follows each choice to its new letter." class="text-indigo-700 hover:underline font-semibold cursor-pointer">🔀 Shuffle right column</button>
+              <button type="button" onclick="addTemplateItem('${id}', 'matching')" class="text-indigo-700 hover:underline font-semibold cursor-pointer">+ Add Row</button>
+            </div>
+          </div>
+          <div class="mt-3 space-y-2">
+            ${prob.matchPairs.map((pair, idx) => {
+              const letter = String.fromCharCode(65 + idx);
+              const ansVal = showAnswerKey ? escapeXML(pair.answerLetter || '') : '';
+              return `
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex items-center gap-2">
+                    ${!isDrawLine ? `
+                      <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${idx + 1}.</span>
+                      <input type="text" maxlength="2" value="${ansVal}" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" title="Answer Key Letter for #${idx + 1}" class="w-9 text-center border-b-2 border-slate-800 font-serif font-bold text-sm bg-transparent focus:outline-none ${showAnswerKey ? 'text-rose-700' : 'text-transparent'}"/>
+                    ` : `
+                      <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${idx + 1}.</span>
+                    `}
+                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="left" data-placeholder="Left item ${idx + 1}..." oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.left}</div>
+                  </div>
+
+                  ${isDrawLine ? `
+                    <div class="col-span-2 flex items-center justify-between px-2">
+                      <span class="w-2.5 h-2.5 rounded-full bg-slate-800 inline-block"></span>
+                      <span class="text-[10px] font-bold text-rose-700 ${showAnswerKey ? 'opacity-100' : 'opacity-0'}">→ ${escapeXML(pair.answerLetter || '')}</span>
+                      <span class="w-2.5 h-2.5 rounded-full bg-slate-800 inline-block"></span>
+                    </div>
+                  ` : ''}
+
+                  <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex items-center gap-2">
+                    <span class="font-serif font-bold text-sm text-slate-800 shrink-0">${letter}.</span>
+                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="right" data-placeholder="Right choice ${letter}..." oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.right}</div>
+                    ${prob.matchPairs.length > 2 ? `<button type="button" onclick="removeTemplateItem('${id}', 'matching', ${idx})" class="no-print text-slate-400 hover:text-rose-600 font-bold cursor-pointer">×</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${showAnswerKey ? `
+            <div class="no-print mt-2.5 rounded-lg bg-rose-50/90 border border-rose-200 px-3 py-2 flex flex-wrap items-center gap-3 text-xs">
+              <span class="font-bold uppercase tracking-wider text-rose-700">Answer Key Mapping:</span>
+              ${prob.matchPairs.map((pair, idx) => `
+                <label class="flex items-center gap-1 font-semibold text-rose-900">
+                  <span>${idx + 1} →</span>
+                  <input type="text" maxlength="2" value="${escapeXML(pair.answerLetter || '')}" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" class="w-7 text-center bg-white border border-rose-300 rounded font-bold uppercase"/>
+                </label>
+              `).join('')}
+            </div>
+          ` : ''}
+        `;
+      }
+
+      // 4. SIDE-BY-SIDE GRAPHING WORKSPACE
+      if (qType === 'graphing') {
+        if (!prob.graphDiagram) {
+          prob.graphDiagram = getDefaultDiagramState(prob.graphKind || 'coordplane');
+        }
+        const gDiag = prob.graphDiagram;
+        const isNL = (prob.graphKind || 'coordplane') === 'numberline';
+        const minVal = isNL ? gDiag.nlMin : gDiag.cpMin;
+        const maxVal = isNL ? gDiag.nlMax : gDiag.cpMax;
+        const stepVal = isNL ? gDiag.nlStep : gDiag.cpStep;
+        const minKey = isNL ? 'nlMin' : 'cpMin';
+        const maxKey = isNL ? 'nlMax' : 'cpMax';
+        const stepKey = isNL ? 'nlStep' : 'cpStep';
+
+        const gSVG = isNL
+          ? generateNumberLineSVG(gDiag, '')
+          : generateCoordPlaneSVG(gDiag, '');
+        return `
+          <div class="no-print mt-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-slate-600">Graph:</span>
+              <select onchange="updateProblemProp('${id}', 'graphKind', this.value)" class="bg-white border border-slate-300 rounded px-2 py-0.5 font-medium">
+                <option value="coordplane" ${!isNL ? 'selected' : ''}>Coordinate Plane</option>
+                <option value="numberline" ${isNL ? 'selected' : ''}>Number Line</option>
+              </select>
+              <span class="text-slate-300">|</span>
+              <label class="flex items-center gap-1 text-slate-600">Min: <input type="number" value="${minVal}" onchange="updateGraphScaleProp('${id}', '${minKey}', Number(this.value))" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/></label>
+              <label class="flex items-center gap-1 text-slate-600">Max: <input type="number" value="${maxVal}" onchange="updateGraphScaleProp('${id}', '${maxKey}', Number(this.value))" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/></label>
+              <label class="flex items-center gap-1 text-slate-600">Step: <input type="number" step="0.5" min="0.25" value="${stepVal}" onchange="updateGraphScaleProp('${id}', '${stepKey}', Number(this.value))" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/></label>
+            </div>
+            <span class="text-[11px] text-slate-500">Blank student workspace</span>
+          </div>
+          <div class="mt-3 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+            <div class="md:col-span-6 space-y-2">
+              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Workspace / Equation Notes</div>
+              <div class="${showAnswerKey ? 'hidden' : 'block'} h-36 border border-dashed border-slate-300 rounded-lg"></div>
+              <div class="${showAnswerKey ? 'block' : 'hidden'} rounded-lg bg-rose-50/90 border border-rose-200 px-3 py-2">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-rose-700 mb-0.5">Graph Answer Key Notes</div>
+                <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="answerHTML" data-placeholder="Enter key points, slope, intercepts, or interval..." oninput="handleSmartAutoFormat(this, event)" class="math-doc text-sm font-semibold text-rose-900 min-h-[36px]">${prob.answerHTML}</div>
+              </div>
+            </div>
+            <div class="md:col-span-6 flex justify-center border border-slate-200 rounded-lg bg-white p-2">
+              ${gSVG}
+            </div>
+          </div>
+        `;
+      }
+
+      // 5. MULTI-PART QUESTION (a, b, c)
+      if (qType === 'multipart') {
+        return `
+          <div class="no-print mt-2.5 flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+            <span class="font-semibold text-slate-600">Sub-Questions (${prob.multiParts.length} parts)</span>
+            <button type="button" onclick="addTemplateItem('${id}', 'multipart')" class="text-indigo-700 hover:underline font-semibold cursor-pointer">+ Add Part (${String.fromCharCode(97 + prob.multiParts.length)})</button>
+          </div>
+          <div class="mt-3 space-y-3 pl-2 border-l-2 border-indigo-200">
+            ${prob.multiParts.map((part, idx) => {
+              const partLetter = String.fromCharCode(97 + idx);
+              return `
+                <div class="space-y-1.5">
+                  <div class="flex items-start gap-2">
+                    <span class="math-doc font-bold text-[16px] text-slate-900 pt-1 shrink-0">(${partLetter})</span>
+                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="multiParts" data-sub-idx="${idx}" data-sub-key="prompt" data-placeholder="Part (${partLetter}) question..." oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[16px] text-slate-900 px-2 py-1 rounded border border-slate-200 bg-white min-h-[34px]">${part.prompt}</div>
+                    ${prob.multiParts.length > 1 ? `<button type="button" onclick="removeTemplateItem('${id}', 'multipart', ${idx})" class="no-print text-slate-400 hover:text-rose-600 font-bold pt-1 cursor-pointer">×</button>` : ''}
+                  </div>
+                  <div class="${showAnswerKey ? 'hidden' : 'block'} h-10 ml-7 border-b border-slate-300"></div>
+                  <div class="${showAnswerKey ? 'block' : 'hidden'} ml-7 rounded-md bg-rose-50/90 border border-rose-200 px-2.5 py-1.5">
+                    <span class="text-[10px] font-bold uppercase text-rose-700 mr-1.5">(${partLetter}) Key:</span>
+                    <span contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="multiParts" data-sub-idx="${idx}" data-sub-key="answer" data-placeholder="Answer for (${partLetter})..." oninput="handleSmartAutoFormat(this, event)" class="math-doc text-sm font-semibold text-rose-900 inline-block min-w-[120px]">${part.answer}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // 6. TWO-COLUMN GEOMETRY PROOF
+      if (qType === 'proof') {
+        return `
+          <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <div class="flex items-center gap-2">
+              <span class="font-serif font-bold text-sm text-slate-900 shrink-0">Given:</span>
+              <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="proofGiven" data-placeholder="e.g. seg(AB) ~= seg(CD)" oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[15px] bg-white border border-slate-200 rounded px-2 py-1 min-h-[30px]">${prob.proofGiven}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-serif font-bold text-sm text-slate-900 shrink-0">Prove:</span>
+              <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="proofProve" data-placeholder="e.g. tri ABC ~= tri DEF" oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[15px] bg-white border border-slate-200 rounded px-2 py-1 min-h-[30px]">${prob.proofProve}</div>
+            </div>
+          </div>
+
+          <div class="no-print mt-2 flex items-center justify-between text-xs">
+            <span class="text-slate-500">Toggle <b>Blank</b> on cells students must fill in (auto-revealed in Answer Key mode).</span>
+            <button type="button" onclick="addTemplateItem('${id}', 'proof')" class="text-indigo-700 hover:underline font-semibold cursor-pointer">+ Add Proof Step</button>
+          </div>
+
+          <div class="mt-2 border border-slate-900 rounded-lg overflow-hidden">
+            <div class="grid grid-cols-12 bg-slate-100 border-b border-slate-900 font-serif font-bold text-sm text-slate-900">
+              <div class="col-span-6 px-3 py-1.5 border-r border-slate-900">Statements</div>
+              <div class="col-span-6 px-3 py-1.5">Reasons</div>
+            </div>
+            ${prob.proofRows.map((row, idx) => {
+              const stmtMasked = !showAnswerKey && row.hideStatement;
+              const rsnMasked = !showAnswerKey && row.hideReason;
+              return `
+                <div class="grid grid-cols-12 border-b last:border-b-0 border-slate-300 items-stretch">
+                  <div class="col-span-6 px-2.5 py-2 border-r border-slate-900 flex items-start justify-between gap-1.5 ${showAnswerKey && row.hideStatement ? 'bg-rose-50/70' : ''}">
+                    <span class="font-serif font-semibold text-sm text-slate-700 pt-0.5 shrink-0">${idx + 1}.</span>
+                    ${stmtMasked
+                      ? `<div class="flex-1 h-6 border-b border-slate-400"></div>`
+                      : `<div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="proofRows" data-sub-idx="${idx}" data-sub-key="statement" data-placeholder="Statement ${idx + 1}..." oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[15px] ${showAnswerKey && row.hideStatement ? 'text-rose-900 font-semibold' : 'text-slate-900'} min-h-[26px]">${row.statement}</div>`
+                    }
+                    <button type="button" onclick="toggleProofBlank('${id}', ${idx}, 'hideStatement')" class="no-print text-[10px] px-1.5 py-0.5 rounded border cursor-pointer shrink-0 ${row.hideStatement ? 'bg-amber-100 text-amber-800 border-amber-300 font-bold' : 'bg-slate-50 text-slate-400 border-slate-200'}" title="Leave blank on student worksheet">
+                      ${row.hideStatement ? 'Blank' : 'Shown'}
+                    </button>
+                  </div>
+
+                  <div class="col-span-6 px-2.5 py-2 flex items-start justify-between gap-1.5 ${showAnswerKey && row.hideReason ? 'bg-rose-50/70' : ''}">
+                    <span class="font-serif font-semibold text-sm text-slate-700 pt-0.5 shrink-0">${idx + 1}.</span>
+                    ${rsnMasked
+                      ? `<div class="flex-1 h-6 border-b border-slate-400"></div>`
+                      : `<div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="proofRows" data-sub-idx="${idx}" data-sub-key="reason" data-placeholder="Reason ${idx + 1} (e.g. Given, SAS)..." oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[15px] ${showAnswerKey && row.hideReason ? 'text-rose-900 font-semibold' : 'text-slate-900'} min-h-[26px]">${row.reason}</div>`
+                    }
+                    <div class="no-print flex items-center gap-1 shrink-0">
+                      <button type="button" onclick="toggleProofBlank('${id}', ${idx}, 'hideReason')" class="text-[10px] px-1.5 py-0.5 rounded border cursor-pointer ${row.hideReason ? 'bg-amber-100 text-amber-800 border-amber-300 font-bold' : 'bg-slate-50 text-slate-400 border-slate-200'}" title="Leave blank on student worksheet">
+                        ${row.hideReason ? 'Blank' : 'Shown'}
+                      </button>
+                      ${prob.proofRows.length > 1 ? `<button type="button" onclick="removeTemplateItem('${id}', 'proof', ${idx})" class="text-slate-400 hover:text-rose-600 font-bold px-0.5 cursor-pointer">×</button>` : ''}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      return '';
+    }
+
+    function renderProblems() {
+      const container = document.getElementById('problems-list');
+      if (!container) return;
+
+      container.innerHTML = problems.map((prob, index) => renderProblemCardHTML(prob, index)).join('');
+
+      // Every state change ends in a re-render, so saving here guarantees nothing is lost on refresh
+      persistWorksheetToStorage();
+    }
+
+    // Redraw one problem card in place (audit B3): the rest of the worksheet, and the cursor in it, stay untouched
+    function renderProblem(probId) {
+      const index = problems.findIndex(p => p.id === probId);
+      const card = document.querySelector(`[data-card-prob-id="${probId}"]`);
+      if (index === -1 || !card) { renderProblems(); return; }
+      const holder = document.createElement('div');
+      holder.innerHTML = renderProblemCardHTML(problems[index], index).trim();
+      card.replaceWith(holder.firstElementChild);
+      persistWorksheetToStorage();
+    }
+
+    function renderProblemCardHTML(prob, index) {
+        const qType = prob.qType || 'open';
+        const isActiveCard = prob.id === activeProblemId;
+        const diagramSection = prob.hasDiagram ? `
+          <div class="mt-3 flex flex-col ${worksheetColumns === 2 ? '' : 'md:flex-row'} items-start gap-3">
+            <div class="border border-slate-200 rounded-lg bg-white p-2 flex flex-col items-center">
+              <div id="svg-host-${prob.id}" ondblclick="toggleDiagramControls('${prob.id}')" title="Double-click figure to toggle editor">
+                ${generateGeometrySVG(prob.diagram, prob.id)}
+              </div>
+              <div class="no-print w-full pt-1.5 mt-1 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button onclick="toggleDiagramControls('${prob.id}')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+                  ${prob.diagramOpen ? 'Done Editing' : 'Edit Figure'}
+                </button>
+                <button onclick="copyDiagramAsPNG('${prob.id}')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition cursor-pointer" title="Copy PNG to paste into Otus, Wayground, or Google Forms">
+                  Copy PNG
+                </button>
+              </div>
+            </div>
+            ${prob.diagramOpen ? renderDiagramControlsHTML(prob) : ''}
+          </div>
+        ` : '';
+
+        return `
+          <div data-card-prob-id="${prob.id}" class="problem-card group relative rounded-xl border ${isActiveCard ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200/90'} bg-white p-4 hover:border-slate-300 transition">
+            <div class="no-print flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-100">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
+                  #${index + 1}
+                </span>
+
+                <select onchange="changeQuestionType('${prob.id}', this.value)" aria-label="Question Format" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-indigo-400">
+                  <option value="open" ${qType === 'open' ? 'selected' : ''}>Open Response</option>
+                  <option value="mc" ${qType === 'mc' ? 'selected' : ''}>Multiple Choice</option>
+                  <option value="matching" ${qType === 'matching' ? 'selected' : ''}>Two-Column Matching</option>
+                  <option value="graphing" ${qType === 'graphing' ? 'selected' : ''}>Side-by-Side Graphing</option>
+                  <option value="multipart" ${qType === 'multipart' ? 'selected' : ''}>Multi-Part (a, b, c)</option>
+                  <option value="proof" ${qType === 'proof' ? 'selected' : ''}>Two-Column Proof</option>
+                </select>
+              </div>
+
+              <div class="flex items-center gap-1">
+                <button onclick="toggleDiagramOnProblem('${prob.id}')" class="px-2 py-1 rounded-md text-xs font-medium border transition cursor-pointer ${prob.hasDiagram ? 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                  ${prob.hasDiagram ? '✓ Figure' : '+ Figure'}
+                </button>
+
+                <button onclick="duplicateProblem('${prob.id}')" title="Duplicate Problem" class="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                </button>
+
+                <button onclick="moveProblem('${prob.id}', -1)" ${index === 0 ? 'disabled' : ''} title="Move Up" class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+                </button>
+
+                <button onclick="moveProblem('${prob.id}', 1)" ${index === problems.length - 1 ? 'disabled' : ''} title="Move Down" class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+
+                <button onclick="deleteProblem('${prob.id}')" title="Delete Problem" class="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-2.5">
+              <span class="math-doc font-bold text-base text-slate-900 pt-1.5 select-none">${index + 1}.</span>
+
+              <div class="flex-1 min-w-0">
+                <div contenteditable="true" data-rich-editable="true" data-prob-id="${prob.id}" data-field="questionHTML" data-placeholder="Type prompt or '/' for figures & templates..." oninput="handleSmartAutoFormat(this, event)" class="problem-editable-box math-doc text-[17px] text-slate-900 min-h-[36px] rounded-lg px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-400 focus:bg-indigo-50/20 transition">${prob.questionHTML}</div>
+
+                ${diagramSection}
+
+                ${renderQuestionTemplateBody(prob)}
+              </div>
+            </div>
+          </div>
+        `;
+    }
+
+    window.onload = function () {
+      const answerToggle = document.getElementById('toggle-answer-key');
+      const keyBadge = document.getElementById('answer-key-badge');
+      const titleInput = document.getElementById('worksheet-title-input');
+
+      if (titleInput) {
+        titleInput.addEventListener('input', persistWorksheetToStorage);
+      }
+
+      const buildLabel = document.getElementById('app-build-label');
+      if (buildLabel) buildLabel.textContent = APP_BUILD;
+      logAction(`page loaded (${APP_BUILD})`);
+
+      if (answerToggle) {
+        answerToggle.addEventListener('change', (e) => {
+          logAction(`answer key toggle → ${e.target.checked ? 'on' : 'off'}`);
+          showAnswerKey = e.target.checked;
+          if (keyBadge) {
+            keyBadge.classList.toggle('hidden', !showAnswerKey);
+          }
+          renderProblems();
+        });
+      }
+
+      const restored = loadWorksheetFromStorage();
+      if (restored) {
+        activeProblemId = problems[0].id;
+        applyWorksheetColumnsUI();
+      }
+      renderProblems();
+      showQuickstartIfNew();
+
+      const firstEditable = document.querySelector(`[data-prob-id="${activeProblemId}"][data-field="questionHTML"]`);
+      if (firstEditable) {
+        firstEditable.focus();
+        lastActiveEditable = firstEditable;
+      }
+    };

@@ -4,8 +4,10 @@
 !.nojekyll
 !index.html
 !tools/
-!tools/build_css.py
+!tools/build.py
 !tools/tailwind-input.css
 !tools/tailwind.config.js
+!src/
+!src/**
 !README.md
 !CHANGELOG.md

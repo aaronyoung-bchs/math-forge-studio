@@ -1,0 +1,570 @@
+    /**
+     * ============================================================================
+     * DIAGRAM EDITOR PANEL HTML GENERATOR
+     * ============================================================================
+     */
+    function renderDiagramControlsHTML(prob) {
+      const id = prob.id;
+      const d = prob.diagram;
+      const st = d.shapeType || 'triangle';
+
+      const shapeSelector = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-200">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Figure:</span>
+            <select onchange="updateDiagramProp('${id}', 'shapeType', this.value)" class="bg-white border border-slate-300 rounded px-2 py-1 text-xs font-semibold text-slate-800">
+              <optgroup label="Shapes">
+                <option value="triangle" ${st === 'triangle' ? 'selected' : ''}>Triangle</option>
+                <option value="quadrilateral" ${st === 'quadrilateral' ? 'selected' : ''}>Quadrilateral</option>
+                <option value="circle" ${st === 'circle' ? 'selected' : ''}>Circle</option>
+                <option value="ngon" ${st === 'ngon' ? 'selected' : ''}>Regular n-gon</option>
+                <option value="irregular" ${st === 'irregular' ? 'selected' : ''}>Irregular Polygon</option>
+              </optgroup>
+              <optgroup label="Lines & Segments">
+                <option value="segaddition" ${st === 'segaddition' ? 'selected' : ''}>Segment Addition (Collinear)</option>
+                <option value="transversal" ${st === 'transversal' ? 'selected' : ''}>Parallel Lines & Transversals</option>
+              </optgroup>
+              <optgroup label="Angles">
+                <option value="angleaddition" ${st === 'angleaddition' ? 'selected' : ''}>Angle Addition (Adjacent Rays)</option>
+              </optgroup>
+              <optgroup label="Similarity &amp; Congruence">
+                <option value="simcong" ${st === 'simcong' ? 'selected' : ''}>Similarity &amp; Congruence Figures</option>
+              </optgroup>
+              <optgroup label="Graphing & Arrays">
+                <option value="numberline" ${st === 'numberline' ? 'selected' : ''}>Number Line</option>
+                <option value="coordplane" ${st === 'coordplane' ? 'selected' : ''}>Coordinate Plane</option>
+                <option value="table" ${st === 'table' ? 'selected' : ''}>Data Table (up to 6×6)</option>
+                <option value="matrix" ${st === 'matrix' ? 'selected' : ''}>Matrix [ ] (up to 6×6)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>
+            <button type="button" onclick="resetDiagramToDefaults('${id}')" class="text-[10px] font-semibold text-slate-500 hover:text-red-600 border border-slate-300 rounded px-1.5 py-0.5 bg-white cursor-pointer" title="Put this figure back to its starting settings (Undo can bring yours back)">Reset figure</button>
+          </div>
+        </div>
+      `;
+
+      let specificControls = '';
+
+      if (st === 'triangle') {
+        specificControls = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Triangle Type</label>
+              <select onchange="updateDiagramProp('${id}', 'preset', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs">
+                <option value="obtuse" ${d.preset === 'obtuse' ? 'selected' : ''}>Obtuse</option>
+                <option value="acute" ${d.preset === 'acute' ? 'selected' : ''}>Acute</option>
+                <option value="right" ${d.preset === 'right' ? 'selected' : ''}>Right</option>
+                <option value="isosceles" ${d.preset === 'isosceles' ? 'selected' : ''}>Isosceles</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Vertices (A, B, C)</label>
+              <div class="flex gap-1">
+                <input data-diag-input="true" value="${escapeXML(d.vA)}" oninput="handleDiagramInput('${id}', 'vA', this)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs text-center font-bold"/>
+                <input data-diag-input="true" value="${escapeXML(d.vB)}" oninput="handleDiagramInput('${id}', 'vB', this)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs text-center font-bold"/>
+                <input data-diag-input="true" value="${escapeXML(d.vC)}" oninput="handleDiagramInput('${id}', 'vC', this)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs text-center font-bold"/>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Side AB / BC</label>
+              <div class="flex gap-1">
+                <input data-diag-input="true" placeholder="AB" value="${escapeXML(d.sideAB)}" oninput="handleDiagramInput('${id}', 'sideAB', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+                <input data-diag-input="true" placeholder="BC" value="${escapeXML(d.sideBC)}" oninput="handleDiagramInput('${id}', 'sideBC', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Base AC / Altitude</label>
+              <div class="flex gap-1">
+                <input data-diag-input="true" placeholder="AC" value="${escapeXML(d.sideAC)}" oninput="handleDiagramInput('${id}', 'sideAC', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+                <input data-diag-input="true" placeholder="h" value="${escapeXML(d.altLabel)}" oninput="handleDiagramInput('${id}', 'altLabel', this)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Angle (${escapeXML(d.vA)})</label>
+              <div class="flex">
+                <input data-diag-input="true" value="${escapeXML(d.angA)}" oninput="handleDiagramInput('${id}', 'angA', this)" class="w-full bg-white border border-slate-300 rounded-l px-1.5 py-1 text-xs"/>
+                <button type="button" onclick="appendDegreeToDiagramField('${id}', 'angA')" class="px-1.5 bg-slate-100 border border-l-0 border-slate-300 rounded-r text-xs font-bold cursor-pointer">°</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Angle (${escapeXML(d.vB)})</label>
+              <div class="flex">
+                <input data-diag-input="true" value="${escapeXML(d.angB)}" oninput="handleDiagramInput('${id}', 'angB', this)" class="w-full bg-white border border-slate-300 rounded-l px-1.5 py-1 text-xs"/>
+                <button type="button" onclick="appendDegreeToDiagramField('${id}', 'angB')" class="px-1.5 bg-slate-100 border border-l-0 border-slate-300 rounded-r text-xs font-bold cursor-pointer">°</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Angle (${escapeXML(d.vC)})</label>
+              <div class="flex">
+                <input data-diag-input="true" value="${escapeXML(d.angC)}" oninput="handleDiagramInput('${id}', 'angC', this)" class="w-full bg-white border border-slate-300 rounded-l px-1.5 py-1 text-xs"/>
+                <button type="button" onclick="appendDegreeToDiagramField('${id}', 'angC')" class="px-1.5 bg-slate-100 border border-l-0 border-slate-300 rounded-r text-xs font-bold cursor-pointer">°</button>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.rightAngle ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'rightAngle', this.checked)" class="accent-indigo-600"/> 90° Box</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.showAltitude ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'showAltitude', this.checked, true)" class="accent-indigo-600"/> ${d.preset === 'obtuse' ? 'External Altitude' : 'Altitude'}</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.tickAB ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'tickAB', this.checked)" class="accent-indigo-600"/> Tick AB</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.tickBC ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'tickBC', this.checked)" class="accent-indigo-600"/> Tick BC</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.tickAC ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'tickAC', this.checked)" class="accent-indigo-600"/> Tick AC</label>
+          </div>
+        `;
+      } else if (st === 'quadrilateral') {
+        specificControls = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Quadrilateral Type</label>
+              <select onchange="updateDiagramProp('${id}', 'quadPreset', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs">
+                <option value="parallelogram" ${d.quadPreset === 'parallelogram' ? 'selected' : ''}>Parallelogram</option>
+                <option value="rectangle" ${d.quadPreset === 'rectangle' ? 'selected' : ''}>Rectangle</option>
+                <option value="square" ${d.quadPreset === 'square' ? 'selected' : ''}>Square</option>
+                <option value="rhombus" ${d.quadPreset === 'rhombus' ? 'selected' : ''}>Rhombus</option>
+                <option value="trapezoid" ${d.quadPreset === 'trapezoid' ? 'selected' : ''}>Trapezoid</option>
+                <option value="right_trap" ${d.quadPreset === 'right_trap' ? 'selected' : ''}>Right Trapezoid</option>
+                <option value="isosceles_trap" ${d.quadPreset === 'isosceles_trap' ? 'selected' : ''}>Isosceles Trapezoid</option>
+                <option value="kite" ${d.quadPreset === 'kite' ? 'selected' : ''}>Kite</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Top / Bottom Sides</label>
+              <div class="flex gap-1">
+                <input data-diag-input="true" placeholder="Top" value="${escapeXML(d.qTop)}" oninput="handleDiagramInput('${id}', 'qTop', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+                <input data-diag-input="true" placeholder="Bot" value="${escapeXML(d.qBottom)}" oninput="handleDiagramInput('${id}', 'qBottom', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Left / Right Sides</label>
+              <div class="flex gap-1">
+                <input data-diag-input="true" placeholder="Left" value="${escapeXML(d.qLeft)}" oninput="handleDiagramInput('${id}', 'qLeft', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+                <input data-diag-input="true" placeholder="Right" value="${escapeXML(d.qRight)}" oninput="handleDiagramInput('${id}', 'qRight', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Diagonal 1 / Diagonal 2</label>
+              <div class="flex gap-1">
+                <input data-diag-input="true" placeholder="d1" value="${escapeXML(d.qDiag1)}" oninput="handleDiagramInput('${id}', 'qDiag1', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+                <input data-diag-input="true" placeholder="d2" value="${escapeXML(d.qDiag2)}" oninput="handleDiagramInput('${id}', 'qDiag2', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Height Label</label>
+              <input data-diag-input="true" value="${escapeXML(d.qHeight)}" oninput="handleDiagramInput('${id}', 'qHeight', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.qParallel ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'qParallel', this.checked)" class="accent-indigo-600"/> Parallel Arrows</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.qTicks ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'qTicks', this.checked)" class="accent-indigo-600"/> Congruence Ticks</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.qDiagonals ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'qDiagonals', this.checked)" class="accent-indigo-600"/> Diagonals</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.qDiagRightAngle ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'qDiagRightAngle', this.checked)" class="accent-indigo-600"/> Diagonal 90°</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.qShowHeight ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'qShowHeight', this.checked)" class="accent-indigo-600"/> Altitude</label>
+          </div>
+        `;
+      } else if (st === 'circle') {
+        specificControls = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Circle Mode</label>
+              <select onchange="updateDiagramProp('${id}', 'circlePreset', this.value, true)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs">
+                <option value="central" ${d.circlePreset === 'central' ? 'selected' : ''}>Central Angle</option>
+                <option value="sector" ${d.circlePreset === 'sector' ? 'selected' : ''}>Shaded Sector</option>
+                <option value="inscribed" ${d.circlePreset === 'inscribed' ? 'selected' : ''}>Inscribed Angle</option>
+                <option value="tangent" ${d.circlePreset === 'tangent' ? 'selected' : ''}>Tangent & Radius</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Radius</label>
+              <input data-diag-input="true" value="${escapeXML(d.cRadius)}" oninput="handleDiagramInput('${id}', 'cRadius', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Angle Label</label>
+              <input data-diag-input="true" value="${escapeXML(d.cAngle)}" oninput="handleDiagramInput('${id}', 'cAngle', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Arc Label</label>
+              <input data-diag-input="true" value="${escapeXML(d.cArc)}" oninput="handleDiagramInput('${id}', 'cArc', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+          </div>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+            <input type="checkbox" ${d.cShaded ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'cShaded', this.checked)" class="accent-indigo-600"/> Shade Sector
+          </label>
+        `;
+      } else if (st === 'ngon') {
+        const interiorDeg = (((d.ngonSides - 2) * 180) / d.ngonSides).toFixed(1).replace(/\.0$/, '');
+        specificControls = `
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Sides (3–20)</label>
+              <input type="number" min="3" max="20" value="${d.ngonSides}" onchange="updateDiagramProp('${id}', 'ngonSides', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Side Length</label>
+              <input data-diag-input="true" value="${escapeXML(d.nSideLabel)}" oninput="handleDiagramInput('${id}', 'nSideLabel', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Apothem (a)</label>
+              <input data-diag-input="true" value="${escapeXML(d.nApothemLabel)}" oninput="handleDiagramInput('${id}', 'nApothemLabel', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Radius (r)</label>
+              <input data-diag-input="true" value="${escapeXML(d.nRadiusLabel || '')}" placeholder="r" oninput="handleDiagramInput('${id}', 'nRadiusLabel', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Central ∠ label</label>
+              <input data-diag-input="true" value="${escapeXML(d.nCentralLabel || '')}" placeholder="${(360 / d.ngonSides).toFixed(1).replace(/\.0$/, '')}°" oninput="handleDiagramInput('${id}', 'nCentralLabel', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700">
+            <div class="flex items-center gap-3">
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.nShowApothem ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'nShowApothem', this.checked)" class="accent-indigo-600"/> Apothem</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.nShowRadius ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'nShowRadius', this.checked)" class="accent-indigo-600"/> Radius</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.nShowCentralAngle ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'nShowCentralAngle', this.checked)" class="accent-indigo-600"/> Central ∠</label>
+            </div>
+            <span class="text-slate-500">Interior ∠ = <b>${interiorDeg}°</b></span>
+          </div>
+        `;
+      } else if (st === 'irregular') {
+        specificControls = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
+            <label class="flex items-center gap-1.5 text-slate-700 cursor-pointer">
+              <input type="checkbox" ${d.irrSnapGrid ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'irrSnapGrid', this.checked)" class="accent-indigo-600"/> Snap Vertices to Grid
+            </label>
+            <button type="button" onclick="addIrregularVertex('${id}')" class="text-indigo-700 hover:underline font-semibold cursor-pointer">+ Add Vertex</button>
+          </div>
+          <div class="space-y-1 max-h-32 overflow-y-auto pr-1">
+            ${d.irrVertices.map((v, i) => `
+              <div class="grid grid-cols-12 gap-1 items-center text-xs">
+                <input value="${escapeXML(v.label)}" oninput="problems.find(x=>x.id==='${id}').diagram.irrVertices[${i}].label = this.value; refreshDiagramSVG('${id}');" class="col-span-2 bg-white border border-slate-300 rounded px-1 py-0.5 text-center font-bold"/>
+                <input placeholder="Side" value="${escapeXML(v.side)}" oninput="problems.find(x=>x.id==='${id}').diagram.irrVertices[${i}].side = this.value; refreshDiagramSVG('${id}');" class="col-span-5 bg-white border border-slate-300 rounded px-1.5 py-0.5"/>
+                <input placeholder="Angle" value="${escapeXML(v.angle)}" oninput="problems.find(x=>x.id==='${id}').diagram.irrVertices[${i}].angle = this.value.replace(/deg/gi,'°'); refreshDiagramSVG('${id}');" class="col-span-4 bg-white border border-slate-300 rounded px-1.5 py-0.5"/>
+                ${d.irrVertices.length > 3 ? `<button type="button" onclick="removeIrregularVertex('${id}', ${i})" class="col-span-1 text-rose-500 font-bold cursor-pointer">×</button>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (st === 'segaddition') {
+        const count = d.saPointCount || 3;
+        specificControls = `
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Points</label>
+              <select onchange="updateDiagramProp('${id}', 'saPointCount', Number(this.value), true)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs">
+                <option value="3" ${count === 3 ? 'selected' : ''}>3 Points (A, B, C)</option>
+                <option value="4" ${count === 4 ? 'selected' : ''}>4 Points (A, B, C, D)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Endpoints</label>
+              <select onchange="updateDiagramProp('${id}', 'saLineMode', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs">
+                <option value="segment" ${d.saLineMode === 'segment' ? 'selected' : ''}>Segment</option>
+                <option value="line" ${d.saLineMode === 'line' ? 'selected' : ''}>Line Arrows (↔)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Total Span</label>
+              <input data-diag-input="true" value="${escapeXML(d.saTotalLabel)}" oninput="handleDiagramInput('${id}', 'saTotalLabel', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Part 1 (AB)</label>
+              <input value="${escapeXML(d.saSubLabels[0] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.saSubLabels[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Part 2 (BC)</label>
+              <input value="${escapeXML(d.saSubLabels[1] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.saSubLabels[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+            ${count === 4 ? `
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500">Part 3 (CD)</label>
+                <input value="${escapeXML(d.saSubLabels[2] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.saSubLabels[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+              </div>
+            ` : ''}
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-700">
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.saShowTotal ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'saShowTotal', this.checked)" class="accent-indigo-600"/> Show Total Bracket</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.saTicks ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'saTicks', this.checked)" class="accent-indigo-600"/> Midpoint Ticks</label>
+          </div>
+        `;
+      } else if (st === 'transversal') {
+        const ixKey = d.plSelectedIx || '0-0';
+        const curIx = (d.plAngles && d.plAngles[ixKey]) || { tl: '', tr: '', br: '', bl: '' };
+        specificControls = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="font-semibold text-slate-600">Parallel Lines:</span>
+              <button type="button" onclick="adjustParallelLines('${id}', -1)" class="px-2 py-0.5 bg-white border border-slate-300 rounded font-bold cursor-pointer">-</button>
+              <span class="font-bold">${d.plCount || 2}</span>
+              <button type="button" onclick="adjustParallelLines('${id}', 1)" class="px-2 py-0.5 bg-white border border-slate-300 rounded font-bold cursor-pointer">+</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-semibold text-slate-600">Transversals:</span>
+              <button type="button" onclick="adjustTransversals('${id}', -1)" class="px-2 py-0.5 bg-white border border-slate-300 rounded font-bold cursor-pointer">-</button>
+              <span class="font-bold">${d.trCount || 1}</span>
+              <button type="button" onclick="adjustTransversals('${id}', 1)" class="px-2 py-0.5 bg-white border border-slate-300 rounded font-bold cursor-pointer">+</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 mb-2 text-[11px] text-slate-700">
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.plAutoNumber ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'plAutoNumber', this.checked, true)" class="accent-indigo-600"/> Auto-Number Angles (1..8)</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.plShowArrows ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'plShowArrows', this.checked)" class="accent-indigo-600"/> Parallel Arrows</label>
+          </div>
+          ${!d.plAutoNumber ? `
+            <div class="grid grid-cols-4 gap-1.5 text-xs">
+              <div><label class="block text-[9px] text-slate-500">Top-Left</label><input value="${escapeXML(curIx.tl)}" oninput="updateParallelIntersectionAngle('${id}', '${ixKey}', 'tl', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5"/></div>
+              <div><label class="block text-[9px] text-slate-500">Top-Right</label><input value="${escapeXML(curIx.tr)}" oninput="updateParallelIntersectionAngle('${id}', '${ixKey}', 'tr', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5"/></div>
+              <div><label class="block text-[9px] text-slate-500">Bot-Left</label><input value="${escapeXML(curIx.bl)}" oninput="updateParallelIntersectionAngle('${id}', '${ixKey}', 'bl', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5"/></div>
+              <div><label class="block text-[9px] text-slate-500">Bot-Right</label><input value="${escapeXML(curIx.br)}" oninput="updateParallelIntersectionAngle('${id}', '${ixKey}', 'br', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5"/></div>
+            </div>
+          ` : ''}
+        `;
+      } else if (st === 'angleaddition') {
+        const count = d.aaRayCount || 3;
+        specificControls = `
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Rays</label>
+              <select onchange="updateDiagramProp('${id}', 'aaRayCount', Number(this.value), true)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs">
+                <option value="3" ${count === 3 ? 'selected' : ''}>3 Rays (2 Angles)</option>
+                <option value="4" ${count === 4 ? 'selected' : ''}>4 Rays (3 Angles)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Vertex</label>
+              <input data-diag-input="true" value="${escapeXML(d.aaVertex)}" oninput="handleDiagramInput('${id}', 'aaVertex', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Total Angle</label>
+              <input data-diag-input="true" value="${escapeXML(d.aaTotalLabel)}" oninput="handleDiagramInput('${id}', 'aaTotalLabel', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+          </div>
+          <div class="grid ${count === 4 ? 'grid-cols-3' : 'grid-cols-2'} gap-2 mb-2">
+            ${Array.from({ length: count - 1 }, (_, i) => `
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Angle ${i + 1}</label>
+              <input value="${escapeXML((d.aaSubLabels || [])[i] || '')}" oninput="setAASubLabel('${id}', ${i}, this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>`).join('')}
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-700">
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.aaShowTotal ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'aaShowTotal', this.checked)" class="accent-indigo-600"/> Outer Total Arc</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.aaRightAngle ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'aaRightAngle', this.checked)" class="accent-indigo-600"/> Make it 90° (right-angle box)</label>
+          </div>
+        `;
+      } else if (st === 'simcong') {
+        const sm = d.simMode || 'bowtie';
+        let modeInputs = '';
+
+        if (sm === 'bowtie') {
+          const s = d.btSides || {};
+          modeInputs = `
+            <div class="grid grid-cols-3 gap-2 mb-2">
+              <div><label class="block text-[10px] font-semibold text-slate-500">Top Base (AB)</label><input value="${escapeXML(s.AB || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Base (DE)</label><input value="${escapeXML(s.DE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.DE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">AC / CE</label><div class="flex gap-1"><input placeholder="AC" value="${escapeXML(s.AC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.AC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="CE" value="${escapeXML(s.CE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.btSides.CE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simParallel ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simParallel', this.checked)" class="accent-indigo-600"/> Parallel Bases (AB ∥ DE)</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simVerticalArcs ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simVerticalArcs', this.checked)" class="accent-indigo-600"/> Vertical ∠ Arcs</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simTicks ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simTicks', this.checked)" class="accent-indigo-600"/> Congruence Ticks</label>
+            </div>
+          `;
+        } else if (sm === 'nested') {
+          const s = d.nstSides || {};
+          modeInputs = `
+            <div class="grid grid-cols-3 gap-2 mb-2">
+              <div><label class="block text-[10px] font-semibold text-slate-500">Left Parts (AD / DB)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="DB" value="${escapeXML(s.DB || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.DB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Right Parts (AE / EC)</label><div class="flex gap-1"><input placeholder="AE" value="${escapeXML(s.AE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.AE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="EC" value="${escapeXML(s.EC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.EC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Bases (DE / BC)</label><div class="flex gap-1"><input placeholder="DE" value="${escapeXML(s.DE || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.DE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="BC" value="${escapeXML(s.BC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.nstSides.BC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simParallel ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simParallel', this.checked)" class="accent-indigo-600"/> Parallel Segments (DE ∥ BC)</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simTicks ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simTicks', this.checked)" class="accent-indigo-600"/> Midsegment Ticks</label>
+            </div>
+          `;
+        } else if (sm === 'shared') {
+          const s = d.shSides || {};
+          modeInputs = `
+            <div class="grid grid-cols-3 gap-2 mb-2">
+              <div><label class="block text-[10px] font-semibold text-slate-500">Top Sides (AB / BC)</label><div class="flex gap-1"><input placeholder="AB" value="${escapeXML(s.AB || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="BC" value="${escapeXML(s.BC || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.BC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Sides (AD / CD)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="CD" value="${escapeXML(s.CD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.CD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Shared Side (BD)</label><input placeholder="BD" value="${escapeXML(s.BD || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.shSides.BD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simTicks ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simTicks', this.checked)" class="accent-indigo-600"/> Outer Congruence Ticks</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.simReflexiveTick ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simReflexiveTick', this.checked)" class="accent-indigo-600"/> Reflexive Shared-Side Tick</label>
+            </div>
+          `;
+        } else {
+          const s1 = d.sbsSides1 || [], s2 = d.sbsSides2 || [];
+          modeInputs = `
+            <div class="grid grid-cols-2 gap-2 mb-2">
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500">Shape Type</label>
+                <select onchange="updateDiagramProp('${id}', 'simShapeKind', this.value, true)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs">
+                  <option value="triangle" ${(d.simShapeKind || 'triangle') === 'triangle' ? 'selected' : ''}>Triangles (△ABC &amp; △DEF)</option>
+                  <option value="quadrilateral" ${d.simShapeKind === 'quadrilateral' ? 'selected' : ''}>Quadrilaterals (ABCD &amp; EFGH)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500">Second Shape Scale (${Math.round((d.simScale || 0.65) * 100)}%)</label>
+                <input type="range" min="0.45" max="1.0" step="0.05" value="${d.simScale || 0.65}" oninput="updateDiagramProp('${id}', 'simScale', Number(this.value))" class="w-full accent-indigo-600 mt-1"/>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mb-2">
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500">Left Shape Sides (AB, BC, AC)</label>
+                <div class="flex gap-1">
+                  <input value="${escapeXML(s1[0] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides1[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s1[1] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides1[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s1[2] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides1[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500">Right Shape Sides (DE, EF, DF)</label>
+                <div class="flex gap-1">
+                  <input value="${escapeXML(s2[0] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides2[0] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s2[1] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides2[1] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                  <input value="${escapeXML(s2[2] || '')}" oninput="problems.find(x=>x.id==='${id}').diagram.sbsSides2[2] = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/>
+                </div>
+              </div>
+            </div>
+            <label class="flex items-center gap-1 text-[11px] text-slate-700 cursor-pointer">
+              <input type="checkbox" ${d.simTicks ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'simTicks', this.checked)" class="accent-indigo-600"/> Congruence Ticks (for ≅ shapes)
+            </label>
+          `;
+        }
+
+        specificControls = `
+          <div class="mb-2">
+            <label class="block text-[10px] font-semibold text-slate-500">Relationship Configuration</label>
+            <select onchange="updateDiagramProp('${id}', 'simMode', this.value, true)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs font-medium">
+              <option value="bowtie" ${sm === 'bowtie' ? 'selected' : ''}>Bowtie / Hourglass Triangles (Vertical Angles)</option>
+              <option value="nested" ${sm === 'nested' ? 'selected' : ''}>Nested / Proportionality Triangles (DE ∥ BC)</option>
+              <option value="shared" ${sm === 'shared' ? 'selected' : ''}>Shared-Side / Reflexive Triangles</option>
+              <option value="sidebyside" ${sm === 'sidebyside' ? 'selected' : ''}>Side-by-Side Similar / Congruent Shapes</option>
+            </select>
+          </div>
+          ${modeInputs}
+        `;
+      } else if (st === 'numberline') {
+        specificControls = `
+          <div class="grid grid-cols-4 gap-2 mb-2">
+            <div><label class="block text-[10px] font-semibold text-slate-500">Min</label><input type="number" value="${d.nlMin}" onchange="updateDiagramProp('${id}', 'nlMin', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Max</label><input type="number" value="${d.nlMax}" onchange="updateDiagramProp('${id}', 'nlMax', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Step</label><input type="number" step="0.5" value="${d.nlStep}" onchange="updateDiagramProp('${id}', 'nlStep', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Mode</label>
+              <select onchange="updateDiagramProp('${id}', 'nlMode', this.value)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">
+                <option value="inequality" ${d.nlMode === 'inequality' ? 'selected' : ''}>Inequality</option>
+                <option value="points" ${d.nlMode === 'points' ? 'selected' : ''}>Points Only</option>
+                <option value="blank" ${d.nlMode === 'blank' ? 'selected' : ''}>Blank Line</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.nlConnectBetween ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'nlConnectBetween', this.checked)" class="accent-indigo-600"/> Compound Segment</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.nlShowNumbers ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'nlShowNumbers', this.checked)" class="accent-indigo-600"/> Show Numbers</label>
+          </div>
+        `;
+      } else if (st === 'coordplane') {
+        const curves = d.cpCurves || [];
+        specificControls = `
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            <div><label class="block text-[10px] font-semibold text-slate-500">Axis Min</label><input type="number" value="${d.cpMin}" onchange="updateDiagramProp('${id}', 'cpMin', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Axis Max</label><input type="number" value="${d.cpMax}" onchange="updateDiagramProp('${id}', 'cpMax', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Grid Step</label><input type="number" min="1" value="${d.cpStep}" onchange="updateDiagramProp('${id}', 'cpStep', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-200 text-[11px] text-slate-700">
+            <div class="flex items-center gap-3">
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.cpConnectPoly ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'cpConnectPoly', this.checked)" class="accent-indigo-600"/> Connect Points</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.cpShowNumbers ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'cpShowNumbers', this.checked)" class="accent-indigo-600"/> Numbers</label>
+            </div>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="addCoordPoint('${id}')" class="text-indigo-700 font-semibold hover:underline cursor-pointer">+ Add Point</button>
+              <button type="button" onclick="addCoordCurve('${id}')" class="text-teal-700 font-semibold hover:underline cursor-pointer">+ Add Equation</button>
+            </div>
+          </div>
+
+          ${curves.length > 0 ? `
+            <div class="space-y-1.5 max-h-36 overflow-y-auto pr-0.5 mb-2">
+              ${curves.map((c, idx) => `
+                <div class="flex items-center gap-1.5 text-xs">
+                  <input type="color" value="${c.color || '#4f46e5'}" onchange="updateCoordCurve('${id}', ${idx}, 'color', this.value)" class="w-5 h-5 rounded border border-slate-300 cursor-pointer shrink-0" title="Curve Color"/>
+                  <input data-diag-input="true" placeholder="e.g. f(x) = x + 2, x^2 + y^2 = 9, y <= 2x - 1" value="${escapeXML(c.expr || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'expr', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-1 font-mono text-[11px]"/>
+                  <input data-diag-input="true" placeholder="Label" value="${escapeXML(c.label || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'label', this.value)" class="w-14 bg-white border border-slate-300 rounded px-1.5 py-1 text-[11px]" title="Optional Graph Label"/>
+                  <button type="button" onclick="removeCoordCurve('${id}', ${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1 cursor-pointer" title="Remove">×</button>
+                </div>
+                <div id="curve-err-${id}-${idx}" class="${c.expr && !compileMathRelation(c.expr) ? '' : 'hidden'} text-[10px] text-rose-600 pl-7 -mt-1">Can't read this equation yet. Try a form like y = 2x + 1, y = -x^2 + 4, or x^2 + y^2 = 9.</div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <!-- Plotted Points List -->
+          <div class="space-y-1 max-h-24 overflow-y-auto">
+            ${(d.cpPoints || []).map((pt, idx) => `
+              <div class="flex items-center gap-1.5 text-xs">
+                <input value="${escapeXML(pt.label)}" oninput="updateCoordPoint('${id}', ${idx}, 'label', this.value)" class="w-10 bg-white border border-slate-300 rounded px-1 py-0.5 text-center font-bold"/>
+                <span>(</span>
+                <input type="number" value="${pt.x}" onchange="updateCoordPoint('${id}', ${idx}, 'x', this.value)" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/>
+                <span>,</span>
+                <input type="number" value="${pt.y}" onchange="updateCoordPoint('${id}', ${idx}, 'y', this.value)" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/>
+                <span>)</span>
+                <button type="button" onclick="removeCoordPoint('${id}', ${idx})" class="text-rose-500 font-bold ml-auto cursor-pointer">×</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (st === 'table') {
+        const rows = d.tblRows || 4, cols = d.tblCols || 2;
+        specificControls = `
+          <div class="flex flex-wrap items-center gap-3 mb-2 text-xs">
+            <label class="flex items-center gap-1 font-semibold">Rows: <input type="number" min="1" max="6" value="${rows}" onchange="updateDiagramProp('${id}', 'tblRows', Number(this.value), true)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
+            <label class="flex items-center gap-1 font-semibold">Cols: <input type="number" min="1" max="6" value="${cols}" onchange="updateDiagramProp('${id}', 'tblCols', Number(this.value), true)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.tblHeaderRow ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'tblHeaderRow', this.checked)" class="accent-indigo-600"/> Header Row</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.tblHeaderCol ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'tblHeaderCol', this.checked)" class="accent-indigo-600"/> Header Col</label>
+          </div>
+          <div class="space-y-1">
+            ${Array.from({ length: rows }, (_, r) => `
+              <div class="grid gap-1" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">
+                ${Array.from({ length: cols }, (_, c) => `
+                  <input value="${escapeXML(d.tblCells[r][c] || '')}" oninput="updateTableOrMatrixCell('${id}', 'table', ${r}, ${c}, this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs text-center"/>
+                `).join('')}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (st === 'matrix') {
+        const rows = d.matRows || 2, cols = d.matCols || 2;
+        specificControls = `
+          <div class="flex flex-wrap items-center gap-2 mb-2 text-xs">
+            <label class="flex items-center gap-1 font-semibold">Label: <input value="${escapeXML(d.matName)}" oninput="updateDiagramProp('${id}', 'matName', this.value)" class="w-14 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
+            <label class="flex items-center gap-1 font-semibold">Rows: <input type="number" min="1" max="6" value="${rows}" onchange="updateDiagramProp('${id}', 'matRows', Number(this.value), true)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
+            <label class="flex items-center gap-1 font-semibold">Cols: <input type="number" min="1" max="6" value="${cols}" onchange="updateDiagramProp('${id}', 'matCols', Number(this.value), true)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
+          </div>
+          <div class="space-y-1">
+            ${Array.from({ length: rows }, (_, r) => `
+              <div class="grid gap-1" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">
+                ${Array.from({ length: cols }, (_, c) => `
+                  <input value="${escapeXML(d.matCells[r][c] || '')}" oninput="updateTableOrMatrixCell('${id}', 'matrix', ${r}, ${c}, this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs text-center"/>
+                `).join('')}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="no-print flex-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3">
+          ${shapeSelector}
+          ${specificControls}
+        </div>
+      `;
+    }
+
