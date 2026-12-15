@@ -6,7 +6,7 @@
       const totalW = cellW * cols;
       const totalH = cellH * rows;
       const startX = (280 - totalW) / 2;
-      const startY = Math.max(12, (185 - totalH) / 2);
+      const startY = 14;   // the figure grows to fit the rows, so start at the top (a centered start cut off the last row)
 
       let cellsSVG = '';
       for (let r = 0; r < rows; r++) {

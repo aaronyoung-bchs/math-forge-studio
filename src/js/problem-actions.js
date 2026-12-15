@@ -422,6 +422,13 @@
         return;
       }
 
+      if (key === 'saPointCount') {
+        d.saPointCount = Number(val) === 4 ? 4 : 3;
+        spreadSegmentPoints(d);
+        renderProblem(prob.id);
+        return;
+      }
+
       if (key === 'ngonSides') {
         d.ngonSides = Math.max(3, Math.min(20, parseInt(val, 10) || 6));
         renderProblem(prob.id);

@@ -1,3 +1,11 @@
+    // Even spacing for the chosen number of points (the default spot for a 4th point sat right next to the 3rd)
+    function spreadSegmentPoints(d) {
+      const count = d.saPointCount === 4 ? 4 : 3;
+      const xs = (d.saXs || []).slice();
+      for (let i = 0; i < count; i++) xs[i] = Math.round(42 + (i * 196) / (count - 1));
+      d.saXs = xs;
+    }
+
     function generateSegmentAdditionSVG(d, probId) {
       const count = d.saPointCount || 3;
       const xs = (d.saXs || [42, 132, 238, 250]).slice(0, count);

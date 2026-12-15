@@ -1,18 +1,20 @@
     function generateNumberLineSVG(d, probId) {
       const min = numOr(d.nlMin, -5);
       const max = numOr(d.nlMax, 5);
-      const step = Math.max(0.25, Number(d.nlStep) || 1);
+      const step = Math.max(0.01, Number(d.nlStep) || 1);
       const y = 62, xL = 30, xR = 250;
       const toX = (val) => max > min ? xL + ((val - min) / (max - min)) * (xR - xL) : (xL + xR) / 2;
 
       let ticksSVG = '';
       if (max > min) {
         const count = Math.floor((max - min) / step);
+        // Label every tick when steps are fractions and there's room (0 to 1 by 0.1); otherwise whole numbers only
+        const labelAll = step < 1 && count <= 12;
         if (count <= 60) {
           for (let i = 0; i <= count; i++) {
             const val = Number((min + i * step).toFixed(2));
             const tx = toX(val);
-            const isMajor = Math.abs(val % 1) < 1e-6;
+            const isMajor = labelAll || Math.abs(val % 1) < 1e-6;
             ticksSVG += `<line x1="${tx.toFixed(1)}" y1="${y - (isMajor ? 6 : 4)}" x2="${tx.toFixed(1)}" y2="${y + (isMajor ? 6 : 4)}" stroke="#0f172a" stroke-width="${isMajor ? 1.5 : 1.1}"/>`;
             if (d.nlShowNumbers && isMajor) {
               ticksSVG += `<text x="${tx.toFixed(1)}" y="${y + 20}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="11" fill="#0f172a">${val}</text>`;

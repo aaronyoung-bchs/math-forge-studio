@@ -20,10 +20,12 @@
         const sx = mx + (sOutX / sLen) * 13;
         const sy = my + (sOutY / sLen) * 13 + 4;
 
+        const fitX = (x, text, size) => clampLabelX(x, 'middle', text, size).toFixed(1);
+        const fitY = (y, size) => clampLabelY(y, size).toFixed(1);
         return `
-          <text x="${vx.toFixed(1)}" y="${vy.toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-weight="bold" font-size="13" fill="#0f172a">${escapeXML(v.label)}</text>
-          ${v.angle ? `<text x="${inX.toFixed(1)}" y="${inY.toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="11" fill="#1e293b">${escapeXML(v.angle)}</text>` : ''}
-          ${v.side ? `<text x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="12" fill="#334155">${escapeXML(v.side)}</text>` : ''}
+          <text x="${fitX(vx, v.label, 13)}" y="${fitY(vy, 13)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-weight="bold" font-size="13" fill="#0f172a">${escapeXML(v.label)}</text>
+          ${v.angle ? `<text x="${fitX(inX, v.angle, 11)}" y="${fitY(inY, 11)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="11" fill="#1e293b">${escapeXML(v.angle)}</text>` : ''}
+          ${v.side ? `<text x="${fitX(sx, v.side, 12)}" y="${fitY(sy, 12)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="12" fill="#334155">${escapeXML(v.side)}</text>` : ''}
         `;
       }).join('');
 

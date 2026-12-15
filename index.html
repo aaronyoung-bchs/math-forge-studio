@@ -870,7 +870,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-15j';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-15k';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -2713,6 +2713,13 @@
         return;
       }
 
+      if (key === 'saPointCount') {
+        d.saPointCount = Number(val) === 4 ? 4 : 3;
+        spreadSegmentPoints(d);
+        renderProblem(prob.id);
+        return;
+      }
+
       if (key === 'ngonSides') {
         d.ngonSides = Math.max(3, Math.min(20, parseInt(val, 10) || 6));
         renderProblem(prob.id);
@@ -3423,6 +3430,24 @@
      * INTERACTIVE SVG DIAGRAM GENERATORS
      * ============================================================================
      */
+
+    // Keep labels inside the figure (Step 2.4). Widths are estimates: serif digits and letters run about half the font size.
+    function estimateTextWidth(text, fontSize) {
+      return String(text || '').length * fontSize * 0.55;
+    }
+
+    function clampLabelX(x, anchor, text, fontSize, maxX = 280, minX = 3) {
+      const w = estimateTextWidth(text, fontSize);
+      const left = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
+      if (left < minX) return x + (minX - left);
+      if (left + w > maxX - minX) return x - (left + w - (maxX - minX));
+      return x;
+    }
+
+    // y is the text baseline
+    function clampLabelY(y, fontSize, maxY = 185) {
+      return Math.max(fontSize + 1, Math.min(maxY - 4, y));
+    }
     function getTickSVG(x1, y1, x2, y2, count = 1, t = 0.5) {
       const mx = x1 + (x2 - x1) * t;
       const my = y1 + (y2 - y1) * t;
@@ -3498,11 +3523,29 @@
       return generateTriangleSVG(d, probId);
     }
 
+    // Side label just outside side PQ (away from the third vertex R). When a dashed altitude runs along the
+    // outside of that side, the label goes just inside instead so the two don't overlap (Step 2.4).
+    function triangleSideLabel(P, Q, R, text, inside) {
+      if (!text) return '';
+      const mx = (P.x + Q.x) / 2, my = (P.y + Q.y) / 2;
+      let nx = -(Q.y - P.y), ny = Q.x - P.x;
+      const len = Math.hypot(nx, ny) || 1;
+      nx /= len; ny /= len;
+      if (nx * (R.x - mx) + ny * (R.y - my) > 0) { nx = -nx; ny = -ny; }   // point away from R
+      if (inside) { nx = -nx; ny = -ny; }
+      const off = 9, size = 13;
+      const anchor = nx > 0.4 ? 'start' : nx < -0.4 ? 'end' : 'middle';
+      const x = clampLabelX(mx + nx * off, anchor, text, size);
+      const y = clampLabelY(my + ny * off + (anchor === 'middle' ? (ny > 0 ? 8 : -1) : 4), size);
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-family="STIX Two Text, Georgia, serif" font-size="${size}" fill="#0f172a">${escapeXML(text)}</text>`;
+    }
+
     function generateTriangleSVG(d, probId) {
       const pts = d.triPts || getTrianglePresetCoords(d.preset || 'obtuse');
       const { A, B, C } = pts;
 
       let extraSVG = '';
+      let altitudeOutside = '';   // 'A' or 'C': the dashed altitude runs outside the triangle next to that vertex
 
       // Right-angle box at A
       if (d.rightAngle) {
@@ -3524,6 +3567,7 @@
         const lenSq = dx * dx + dy * dy || 1;
         const t = ((B.x - A.x) * dx + (B.y - A.y) * dy) / lenSq;
         const foot = { x: A.x + t * dx, y: A.y + t * dy };
+        altitudeOutside = t < 0 ? 'A' : t > 1 ? 'C' : '';
 
         if (t < 0) {
           extraSVG += `<line x1="${foot.x.toFixed(1)}" y1="${foot.y.toFixed(1)}" x2="${A.x}" y2="${A.y}" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3,3"/>`;
@@ -3559,9 +3603,9 @@
           <text x="${C.x + 8}" y="${C.y + 15}" text-anchor="start" font-family="STIX Two Text, Georgia, serif" font-weight="bold" font-size="13" fill="#0f172a">${escapeXML(d.vC || 'C')}</text>
 
           <!-- Side Labels -->
-          ${d.sideAB ? `<text x="${(A.x + B.x) / 2 - 9}" y="${(A.y + B.y) / 2}" text-anchor="end" font-family="STIX Two Text, Georgia, serif" font-size="13" fill="#0f172a">${escapeXML(d.sideAB)}</text>` : ''}
-          ${d.sideBC ? `<text x="${(B.x + C.x) / 2 + 9}" y="${(B.y + C.y) / 2}" text-anchor="start" font-family="STIX Two Text, Georgia, serif" font-size="13" fill="#0f172a">${escapeXML(d.sideBC)}</text>` : ''}
-          ${d.sideAC ? `<text x="${(A.x + C.x) / 2}" y="${(A.y + C.y) / 2 + 17}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="13" fill="#0f172a">${escapeXML(d.sideAC)}</text>` : ''}
+          ${triangleSideLabel(A, B, C, d.sideAB, altitudeOutside === 'A')}
+          ${triangleSideLabel(B, C, A, d.sideBC, altitudeOutside === 'C')}
+          ${triangleSideLabel(A, C, B, d.sideAC, false)}
 
           <!-- Interior Angle Labels -->
           ${d.angA ? `<text x="${A.x + 15}" y="${A.y - 7}" font-family="STIX Two Text, Georgia, serif" font-size="11.5" fill="#1e293b">${escapeXML(d.angA)}</text>` : ''}
@@ -3758,10 +3802,10 @@
 
       if (!isQuad) {
         // Two triangles side-by-side
-        const T1 = [{ x: 24, y: 148 }, { x: 64, y: 36 }, { x: 136, y: 148 }];
+        const T1 = [{ x: 24, y: 148 }, { x: 62, y: 36 }, { x: 128, y: 148 }];
         const baseW2 = 112 * scale;
         const h2 = 112 * scale;
-        const x0 = 158;
+        const x0 = Math.max(150, Math.min(164, 258 - baseW2));   // gap after the first triangle, and room for the last label
         const yBot = 148;
         const T2 = [{ x: x0, y: yBot }, { x: x0 + 40 * scale, y: yBot - h2 }, { x: x0 + baseW2, y: yBot }];
 
@@ -4092,10 +4136,12 @@
         const sx = mx + (sOutX / sLen) * 13;
         const sy = my + (sOutY / sLen) * 13 + 4;
 
+        const fitX = (x, text, size) => clampLabelX(x, 'middle', text, size).toFixed(1);
+        const fitY = (y, size) => clampLabelY(y, size).toFixed(1);
         return `
-          <text x="${vx.toFixed(1)}" y="${vy.toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-weight="bold" font-size="13" fill="#0f172a">${escapeXML(v.label)}</text>
-          ${v.angle ? `<text x="${inX.toFixed(1)}" y="${inY.toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="11" fill="#1e293b">${escapeXML(v.angle)}</text>` : ''}
-          ${v.side ? `<text x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="12" fill="#334155">${escapeXML(v.side)}</text>` : ''}
+          <text x="${fitX(vx, v.label, 13)}" y="${fitY(vy, 13)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-weight="bold" font-size="13" fill="#0f172a">${escapeXML(v.label)}</text>
+          ${v.angle ? `<text x="${fitX(inX, v.angle, 11)}" y="${fitY(inY, 11)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="11" fill="#1e293b">${escapeXML(v.angle)}</text>` : ''}
+          ${v.side ? `<text x="${fitX(sx, v.side, 12)}" y="${fitY(sy, 12)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="12" fill="#334155">${escapeXML(v.side)}</text>` : ''}
         `;
       }).join('');
 
@@ -4110,6 +4156,14 @@
           ${handles}
         </svg>
       `;
+    }
+
+    // Even spacing for the chosen number of points (the default spot for a 4th point sat right next to the 3rd)
+    function spreadSegmentPoints(d) {
+      const count = d.saPointCount === 4 ? 4 : 3;
+      const xs = (d.saXs || []).slice();
+      for (let i = 0; i < count; i++) xs[i] = Math.round(42 + (i * 196) / (count - 1));
+      d.saXs = xs;
     }
 
     function generateSegmentAdditionSVG(d, probId) {
@@ -4169,7 +4223,7 @@
         ? [{ x1: 98, y1: 18, x2: 182, y2: 168 }]
         : trCount === 2
           ? [{ x1: 72, y1: 18, x2: 146, y2: 168 }, { x1: 208, y1: 18, x2: 134, y2: 168 }]
-          : [{ x1: 56, y1: 18, x2: 112, y2: 168 }, { x1: 122, y1: 18, x2: 164, y2: 168 }, { x1: 224, y1: 18, x2: 174, y2: 168 }];
+          : [{ x1: 42, y1: 18, x2: 86, y2: 168 }, { x1: 130, y1: 18, x2: 150, y2: 168 }, { x1: 234, y1: 18, x2: 208, y2: 168 }];
 
       const linesSVG = ys.map((y, idx) => `
         <line x1="22" y1="${y}" x2="258" y2="${y}" stroke="#0f172a" stroke-width="1.8"/>
@@ -4340,18 +4394,20 @@
     function generateNumberLineSVG(d, probId) {
       const min = numOr(d.nlMin, -5);
       const max = numOr(d.nlMax, 5);
-      const step = Math.max(0.25, Number(d.nlStep) || 1);
+      const step = Math.max(0.01, Number(d.nlStep) || 1);
       const y = 62, xL = 30, xR = 250;
       const toX = (val) => max > min ? xL + ((val - min) / (max - min)) * (xR - xL) : (xL + xR) / 2;
 
       let ticksSVG = '';
       if (max > min) {
         const count = Math.floor((max - min) / step);
+        // Label every tick when steps are fractions and there's room (0 to 1 by 0.1); otherwise whole numbers only
+        const labelAll = step < 1 && count <= 12;
         if (count <= 60) {
           for (let i = 0; i <= count; i++) {
             const val = Number((min + i * step).toFixed(2));
             const tx = toX(val);
-            const isMajor = Math.abs(val % 1) < 1e-6;
+            const isMajor = labelAll || Math.abs(val % 1) < 1e-6;
             ticksSVG += `<line x1="${tx.toFixed(1)}" y1="${y - (isMajor ? 6 : 4)}" x2="${tx.toFixed(1)}" y2="${y + (isMajor ? 6 : 4)}" stroke="#0f172a" stroke-width="${isMajor ? 1.5 : 1.1}"/>`;
             if (d.nlShowNumbers && isMajor) {
               ticksSVG += `<text x="${tx.toFixed(1)}" y="${y + 20}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="11" fill="#0f172a">${val}</text>`;
@@ -4647,7 +4703,7 @@
       const totalW = cellW * cols;
       const totalH = cellH * rows;
       const startX = (280 - totalW) / 2;
-      const startY = Math.max(12, (185 - totalH) / 2);
+      const startY = 14;   // the figure grows to fit the rows, so start at the top (a centered start cut off the last row)
 
       let cellsSVG = '';
       for (let r = 0; r < rows; r++) {
@@ -5165,7 +5221,7 @@
           <div class="grid grid-cols-4 gap-2 mb-2">
             <div><label class="block text-[10px] font-semibold text-slate-500">Min</label><input type="number" value="${d.nlMin}" onchange="updateDiagramProp('${id}', 'nlMin', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
             <div><label class="block text-[10px] font-semibold text-slate-500">Max</label><input type="number" value="${d.nlMax}" onchange="updateDiagramProp('${id}', 'nlMax', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
-            <div><label class="block text-[10px] font-semibold text-slate-500">Step</label><input type="number" step="0.5" value="${d.nlStep}" onchange="updateDiagramProp('${id}', 'nlStep', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Step</label><input type="number" step="any" min="0.01" value="${d.nlStep}" onchange="updateDiagramProp('${id}', 'nlStep', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
             <div>
               <label class="block text-[10px] font-semibold text-slate-500">Mode</label>
               <select onchange="updateDiagramProp('${id}', 'nlMode', this.value)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">

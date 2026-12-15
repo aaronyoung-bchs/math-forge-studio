@@ -183,10 +183,10 @@
 
       if (!isQuad) {
         // Two triangles side-by-side
-        const T1 = [{ x: 24, y: 148 }, { x: 64, y: 36 }, { x: 136, y: 148 }];
+        const T1 = [{ x: 24, y: 148 }, { x: 62, y: 36 }, { x: 128, y: 148 }];
         const baseW2 = 112 * scale;
         const h2 = 112 * scale;
-        const x0 = 158;
+        const x0 = Math.max(150, Math.min(164, 258 - baseW2));   // gap after the first triangle, and room for the last label
         const yBot = 148;
         const T2 = [{ x: x0, y: yBot }, { x: x0 + 40 * scale, y: yBot - h2 }, { x: x0 + baseW2, y: yBot }];
 

@@ -1,8 +1,26 @@
+    // Side label just outside side PQ (away from the third vertex R). When a dashed altitude runs along the
+    // outside of that side, the label goes just inside instead so the two don't overlap (Step 2.4).
+    function triangleSideLabel(P, Q, R, text, inside) {
+      if (!text) return '';
+      const mx = (P.x + Q.x) / 2, my = (P.y + Q.y) / 2;
+      let nx = -(Q.y - P.y), ny = Q.x - P.x;
+      const len = Math.hypot(nx, ny) || 1;
+      nx /= len; ny /= len;
+      if (nx * (R.x - mx) + ny * (R.y - my) > 0) { nx = -nx; ny = -ny; }   // point away from R
+      if (inside) { nx = -nx; ny = -ny; }
+      const off = 9, size = 13;
+      const anchor = nx > 0.4 ? 'start' : nx < -0.4 ? 'end' : 'middle';
+      const x = clampLabelX(mx + nx * off, anchor, text, size);
+      const y = clampLabelY(my + ny * off + (anchor === 'middle' ? (ny > 0 ? 8 : -1) : 4), size);
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-family="STIX Two Text, Georgia, serif" font-size="${size}" fill="#0f172a">${escapeXML(text)}</text>`;
+    }
+
     function generateTriangleSVG(d, probId) {
       const pts = d.triPts || getTrianglePresetCoords(d.preset || 'obtuse');
       const { A, B, C } = pts;
 
       let extraSVG = '';
+      let altitudeOutside = '';   // 'A' or 'C': the dashed altitude runs outside the triangle next to that vertex
 
       // Right-angle box at A
       if (d.rightAngle) {
@@ -24,6 +42,7 @@
         const lenSq = dx * dx + dy * dy || 1;
         const t = ((B.x - A.x) * dx + (B.y - A.y) * dy) / lenSq;
         const foot = { x: A.x + t * dx, y: A.y + t * dy };
+        altitudeOutside = t < 0 ? 'A' : t > 1 ? 'C' : '';
 
         if (t < 0) {
           extraSVG += `<line x1="${foot.x.toFixed(1)}" y1="${foot.y.toFixed(1)}" x2="${A.x}" y2="${A.y}" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3,3"/>`;
@@ -59,9 +78,9 @@
           <text x="${C.x + 8}" y="${C.y + 15}" text-anchor="start" font-family="STIX Two Text, Georgia, serif" font-weight="bold" font-size="13" fill="#0f172a">${escapeXML(d.vC || 'C')}</text>
 
           <!-- Side Labels -->
-          ${d.sideAB ? `<text x="${(A.x + B.x) / 2 - 9}" y="${(A.y + B.y) / 2}" text-anchor="end" font-family="STIX Two Text, Georgia, serif" font-size="13" fill="#0f172a">${escapeXML(d.sideAB)}</text>` : ''}
-          ${d.sideBC ? `<text x="${(B.x + C.x) / 2 + 9}" y="${(B.y + C.y) / 2}" text-anchor="start" font-family="STIX Two Text, Georgia, serif" font-size="13" fill="#0f172a">${escapeXML(d.sideBC)}</text>` : ''}
-          ${d.sideAC ? `<text x="${(A.x + C.x) / 2}" y="${(A.y + C.y) / 2 + 17}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="13" fill="#0f172a">${escapeXML(d.sideAC)}</text>` : ''}
+          ${triangleSideLabel(A, B, C, d.sideAB, altitudeOutside === 'A')}
+          ${triangleSideLabel(B, C, A, d.sideBC, altitudeOutside === 'C')}
+          ${triangleSideLabel(A, C, B, d.sideAC, false)}
 
           <!-- Interior Angle Labels -->
           ${d.angA ? `<text x="${A.x + 15}" y="${A.y - 7}" font-family="STIX Two Text, Georgia, serif" font-size="11.5" fill="#1e293b">${escapeXML(d.angA)}</text>` : ''}

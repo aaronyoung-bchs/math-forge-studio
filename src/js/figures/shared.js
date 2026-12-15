@@ -3,6 +3,24 @@
      * INTERACTIVE SVG DIAGRAM GENERATORS
      * ============================================================================
      */
+
+    // Keep labels inside the figure (Step 2.4). Widths are estimates: serif digits and letters run about half the font size.
+    function estimateTextWidth(text, fontSize) {
+      return String(text || '').length * fontSize * 0.55;
+    }
+
+    function clampLabelX(x, anchor, text, fontSize, maxX = 280, minX = 3) {
+      const w = estimateTextWidth(text, fontSize);
+      const left = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
+      if (left < minX) return x + (minX - left);
+      if (left + w > maxX - minX) return x - (left + w - (maxX - minX));
+      return x;
+    }
+
+    // y is the text baseline
+    function clampLabelY(y, fontSize, maxY = 185) {
+      return Math.max(fontSize + 1, Math.min(maxY - 4, y));
+    }
     function getTickSVG(x1, y1, x2, y2, count = 1, t = 0.5) {
       const mx = x1 + (x2 - x1) * t;
       const my = y1 + (y2 - y1) * t;

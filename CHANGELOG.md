@@ -8,6 +8,19 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-15k
+*Roadmap Step 2.4*
+
+**Figure layout fixes.**
+- **Data table:** the last row is no longer cut off (this happened with the default table).
+- **Segment addition:** switching to 4 points now spaces all four evenly. Before, C and D landed almost on top of each other.
+- **Side-by-side similar triangles:** more space between the two triangles, so the C and D labels no longer run together.
+- **Triangles:** side labels now sit just outside their own side whichever way it faces, and move inside when a dashed altitude runs alongside (the default triangle's "9 cm" overlapped the "h"). Long labels stay inside the figure instead of running off the edge.
+- **Number line:** steps like 0.1 or 0.25 now get their own tick marks and labels (0 to 1 by 0.1 labels every tick).
+- **Parallel lines with 3 transversals:** the transversals are spread out, so the angle numbers no longer overlap.
+- **Irregular polygon:** labels near the edge of the figure stay inside it.
+- **Checked:** the figure check page showed only these 13 figures changing, and all 61 drew without errors.
+
 ## Build 2026-12-15j
 *Roadmap Step 2.2 · commit fbfccfb*
 

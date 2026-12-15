@@ -458,7 +458,7 @@
           <div class="grid grid-cols-4 gap-2 mb-2">
             <div><label class="block text-[10px] font-semibold text-slate-500">Min</label><input type="number" value="${d.nlMin}" onchange="updateDiagramProp('${id}', 'nlMin', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
             <div><label class="block text-[10px] font-semibold text-slate-500">Max</label><input type="number" value="${d.nlMax}" onchange="updateDiagramProp('${id}', 'nlMax', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
-            <div><label class="block text-[10px] font-semibold text-slate-500">Step</label><input type="number" step="0.5" value="${d.nlStep}" onchange="updateDiagramProp('${id}', 'nlStep', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Step</label><input type="number" step="any" min="0.01" value="${d.nlStep}" onchange="updateDiagramProp('${id}', 'nlStep', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
             <div>
               <label class="block text-[10px] font-semibold text-slate-500">Mode</label>
               <select onchange="updateDiagramProp('${id}', 'nlMode', this.value)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">
