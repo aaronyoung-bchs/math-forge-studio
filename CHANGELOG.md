@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-15i
-*Roadmap Step 2.1*
+*Roadmap Step 2.1 · commit c1ac4d4*
 
 **Behind the scenes only. Nothing changes for teachers.**
 - The app's code is now organized into 27 smaller source files (one per area, and one per figure type), which a build script joins back into the same single page. Future changes to one figure are much less likely to break another.
