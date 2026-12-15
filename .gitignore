@@ -1,0 +1,9 @@
+# Publish only the app and its build tools. Project notes stay on this computer.
+*
+!.gitignore
+!.nojekyll
+!index.html
+!tools/
+!tools/build_css.py
+!tools/tailwind-input.css
+!tools/tailwind.config.js
