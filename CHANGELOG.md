@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-15k
-*Roadmap Step 2.4*
+*Roadmap Step 2.4 · commit 1021a3b*
 
 **Figure layout fixes.**
 - **Data table:** the last row is no longer cut off (this happened with the default table).
