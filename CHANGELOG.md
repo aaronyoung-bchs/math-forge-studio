@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-15j
-*Roadmap Step 2.2*
+*Roadmap Step 2.2 · commit fbfccfb*
 
 **Groundwork for more than one figure per question.**
 - Each question now keeps a list of figures instead of exactly one. You still see one figure per question for now; "+ Add another figure", figures in multi-part parts and figures in matching items build on this next.
