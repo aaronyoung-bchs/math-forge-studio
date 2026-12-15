@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-15h
-*commit (this build)*
+*commit a1638d2*
 
 **New**
 - **📰 What's new** in the ⋯ menu opens this changelog, so you can see what changed since you last used the app.
