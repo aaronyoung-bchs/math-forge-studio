@@ -13,6 +13,7 @@ What it does:
    so the page needs no CSS download (works behind school filters).
 
 Needs Python 3 and Node/npm (downloads tailwindcss 3.4.17 via npx on first run).
+Also writes the private figure-check.html when tools/figure-check.js exists.
 Use --no-css to skip step 2 when only testing JavaScript; never publish a --no-css build.
 """
 import pathlib, re, shutil, subprocess, sys
@@ -50,3 +51,14 @@ if n != 1:
 
 index.write_bytes(html.encode('utf-8'))
 print(f'Built index.html from {len(parts)} source files ({len(html):,} bytes, {len(css):,} bytes of CSS)')
+
+# Private figure check page (roadmap Step 2.3): the same app plus tools/figure-check.js, which replaces
+# the app's startup with a page that draws every figure. Skipped when the script isn't there (e.g. a fresh clone).
+check_js = here / 'figure-check.js'
+if check_js.is_file():
+    script = '  <script>\n' + check_js.read_text(encoding='utf-8') + '\n  </script>\n</body>'
+    page, n = re.subn(r'</body>', lambda m: script, html, count=1)
+    if n != 1:
+        raise SystemExit('Could not find </body> for the figure check page')
+    (root / 'figure-check.html').write_bytes(page.encode('utf-8'))
+    print('Built figure-check.html (private; open it to see every figure)')
