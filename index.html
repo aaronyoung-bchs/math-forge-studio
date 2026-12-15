@@ -865,7 +865,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-15e';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-15f';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -2252,7 +2252,7 @@
       if (newType === 'proof') {
         switchPaletteTab('geometry');
       }
-      renderProblems();
+      renderProblem(probId);
       persistWorksheetToStorage();
       const labels = {
         open: 'Open Response',
@@ -2273,7 +2273,7 @@
         prob.graphDiagram = switchDiagramType(prob.graphDiagram, val);
         prob.graphAnswerOnly = true;
       }
-      renderProblems();
+      renderProblem(probId);
     }
 
     function updateGraphScaleProp(probId, prop, val) {
@@ -2283,7 +2283,7 @@
         prob.graphDiagram = getDefaultDiagramState(prob.graphKind || 'coordplane');
       }
       prob.graphDiagram[prop] = val;
-      renderProblems();
+      renderProblem(probId);
     }
 
     function addTemplateItem(probId, kind) {
@@ -2303,7 +2303,7 @@
         if (prob.proofRows.length >= 10) return;
         prob.proofRows.push({ statement: '', reason: '', hideStatement: false, hideReason: true });
       }
-      renderProblems();
+      renderProblem(probId);
     }
 
     function removeTemplateItem(probId, kind, idx) {
@@ -2319,7 +2319,7 @@
       } else if (kind === 'proof' && prob.proofRows.length > 1) {
         prob.proofRows.splice(idx, 1);
       }
-      renderProblems();
+      renderProblem(probId);
     }
 
     // Matching answer-key letters: save while typing (keeping the cursor in place), redraw once the box is left
@@ -2327,7 +2327,7 @@
       const prob = problems.find(p => p.id === probId);
       if (!prob || !prob.matchPairs[idx]) return;
       prob.matchPairs[idx].answerLetter = String(val).toUpperCase();
-      if (redraw) renderProblems();
+      if (redraw) renderProblem(probId);
       else persistWorksheetToStorage();
     }
 
@@ -2335,7 +2335,7 @@
       const prob = problems.find(p => p.id === probId);
       if (!prob || !prob.proofRows[idx]) return;
       prob.proofRows[idx][field] = !prob.proofRows[idx][field];
-      renderProblems();
+      renderProblem(probId);
     }
 
     function deleteProblem(probId) {
@@ -2400,7 +2400,7 @@
       }
       prob.diagramOpen = true;
       if (prob.hasDiagram) switchPaletteTab('geometry');
-      renderProblems();
+      renderProblem(probId);
       persistWorksheetToStorage();
     }
 
@@ -2416,7 +2416,7 @@
       if (!prob || !prob.diagram) return;
       pushUndoState();
       prob.diagram = getDefaultDiagramState(prob.diagram.shapeType);
-      renderProblems();
+      renderProblem(probId);
       persistWorksheetToStorage();
       showToast('Figure reset to its starting settings. Press Undo to get yours back.');
     }
@@ -2425,7 +2425,7 @@
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
       prob.diagramOpen = !prob.diagramOpen;
-      renderProblems();
+      renderProblem(probId);
     }
 
     function insertDiagramInProblem(probId, shapeType) {
@@ -2525,7 +2525,7 @@
       if (key === 'shapeType') {
         pushUndoState();
         prob.diagram = switchDiagramType(d, val);
-        renderProblems();
+        renderProblem(probId);
         persistWorksheetToStorage();
         return;
       }
@@ -2565,7 +2565,7 @@
           d.sideBC = '10 cm';
           d.sideAC = '12 cm';
         }
-        renderProblems();
+        renderProblem(probId);
         return;
       }
 
@@ -2573,7 +2573,7 @@
         d.quadPreset = val;
         d.quadPts = getQuadPresetCoords(val);
         d.qDiagRightAngle = (val === 'rhombus' || val === 'square' || val === 'kite');
-        renderProblems();
+        renderProblem(probId);
         return;
       }
 
@@ -2586,19 +2586,19 @@
           for (let i = 1; i < count - 1; i++) a[i] = a[0] + Math.round((90 * i) / (count - 1));
           if (/^\s*\d+(\.\d+)?\s*°?\s*$/.test(d.aaTotalLabel || '')) d.aaTotalLabel = '90°';
         }
-        renderProblems();
+        renderProblem(probId);
         return;
       }
 
       if (key === 'ngonSides') {
         d.ngonSides = Math.max(3, Math.min(20, parseInt(val, 10) || 6));
-        renderProblems();
+        renderProblem(probId);
         return;
       }
 
       d[key] = val;
       if (fullRerender) {
-        renderProblems();
+        renderProblem(probId);
       } else {
         refreshDiagramSVG(probId);
       }
@@ -2627,7 +2627,7 @@
       const cur = String(prob.diagram[key] || '');
       if (!cur.endsWith('°')) {
         prob.diagram[key] = cur + '°';
-        renderProblems();
+        renderProblem(probId);
       }
     }
 
@@ -2654,7 +2654,7 @@
         angle: '',
         side: ''
       });
-      renderProblems();
+      renderProblem(probId);
     }
 
     function removeIrregularVertex(probId, idx) {
@@ -2662,28 +2662,28 @@
       if (!prob || !prob.diagram) return;
       if (prob.diagram.irrVertices.length <= 3) return;
       prob.diagram.irrVertices.splice(idx, 1);
-      renderProblems();
+      renderProblem(probId);
     }
 
     function adjustParallelLines(probId, delta) {
       const prob = problems.find(p => p.id === probId);
       if (!prob || !prob.diagram) return;
       prob.diagram.plCount = Math.max(2, Math.min(4, (prob.diagram.plCount || 2) + delta));
-      renderProblems();
+      renderProblem(probId);
     }
 
     function adjustTransversals(probId, delta) {
       const prob = problems.find(p => p.id === probId);
       if (!prob || !prob.diagram) return;
       prob.diagram.trCount = Math.max(1, Math.min(3, (prob.diagram.trCount || 1) + delta));
-      renderProblems();
+      renderProblem(probId);
     }
 
     function selectParallelIntersection(probId, ixKey) {
       const prob = problems.find(p => p.id === probId);
       if (!prob || !prob.diagram) return;
       prob.diagram.plSelectedIx = ixKey;
-      renderProblems();
+      renderProblem(probId);
     }
 
     function updateParallelIntersectionAngle(probId, ixKey, corner, val) {
@@ -2701,7 +2701,7 @@
       if (!prob.diagram.cpPoints) prob.diagram.cpPoints = [];
       const nextLabel = String.fromCharCode(65 + (prob.diagram.cpPoints.length % 26));
       prob.diagram.cpPoints.push({ x: 0, y: 0, label: nextLabel });
-      renderProblems();
+      renderProblem(probId);
       persistWorksheetToStorage();
     }
 
@@ -2717,7 +2717,7 @@
       const prob = problems.find(p => p.id === probId);
       if (!prob || !prob.diagram || !prob.diagram.cpPoints) return;
       prob.diagram.cpPoints.splice(idx, 1);
-      renderProblems();
+      renderProblem(probId);
       persistWorksheetToStorage();
     }
 
@@ -2731,7 +2731,7 @@
       const color = palette[prob.diagram.cpCurves.length % palette.length];
 
       prob.diagram.cpCurves.push({ expr: '', color, label: '' });
-      renderProblems();
+      renderProblem(probId);
       persistWorksheetToStorage();
     }
 
@@ -2739,7 +2739,7 @@
       const prob = problems.find(p => p.id === probId);
       if (!prob || !prob.diagram || !prob.diagram.cpCurves) return;
       prob.diagram.cpCurves.splice(idx, 1);
-      renderProblems();
+      renderProblem(probId);
       persistWorksheetToStorage();
     }
 
@@ -3267,7 +3267,7 @@
       }
       const prob = problems.find(p => p.id === probId);
       if (prob && prob.diagram && (prob.diagram.shapeType === 'coordplane' || prob.diagram.shapeType === 'numberline')) {
-        renderProblems();
+        renderProblem(probId);
       } else if (prob && prob.diagram && prob.diagram.shapeType === 'angleaddition') {
         refreshDiagramSVG(probId);
       }
@@ -3331,6 +3331,8 @@
       return out;
     }
 
+    const coordPlaneSVGCache = new Map();   // probId → { key, svg }
+
     function generateGeometrySVG(d, probId = '') {
       if (!d) return '';
       const t = d.shapeType || 'triangle';
@@ -3342,6 +3344,15 @@
       if (t === 'transversal') return generateTransversalSVG(d, probId);
       if (t === 'angleaddition') return generateAngleAdditionSVG(d, probId);
       if (t === 'numberline') return generateNumberLineSVG(d, probId);
+      if (t === 'coordplane' && probId) {
+        // Graphing equations is the slowest drawing in the app, so reuse the last picture when nothing in the graph changed
+        const key = JSON.stringify(d);
+        const cached = coordPlaneSVGCache.get(probId);
+        if (cached && cached.key === key) return cached.svg;
+        const svg = generateCoordPlaneSVG(d, probId);
+        coordPlaneSVGCache.set(probId, { key, svg });
+        return svg;
+      }
       if (t === 'coordplane') return generateCoordPlaneSVG(d, probId);
       if (t === 'table') return generateTableSVG(d);
       if (t === 'matrix') return generateMatrixSVG(d);
@@ -5448,7 +5459,24 @@
       const container = document.getElementById('problems-list');
       if (!container) return;
 
-      container.innerHTML = problems.map((prob, index) => {
+      container.innerHTML = problems.map((prob, index) => renderProblemCardHTML(prob, index)).join('');
+
+      // Every state change ends in a re-render, so saving here guarantees nothing is lost on refresh
+      persistWorksheetToStorage();
+    }
+
+    // Redraw one problem card in place (audit B3): the rest of the worksheet, and the cursor in it, stay untouched
+    function renderProblem(probId) {
+      const index = problems.findIndex(p => p.id === probId);
+      const card = document.querySelector(`[data-card-prob-id="${probId}"]`);
+      if (index === -1 || !card) { renderProblems(); return; }
+      const holder = document.createElement('div');
+      holder.innerHTML = renderProblemCardHTML(problems[index], index).trim();
+      card.replaceWith(holder.firstElementChild);
+      persistWorksheetToStorage();
+    }
+
+    function renderProblemCardHTML(prob, index) {
         const qType = prob.qType || 'open';
         const isActiveCard = prob.id === activeProblemId;
         const diagramSection = prob.hasDiagram ? `
@@ -5524,10 +5552,6 @@
             </div>
           </div>
         `;
-      }).join('');
-
-      // Every state change ends in a re-render, so saving here guarantees nothing is lost on refresh
-      persistWorksheetToStorage();
     }
 
     window.onload = function () {
