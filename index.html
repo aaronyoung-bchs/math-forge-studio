@@ -779,7 +779,29 @@
       showToast('Undid last change');
     }
 
+    // Saving rewrites the whole worksheet, so wait until typing pauses (audit B2).
+    // Anything still waiting is written right away when the tab is hidden, closed or reloaded.
+    const SAVE_DELAY_MS = 500;
+    let pendingSaveTimer = null;
+
     function persistWorksheetToStorage() {
+      clearTimeout(pendingSaveTimer);
+      pendingSaveTimer = setTimeout(saveWorksheetNow, SAVE_DELAY_MS);
+      const badge = document.getElementById('autosave-status');
+      if (badge && !badge.textContent.startsWith('⚠')) badge.textContent = 'Saving…';
+    }
+
+    function flushPendingSave() {
+      if (pendingSaveTimer === null) return;
+      saveWorksheetNow();
+    }
+    window.addEventListener('pagehide', flushPendingSave);
+    window.addEventListener('beforeunload', flushPendingSave);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushPendingSave(); });
+
+    function saveWorksheetNow() {
+      clearTimeout(pendingSaveTimer);
+      pendingSaveTimer = null;
       try {
         const payload = {
           title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
@@ -843,7 +865,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-15d';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-15e';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -2473,12 +2495,25 @@
       insertSimilarityDiagramInProblem(targetProb.id, simMode);
     }
 
-    function refreshDiagramSVG(probId) {
+    // While a figure is being dragged, redraw at most once per screen frame and save only when the drag ends (audit B1)
+    let dragRedrawFrame = null;
+
+    function drawDiagramNow(probId) {
       const prob = problems.find(p => p.id === probId);
       const host = document.getElementById(`svg-host-${probId}`);
       if (prob && host) {
         host.innerHTML = generateGeometrySVG(prob.diagram, probId);
       }
+    }
+
+    function refreshDiagramSVG(probId) {
+      if (activeSVGDrag && activeSVGDrag.probId === probId) {
+        if (dragRedrawFrame === null) {
+          dragRedrawFrame = requestAnimationFrame(() => { dragRedrawFrame = null; drawDiagramNow(probId); });
+        }
+        return;
+      }
+      drawDiagramNow(probId);
       persistWorksheetToStorage();
     }
 
@@ -3224,12 +3259,19 @@
       const { probId, releaseTouch } = activeSVGDrag;
       if (releaseTouch) releaseTouch();
       activeSVGDrag = null;
+      // Draw the final position now instead of waiting for the next frame
+      if (dragRedrawFrame !== null) {
+        cancelAnimationFrame(dragRedrawFrame);
+        dragRedrawFrame = null;
+        drawDiagramNow(probId);
+      }
       const prob = problems.find(p => p.id === probId);
       if (prob && prob.diagram && (prob.diagram.shapeType === 'coordplane' || prob.diagram.shapeType === 'numberline')) {
         renderProblems();
       } else if (prob && prob.diagram && prob.diagram.shapeType === 'angleaddition') {
         refreshDiagramSVG(probId);
       }
+      persistWorksheetToStorage();
     }
 
     window.addEventListener('mousemove', handleGlobalSVGDragMove);
