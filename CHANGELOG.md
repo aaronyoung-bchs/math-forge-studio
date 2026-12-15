@@ -1,0 +1,114 @@
+# Math Forge Studio Changelog
+
+Every published build, newest first. Your build number is at the bottom of the ⋯ menu in the app, and it's attached to every Feedback report, so each report can be matched to an entry here.
+
+Each entry says what changed for teachers first, then what was fixed or tested behind the scenes. The line under each heading lists internal references (the project's roadmap step, code-review item, and code change), which you can ignore.
+
+**Try the app:** https://aaronyoung-bchs.github.io/math-forge-studio/ · **Report a problem or idea:** click 💬 Feedback in the app.
+
+---
+
+## Build 2026-12-15h
+*commit (this build)*
+
+**New**
+- **📰 What's new** in the ⋯ menu opens this changelog, so you can see what changed since you last used the app.
+
+## Build 2026-12-15g
+*Roadmap Step 1.5 · Audit C4, C5 · commit 7c4d4b1*
+
+**New**
+- **Quick start card.** First-time visitors see four tips above the worksheet: `/` for figures and templates, Tab to move through math slots, dragging and double-clicking figures, and where Print and Feedback are. "Got it" hides it for good on that computer, and it never prints.
+- **🔀 Shuffle right column** on matching questions. It mixes up the right column and moves each answer letter with its choice, so the key stays correct. It also avoids leaving any item on its own row letter (1 → A, 2 → B). Undo reverses it.
+
+**Tested:** 20 shuffles of a 6-row polygon matching set. The key was correct every time, and no item ever landed on its own letter.
+
+## Build 2026-12-15f
+*Roadmap Step 1.4 · Audit B3 · commit 2be2f5e*
+
+**Improved**
+- **Only the problem you're working on redraws.** Choosing a correct answer, typing matching letters, adding or removing items, editing figures, editing coordinate points and curves, and finishing a drag now redraw only that problem. The cursor in other problems stays where it was, and the page doesn't flicker.
+- **Graphs aren't re-solved when nothing changed.** Coordinate-plane figures reuse their last drawing until you edit them, so turning the answer key on or off is faster.
+
+**Unchanged on purpose:** adding, moving, deleting, Undo, loading a file, and the answer key toggle still rebuild the whole page, because they change every problem or the numbering.
+
+**Tested:** a single-problem redraw matched a full redraw for all six question types plus figures, with the answer key on and off.
+
+## Build 2026-12-15e
+*Roadmap Step 1.3 · Audit B1, B2 · commit 41d9b8a*
+
+**Improved**
+- **Smoother dragging.** A figure redraws at most once per screen refresh, and the worksheet saves once when you let go. Before, it redrew and saved the whole worksheet on every tiny movement.
+- **Lighter typing.** Saving waits until you pause for half a second. The header badge shows "Saving…" in between, then "✓ Auto-Saved."
+- **No lost edits.** If you refresh, close the tab, or switch tabs before the half second is up, the app saves right away.
+
+**Measured** on a 15-problem worksheet with a figure in every problem:
+
+| Action | Before | After |
+|---|---|---|
+| 60-step drag | 60 redraws, 60 full saves | 6 redraws, 1 save |
+| Typing a 30-letter sentence | 30 full saves | 1 save |
+
+## Build 2026-12-15d
+*Roadmap Step 1.2 · commit 9818bdb*
+
+**Improved**
+- **Switching figure types keeps your work.** Drag a triangle, switch to a circle, switch back, and your triangle is still there. This applies to the Figure dropdown, inserting from the Shapes or Similarity menus, and the number line or coordinate plane choice on graphing questions. Worksheets saved before this build load normally.
+- **Undo now covers switching figure types.**
+
+**New**
+- **Reset figure** button next to the Figure dropdown. It puts the figure back to its starting settings, and Undo brings yours back.
+
+**Why:** a tester's Chromebook report showed that switching types quietly threw away dragged settings.
+
+## Build 2026-12-15c
+*Roadmap Step 1.1 · commit 2b5883f*
+
+**Improved: Feedback reports survive an overwritten clipboard**
+- The form's "Bug report data" box now opens with a **short summary** already filled in: time open, the list of problems and figures, any errors, and the last 10–15 steps. The form link is kept under 2,000 characters.
+- The full report is still copied, to paste under the summary.
+- A **Copy full report again** box appears in the app after you click Feedback. Chromebooks have no clipboard history like Windows' Win+V, so this replaces it.
+
+**Why:** a screenshot taken before pasting overwrote the copied report.
+
+## Build 2026-12-15b
+*From the Chromebook tester reports · commit 55fe12f*
+
+**Fixed**
+- **Touchscreen dragging.** On touchscreens, a drag stopped after one movement. Redrawing the figure removed the handle under the finger, and the rest of the touch never reached the app. Drags now follow the finger to the end, and the page no longer scrolls when a drag starts on a handle. Confirmed on a Chromebook afterward: four drags of 59–170 moves each, all released properly.
+
+**Improved: Regular polygon**
+- **Central angle** now draws both radii, an arc, and a label instead of a number only. The label defaults to 360/n° and can be edited (for example θ or x°).
+- New **Radius (r)** and **Central ∠ label** boxes.
+- Radius and side-length labels sit outside the lines, so they don't cover them.
+
+## Build 2026-12-15a
+*From the first tester report · commit 98ff06a*
+
+**Fixed: Angle addition figure**
+- The outer ray's handle was drawn off the top of the figure, so the angle couldn't be opened past acute. Every ray now stays visible and draggable from 0° to 180°, and the figure centers itself.
+- "90° Box" drew a square no matter what the angle was. **"Make it 90° (right-angle box)"** now sets the outer angle to exactly 90°, spaces the inner rays evenly, locks the outer rays, and draws the box in the corner.
+- With 4 rays, the third small angle had no label box. Now there's one box per angle.
+- The total-angle label moved off the rays, into open space.
+
+## Build 2026-12-14b: first public release
+*commit aebfed7*
+
+Published on GitHub Pages for district testers.
+
+**Included at launch**
+- Build stamp in the ⋯ menu, plus **⋯ → Copy Bug Report State** (build, device, recent steps, errors, worksheet).
+- **💬 Feedback** button that copies the report and opens the tester form with the build and device filled in.
+- Tier 1 fixes from the Dec 14 code audit:
+  - Every change auto-saves. The badge warns "⚠ Not saved" if the browser blocks storage. (A1)
+  - Ctrl+Z inside a text box undoes typing instead of wiping it. (A2)
+  - Auto-format no longer turns ordinary words into symbols ("the angle measure" stays as typed). Fractions skip dates and word pairs like and/or, and Backspace right after an auto-format restores what you typed. (A3)
+  - The graph equation reader handles -x², π, |x|, ln, and log as base 10, and shows a note when it can't read an equation. (A4)
+  - Matching answer-key boxes keep the cursor while you type. (A5)
+  - Number line dragging works when the minimum is 0. (A6)
+  - Leftover sample content is removed from the page. (A8)
+  - Styles are built into the file, so the app looks right even if a school filter blocks outside style servers. (B4)
+  - Print is a menu, Print Student Copy or Print Answer Key, and the screen goes back to how it was afterward. (C1)
+  - "Clear Worksheet to Blank" asks before erasing. (C2)
+
+*Build 2026-12-14a was a local test build before publishing.*

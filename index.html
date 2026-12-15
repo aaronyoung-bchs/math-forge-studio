@@ -383,6 +383,9 @@
             <button type="button" onclick="copyDiagnosticBundle(); closeFigureDropdowns()" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 font-medium cursor-pointer">
               🩺 Copy Bug Report State
             </button>
+            <a href="https://github.com/aaronyoung-bchs/math-forge-studio/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" onclick="logAction('opened What\'s new'); closeFigureDropdowns()" class="block w-full text-left px-3.5 py-2 hover:bg-indigo-50 font-medium cursor-pointer">
+              📰 What's new (changelog)
+            </a>
             <div class="my-1 border-t border-slate-100"></div>
             <button type="button" onclick="resetToBlankWorksheet(); closeFigureDropdowns()" class="w-full text-left px-3.5 py-2 hover:bg-rose-50 text-rose-600 font-semibold cursor-pointer">
               🗑️ Clear Worksheet to Blank
@@ -881,7 +884,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-15g';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-15h';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
