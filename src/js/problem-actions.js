@@ -148,6 +148,27 @@
 
     // Window settings (Step 5.1). Turning "Separate y" on starts the y window as a copy of the x window.
     function setCoordWindowProp(d, prop, val) {
+      // Step 5.3: x labels in multiples of π. Switching on starts a −2π to 2π window; switching off rounds back to whole numbers.
+      if (prop === 'cpXPi') {
+        const mode = Number(val) === 2 || Number(val) === 4 ? Number(val) : 0;
+        const wasPi = d.cpXPi === 2 || d.cpXPi === 4;
+        d.cpXPi = mode;
+        if (mode && !wasPi) {
+          const yW = getCoordWindow({ ...d, cpXPi: 0 });
+          d.cpMin = -2 * Math.PI; d.cpMax = 2 * Math.PI;
+          if (!d.cpSeparateY) { d.cpSeparateY = true; d.cpYMin = Math.max(-5, yW.yMin); d.cpYMax = Math.min(5, yW.yMax); d.cpYStep = 1; }
+        } else if (!mode && wasPi) {
+          d.cpMin = Math.floor(d.cpMin); d.cpMax = Math.ceil(d.cpMax); d.cpStep = 1;
+        }
+        return;
+      }
+      // x Min/Max typed in units of π while π labels are on
+      if (prop === 'cpMinPi' || prop === 'cpMaxPi') {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return;
+        d[prop === 'cpMinPi' ? 'cpMin' : 'cpMax'] = n * Math.PI;
+        return;
+      }
       if (prop === 'cpSeparateY') {
         d.cpSeparateY = !!val;
         if (d.cpSeparateY) {
@@ -162,7 +183,7 @@
         d[prop] = n;
         return;
       }
-      if (prop === 'cpXTitle' || prop === 'cpYTitle') { d[prop] = String(val); return; }
+      if (prop === 'cpXTitle' || prop === 'cpYTitle' || prop === 'cpMidline') { d[prop] = String(val); return; }
       d[prop] = typeof val === 'number' ? val : Number(val);
     }
 

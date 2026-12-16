@@ -196,9 +196,12 @@
                 const sep = !!gDiag.cpSeparateY;
                 const inp = (label, prop, val, extra = '') => `<label class="flex items-center gap-1 text-slate-600">${label} <input type="number" ${extra} value="${val}" onchange="updateGraphScaleProp('${id}', '${prop}', Number(this.value))" class="w-14 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/></label>`;
                 return `
-                  ${inp(sep ? 'x Min:' : 'Min:', 'cpMin', gDiag.cpMin)}${inp(sep ? 'x Max:' : 'Max:', 'cpMax', gDiag.cpMax)}${inp(sep ? 'x Step:' : 'Step:', 'cpStep', gDiag.cpStep, 'min="0.1" step="any"')}
-                  <label class="flex items-center gap-1 text-slate-600 cursor-pointer"><input type="checkbox" ${sep ? 'checked' : ''} onchange="updateGraphScaleProp('${id}', 'cpSeparateY', this.checked)" class="accent-indigo-600"/> Separate y</label>
-                  ${sep ? `${inp('y Min:', 'cpYMin', W.yMin)}${inp('y Max:', 'cpYMax', W.yMax)}${inp('y Step:', 'cpYStep', W.yStep, 'min="0.1" step="any"')}` : ''}
+                  ${W.xPi
+                    ? `${inp('x Min (×π):', 'cpMinPi', Number((gDiag.cpMin / Math.PI).toFixed(4)), 'step="any"')}${inp('x Max (×π):', 'cpMaxPi', Number((gDiag.cpMax / Math.PI).toFixed(4)), 'step="any"')}`
+                    : `${inp(sep ? 'x Min:' : 'Min:', 'cpMin', gDiag.cpMin)}${inp(sep ? 'x Max:' : 'Max:', 'cpMax', gDiag.cpMax)}${inp(sep ? 'x Step:' : 'Step:', 'cpStep', gDiag.cpStep, 'min="0.1" step="any"')}`}
+                  <label class="flex items-center gap-1 text-slate-600">x labels: <select onchange="updateGraphScaleProp('${id}', 'cpXPi', Number(this.value))" class="bg-white border border-slate-300 rounded px-1 py-0.5"><option value="0" ${!W.xPi ? 'selected' : ''}>Numbers</option><option value="2" ${W.xPi === 2 ? 'selected' : ''}>π/2</option><option value="4" ${W.xPi === 4 ? 'selected' : ''}>π/4</option></select></label>
+                  <label class="flex items-center gap-1 text-slate-600 cursor-pointer"><input type="checkbox" ${sep || W.xPi ? 'checked' : ''} ${W.xPi ? 'disabled' : ''} onchange="updateGraphScaleProp('${id}', 'cpSeparateY', this.checked)" class="accent-indigo-600"/> Separate y</label>
+                  ${sep || W.xPi ? `${inp('y Min:', 'cpYMin', W.yMin)}${inp('y Max:', 'cpYMax', W.yMax)}${inp('y Step:', 'cpYStep', W.yStep, 'min="0.1" step="any"')}` : ''}
                   <label class="flex items-center gap-1 text-slate-600">x title: <input value="${escapeXML(gDiag.cpXTitle || '')}" onchange="updateGraphScaleProp('${id}', 'cpXTitle', this.value)" class="w-24 bg-white border border-slate-300 rounded px-1 py-0.5"/></label>
                   <label class="flex items-center gap-1 text-slate-600">y title: <input value="${escapeXML(gDiag.cpYTitle || '')}" onchange="updateGraphScaleProp('${id}', 'cpYTitle', this.value)" class="w-24 bg-white border border-slate-300 rounded px-1 py-0.5"/></label>`;
               })()}

@@ -300,7 +300,7 @@
           const gx = W.xMin + ((pt.x - xL) / (xR - xL)) * (W.xMax - W.xMin);
           const gy = W.yMax - ((pt.y - 20) / 156) * (W.yMax - W.yMin);
           const snap = (v, unit) => Number((Math.round(v / unit) * unit).toFixed(6));
-          d.cpPoints[idx].x = Math.max(W.xMin, Math.min(W.xMax, snap(gx, coordSnapUnit(W.xStep))));
+          d.cpPoints[idx].x = Math.max(W.xMin, Math.min(W.xMax, snap(gx, W.xPi ? W.xStep : coordSnapUnit(W.xStep))));
           d.cpPoints[idx].y = Math.max(W.yMin, Math.min(W.yMax, snap(gy, coordSnapUnit(W.yStep))));
           refreshDiagramSVG(figId);
         }

@@ -13,6 +13,15 @@
      * Returns { lo, loIncl, hi, hiIncl } (missing sides are ±Infinity), { empty: true } for a blank box,
      * or null when it can't be read.
      */
+    // A constant like "1", "-3/2", "pi/2" or "2π" as a number (NaN when it isn't one). Used by the midline box.
+    function evalConstant(raw) {
+      const t = String(raw || '').trim().replace(/−/g, '-').replace(/\s+/g, '');
+      if (!t || /x|y/i.test(t.replace(/exp/gi, ''))) return NaN;
+      const rel = compileMathRelation('y = ' + t);
+      if (!rel || rel.mode !== 'explicitY') return NaN;
+      try { const v = rel.fnY(0); return Number.isFinite(v) ? v : NaN; } catch (e) { return NaN; }
+    }
+
     function parseDomain(raw) {
       let s = String(raw || '').trim();
       if (!s) return { empty: true };

@@ -12,14 +12,22 @@
       const sep = !!d.cpSeparateY;
       const box = (label, prop, val, extra = '') => `<div><label class="block text-[10px] font-semibold text-slate-500">${label}</label><input type="number" ${extra} value="${val}" onchange="${call}'${prop}', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>`;
       const W = getCoordWindow(d);
+      const piMode = W.xPi;
+      const piRound = (v) => Number((v / Math.PI).toFixed(4));
+      const piSelect = `<div><label class="block text-[10px] font-semibold text-slate-500">x labels</label><select onchange="${call}'cpXPi', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">
+            <option value="0" ${!piMode ? 'selected' : ''}>Numbers</option>
+            <option value="2" ${piMode === 2 ? 'selected' : ''}>π/2, π, 3π/2…</option>
+            <option value="4" ${piMode === 4 ? 'selected' : ''}>π/4, π/2, 3π/4…</option>
+          </select></div>`;
       return `
         <div class="grid grid-cols-3 gap-2 mb-1.5">
-          ${box(sep ? 'x Min' : 'Axis Min', 'cpMin', d.cpMin)}
-          ${box(sep ? 'x Max' : 'Axis Max', 'cpMax', d.cpMax)}
-          ${box(sep ? 'x Step' : 'Grid Step', 'cpStep', d.cpStep, 'min="0.1" step="any"')}
+          ${piMode ? box('x Min (× π)', 'cpMinPi', piRound(d.cpMin), 'step="any"') : box(sep ? 'x Min' : 'Axis Min', 'cpMin', d.cpMin)}
+          ${piMode ? box('x Max (× π)', 'cpMaxPi', piRound(d.cpMax), 'step="any"') : box(sep ? 'x Max' : 'Axis Max', 'cpMax', d.cpMax)}
+          ${piMode ? piSelect : box(sep ? 'x Step' : 'Grid Step', 'cpStep', d.cpStep, 'min="0.1" step="any"')}
         </div>
-        <label class="flex items-center gap-1 mb-1.5 text-[11px] text-slate-700 cursor-pointer"><input type="checkbox" ${sep ? 'checked' : ''} onchange="${call}'cpSeparateY', this.checked)" class="accent-indigo-600"/> Separate y window <span class="text-slate-400">(for exponentials, word problems, scatterplots)</span></label>
-        ${sep ? `
+        ${piMode ? '' : `<div class="grid grid-cols-3 gap-2 mb-1.5">${piSelect}</div>`}
+        <label class="flex items-center gap-1 mb-1.5 text-[11px] text-slate-700 cursor-pointer"><input type="checkbox" ${sep || piMode ? 'checked' : ''} ${piMode ? 'disabled title="π labels always use a separate y window"' : ''} onchange="${call}'cpSeparateY', this.checked)" class="accent-indigo-600"/> Separate y window <span class="text-slate-400">(for exponentials, word problems, scatterplots)</span></label>
+        ${sep || piMode ? `
         <div class="grid grid-cols-3 gap-2 mb-2">
           ${box('y Min', 'cpYMin', W.yMin)}
           ${box('y Max', 'cpYMax', W.yMax)}
@@ -503,6 +511,11 @@
         const curves = d.cpCurves || [];
         specificControls = `
           ${coordWindowControlsHTML(d, `updateCoordWindow('${id}', `)}
+          <div class="flex items-center gap-1.5 mb-2 text-[11px] text-slate-700">
+            <label class="font-semibold text-slate-500" title="A dashed horizontal line, e.g. the midline of a sine graph">Midline y =</label>
+            <input data-diag-input="true" value="${escapeXML(d.cpMidline || '')}" placeholder="blank = none" oninput="updateDiagramProp('${id}', 'cpMidline', this.value)" class="w-24 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs"/>
+            <span class="text-slate-400">dashed line for sine and cosine graphs</span>
+          </div>
           <div class="grid grid-cols-2 gap-2 mb-2">
             <div><label class="block text-[10px] font-semibold text-slate-500">x-axis title (optional)</label><input data-diag-input="true" value="${escapeXML(d.cpXTitle || '')}" placeholder="e.g. Time (years)" oninput="updateDiagramProp('${id}', 'cpXTitle', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
             <div><label class="block text-[10px] font-semibold text-slate-500">y-axis title (optional)</label><input data-diag-input="true" value="${escapeXML(d.cpYTitle || '')}" placeholder="e.g. Population" oninput="updateDiagramProp('${id}', 'cpYTitle', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>

@@ -4,9 +4,11 @@
      */
     function getCoordWindow(d) {
       const fixStep = (s, fallback) => { const n = Number(s); return Number.isFinite(n) && n > 0 ? n : fallback; };
-      const xMin = numOr(d.cpMin, -5), xMax = numOr(d.cpMax, 5), xStep = fixStep(d.cpStep, 1);
-      if (!d.cpSeparateY) return { xMin, xMax, xStep, yMin: xMin, yMax: xMax, yStep: xStep };
-      return { xMin, xMax, xStep, yMin: numOr(d.cpYMin, xMin), yMax: numOr(d.cpYMax, xMax), yStep: fixStep(d.cpYStep, xStep) };
+      const xPi = d.cpXPi === 2 || d.cpXPi === 4 ? d.cpXPi : 0;   // Step 5.3: x ticks every π/2 or π/4
+      const xMin = numOr(d.cpMin, -5), xMax = numOr(d.cpMax, 5), xStep = xPi ? Math.PI / xPi : fixStep(d.cpStep, 1);
+      // In π mode y keeps its own window even if "Separate y" is off (a ±2π y window would make no sense)
+      if (!d.cpSeparateY) return xPi ? { xMin, xMax, xStep, xPi, yMin: -5, yMax: 5, yStep: 1 } : { xMin, xMax, xStep, xPi, yMin: xMin, yMax: xMax, yStep: xStep };
+      return { xMin, xMax, xStep, xPi, yMin: numOr(d.cpYMin, xMin), yMax: numOr(d.cpYMax, xMax), yStep: fixStep(d.cpYStep, xPi ? 1 : xStep) };
     }
 
     // How finely a dragged point snaps: whole numbers, or a tenth of a big step, or the step itself when it's under 1
@@ -51,6 +53,17 @@
       return runs.map(run => 'M ' + run.map(q => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' L ')).join(' ');
     }
 
+    // k·π/den in lowest terms: π/2, 3π/2, −π, 2π, −3π/4 (Step 5.3)
+    function formatPiMultiple(k, den) {
+      if (k === 0) return '0';
+      const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+      const g = gcd(Math.abs(k), den);
+      const n = k / g, dd = den / g;
+      const sign = n < 0 ? '−' : '';
+      const num = Math.abs(n) === 1 ? 'π' : `${Math.abs(n)}π`;
+      return dd === 1 ? sign + num : `${sign}${num}/${dd}`;
+    }
+
     function generateCoordPlaneSVG(d, probId) {
       const W = getCoordWindow(d);
       const xTitle = String(d.cpXTitle || '').trim();
@@ -74,21 +87,34 @@
 
       let gridSVG = '';
       let labelsSVG = '';
-      const ticks = (lo, hi, step) => {
+      const ticks = (lo, hi, step, aligned) => {
         const out = [];
         if (hi <= lo || (hi - lo) / step > 40) return out;
+        // π ticks sit on multiples of the step (a −2π to 2π window starts on −2π, not on its own left edge)
+        const start = aligned ? Math.ceil(lo / step - 1e-9) * step : lo;
         for (let i = 0; ; i++) {
-          const v = Number((lo + i * step).toFixed(9));
+          const v = Number((start + i * step).toFixed(9));
           if (v > hi + step * 1e-6) break;
           out.push(v);
         }
         return out;
       };
       if (ok) {
-        ticks(W.xMin, W.xMax, W.xStep).forEach((v) => {
+        const xTicks = ticks(W.xMin, W.xMax, W.xStep, !!W.xPi);
+        // π labels are wide: when ticks are close together, label every other one (the π/2 multiples stay labeled)
+        const tickGap = (xR - xL) * W.xStep / xSpan;
+        const labelEvery = W.xPi && tickGap < 19 ? 2 : 1;
+        xTicks.forEach((v) => {
           const px = toX(v);
           if (d.cpShowGrid !== false) gridSVG += `<line x1="${px.toFixed(1)}" y1="${yT}" x2="${px.toFixed(1)}" y2="${yB}" stroke="#e2e8f0" stroke-width="1"/>`;
-          if (d.cpShowNumbers && v !== 0) labelsSVG += `<text x="${px.toFixed(1)}" y="${Math.min(yB + 12, oy + 13).toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="9.5" fill="#475569">${fmtNum(v)}</text>`;
+          if (!d.cpShowNumbers || Math.abs(v) < 1e-9) return;
+          let text = fmtNum(v);
+          if (W.xPi) {
+            const k = Math.round(v / W.xStep);
+            if (k % labelEvery !== 0) return;
+            text = formatPiMultiple(k, W.xPi);
+          }
+          labelsSVG += `<text x="${px.toFixed(1)}" y="${Math.min(yB + 12, oy + 13).toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="9.5" fill="#475569">${text}</text>`;
         });
         ticks(W.yMin, W.yMax, W.yStep).forEach((v) => {
           const py = toY(v);
@@ -285,6 +311,14 @@
         });
       }
 
+      // Step 5.3: dashed midline (y = a constant), drawn under the curves
+      let midlineSVG = '';
+      const midY = String(d.cpMidline || '').trim() ? evalConstant(d.cpMidline) : NaN;
+      if (ok && Number.isFinite(midY) && midY >= W.yMin && midY <= W.yMax) {
+        const my = toY(midY).toFixed(1);
+        midlineSVG = `<line x1="${xL}" y1="${my}" x2="${xR}" y2="${my}" stroke="#475569" stroke-width="1.4" stroke-dasharray="6,4"/>`;
+      }
+
       const pts = d.cpPoints || [];
       let polySVG = '';
       if (d.cpConnectPoly && pts.length >= 2) {
@@ -319,6 +353,7 @@
           ${yTitle ? `<text transform="translate(11 ${((yT + yB) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="11" fill="#0f172a">${escapeXML(yTitle)}</text>` : ''}
           ${labelsSVG}
           <g clip-path="url(#${clipId})">
+            ${midlineSVG}
             ${curvesSVG}
             ${polySVG}
           </g>

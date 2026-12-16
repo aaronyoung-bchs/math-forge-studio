@@ -160,6 +160,8 @@
         cpYMin: -5,
         cpYMax: 5,
         cpYStep: 1,
+        cpXPi: 0,             // Step 5.3: 0 = number labels on x, 2 = multiples of π/2, 4 = multiples of π/4
+        cpMidline: '',        // Step 5.3: dashed midline at this y (blank = none), e.g. "1"
         cpXTitle: '',         // Step 5.1: optional axis titles, e.g. "Time (years)"
         cpYTitle: '',
         cpShowNumbers: true,
