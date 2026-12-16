@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16k
-*Roadmap Step 5.1 · commit (pending)*
+*Roadmap Step 5.1 · commit 1a7eb30*
 
 **Coordinate plane: separate x and y windows, and axis titles.**
 - A coordinate plane's settings have a new **Separate y window** checkbox. Turn it on to give y its own Min, Max and Step (for example x from 0 to 8 and y from 0 to 1000 by 100 for an exponential). It starts as a copy of the x window. Side-by-side graphing questions have the same boxes in their header.
