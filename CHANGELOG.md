@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16h
-*Roadmap Step 4.2 · commit (pending)*
+*Roadmap Step 4.2 · commit 50fbba1*
 
 **Systems of equations and select-all-that-apply.**
 - **System of equations:** type `/system` (or `/system3`) and pick it from the quick-insert menu, type `system2` or `system3` followed by a space, or click **{ System** on the Algebra tab. You get a left brace over 2 or 3 equations, each one editable (Tab moves between them). The word "system" by itself stays a word.
