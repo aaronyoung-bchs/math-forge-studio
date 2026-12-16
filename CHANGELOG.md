@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16g
-*Roadmap Step 4.1 · commit (pending)*
+*Roadmap Step 4.1 · commit 8f18fe9*
 
 **Statistics and vector notation.**
 - **New Statistics tab** in the toolbar: x̄, ȳ, p̂, ŷ, μ, σ, ρ, χ², Σ, H₀, Hₐ and a z-score fraction.
