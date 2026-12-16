@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16m
-*Roadmap Step 5.3 · commit (pending)*
+*Roadmap Step 5.3 · commit c4880be*
 
 **Coordinate plane: π labels on the x-axis, and a midline.**
 - A coordinate plane's new **x labels** setting: *Numbers*, *π/2, π, 3π/2…* or *π/4, π/2, 3π/4…*. Labels are simplified (2π/4 shows as π/2) and use a real minus sign. Choosing π labels sets the window to −2π to 2π, and x Min and Max are then typed as multiples of π (−2 means −2π). The y window stays separate. When π/4 ticks are too close to label (like −2π to 2π), every other tick is labeled.
