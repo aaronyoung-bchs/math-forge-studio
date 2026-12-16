@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16e
-*Roadmap Step 3.4 · commit (pending)*
+*Roadmap Step 3.4 · commit e2fa19b*
 
 **Pictures in questions.**
 - Each question has a **🖼 Image** button. Pick a photo or picture file (on a phone or Chromebook you can also take one with the camera). It appears under the question's prompt.
