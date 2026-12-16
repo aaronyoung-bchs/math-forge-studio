@@ -5,6 +5,47 @@
      *  - Vertical/Horizontal/Implicit relations: x = 3, x = y^2 - 1, 2(x-2)^2 + (y-1)^2 = 4, x^2/4 - y^2/9 = 1
      *  - Inequalities: <, <=, >, >= (with dashed boundary for strict < / > and shaded region)
      */
+    /*
+     * Domain limits for an equation (Step 5.2). Accepts
+     *   1 <= x < 4    -2 < x <= 1    x >= 0    x < 3    (≤ ≥ work too)
+     *   [1, 4)   (-2, 1]   [0, inf)   (-∞, 3]          interval notation
+     * Bounds can be numbers or simple expressions (-3, 1/2, pi/2, 2π).
+     * Returns { lo, loIncl, hi, hiIncl } (missing sides are ±Infinity), { empty: true } for a blank box,
+     * or null when it can't be read.
+     */
+    function parseDomain(raw) {
+      let s = String(raw || '').trim();
+      if (!s) return { empty: true };
+      s = s.replace(/−/g, '-').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/∞/g, 'inf').replace(/\s+/g, '');
+      const val = (t) => {
+        if (/^\+?inf(inity)?$/i.test(t)) return Infinity;
+        if (/^-inf(inity)?$/i.test(t)) return -Infinity;
+        const rel = compileMathRelation('y = ' + t);
+        if (!rel || rel.mode !== 'explicitY' || /x/i.test(t.replace(/exp/gi, ''))) return NaN;
+        try { return rel.fnY(0); } catch (e) { return NaN; }
+      };
+      const done = (lo, loIncl, hi, hiIncl) => {
+        if (Number.isNaN(lo) || Number.isNaN(hi) || !(lo < hi)) return null;
+        return { lo, loIncl: loIncl && Number.isFinite(lo), hi, hiIncl: hiIncl && Number.isFinite(hi) };
+      };
+      // Interval notation
+      let m = s.match(/^([\[(])([^,]+),([^,]+)([\])])$/);
+      if (m) return done(val(m[2]), m[1] === '[', val(m[3]), m[4] === ']');
+      // a <op> x <op> b
+      m = s.match(/^(.+?)(<=|<)x(<=|<)(.+)$/i);
+      if (m) return done(val(m[1]), m[2] === '<=', val(m[4]), m[3] === '<=');
+      // b >op x >op a  (written backwards)
+      m = s.match(/^(.+?)(>=|>)x(>=|>)(.+)$/i);
+      if (m) return done(val(m[4]), m[3] === '>=', val(m[1]), m[2] === '>=');
+      // one side only
+      m = s.match(/^x(<=|<|>=|>)(.+)$/i);
+      if (m) {
+        const v = val(m[2]);
+        return m[1][0] === '<' ? done(-Infinity, false, v, m[1] === '<=') : done(v, m[1] === '>=', Infinity, false);
+      }
+      return null;
+    }
+
     function compileMathRelation(rawInput) {
       if (!rawInput || typeof rawInput !== 'string') return null;
       let str = rawInput.trim();

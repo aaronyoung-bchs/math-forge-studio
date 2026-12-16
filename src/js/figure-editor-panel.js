@@ -528,6 +528,12 @@
                   <input data-diag-input="true" placeholder="Label" value="${escapeXML(c.label || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'label', this.value)" class="w-14 bg-white border border-slate-300 rounded px-1.5 py-1 text-[11px]" title="Optional Graph Label"/>
                   <button type="button" onclick="removeCoordCurve('${id}', ${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1 cursor-pointer" title="Remove">×</button>
                 </div>
+                <div class="flex items-center gap-1.5 text-[11px] pl-6.5 -mt-0.5" style="padding-left:1.6rem">
+                  <span class="text-slate-500 shrink-0">Domain:</span>
+                  <input data-diag-input="true" placeholder="all x, or 1 <= x < 4, or [0, 2]" value="${escapeXML(c.domain || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'domain', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-0.5 font-mono text-[11px]" title="Limit the graph to part of the x-axis. Ends get open (<) or closed (<=) dots."/>
+                  <label class="flex items-center gap-1 cursor-pointer shrink-0" title="Draw this equation dashed, e.g. an asymptote"><input type="checkbox" ${c.dashed ? 'checked' : ''} onchange="updateCoordCurve('${id}', ${idx}, 'dashed', this.checked)" class="accent-indigo-600"/> Dashed</label>
+                </div>
+                <div id="domain-err-${id}-${idx}" class="${parseDomain(c.domain) ? 'hidden' : ''} text-[10px] text-rose-600 -mt-1" style="padding-left:1.6rem">Can't read this domain. Try 1 <= x < 4, x >= 0, or [1, 4).</div>
                 <div id="curve-err-${id}-${idx}" class="${c.expr && !compileMathRelation(c.expr) ? '' : 'hidden'} text-[10px] text-rose-600 pl-7 -mt-1">Can't read this equation yet. Try a form like y = 2x + 1, y = -x^2 + 4, or x^2 + y^2 = 9.</div>
               `).join('')}
             </div>
@@ -537,6 +543,7 @@
           <div class="space-y-1 max-h-24 overflow-y-auto">
             ${(d.cpPoints || []).map((pt, idx) => `
               <div class="flex items-center gap-1.5 text-xs">
+                <button type="button" onclick="updateCoordPoint('${id}', ${idx}, 'open', ${pt.open ? 'false' : 'true'}); renderProblem(findFigure('${id}').prob.id)" title="${pt.open ? 'Open point (a hole). Click to fill it in.' : 'Closed point. Click to make it open (a hole).'}" class="w-6 h-6 shrink-0 rounded border border-slate-300 bg-white hover:bg-indigo-50 text-indigo-600 text-[15px] leading-none cursor-pointer">${pt.open ? '○' : '●'}</button>
                 <input value="${escapeXML(pt.label)}" oninput="updateCoordPoint('${id}', ${idx}, 'label', this.value)" class="w-10 bg-white border border-slate-300 rounded px-1 py-0.5 text-center font-bold"/>
                 <span>(</span>
                 <input type="number" value="${pt.x}" onchange="updateCoordPoint('${id}', ${idx}, 'x', this.value)" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/>

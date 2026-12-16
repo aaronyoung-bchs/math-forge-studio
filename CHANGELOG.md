@@ -8,6 +8,17 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16l
+*Roadmap Step 5.2 · commit (pending)*
+
+**Coordinate plane: open and closed points, dashed equations, domain limits.**
+- **Domain:** each equation has a new Domain box. Type `1 <= x < 4`, `x >= 0`, `-2 < x <= 1`, or interval notation like `[1, 4)` or `(-∞, 3]` (bounds like `pi/2` work too), and the graph is drawn only there. Its ends get dots automatically: closed for `<=` or `[ ]`, open for `<` or `( )`. Leave the box blank for all x. Two equations with domains make a piecewise function.
+- **Dashed:** a Dashed checkbox for any equation, for asymptotes like x = 2 or boundary lines.
+- **Open points:** each plotted point has a ● / ○ button. An open point is a hole: white inside, so it covers the line under it.
+- **Fix:** dashed lines that the app traces cell by cell (vertical lines like x = 2, and circles or ellipses from strict inequalities like x² + y² < 9) printed solid, because the dash pattern restarted on every tiny piece. The pieces are now joined, so they print dashed.
+
+---
+
 ## Build 2026-12-16k
 *Roadmap Step 5.1 · commit 1a7eb30*
 

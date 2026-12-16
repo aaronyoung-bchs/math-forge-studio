@@ -16,6 +16,41 @@
       return 1;
     }
 
+    /*
+     * Join the tiny marching-squares pieces ("M x y L x y" each) into long runs. A dash pattern restarts on
+     * every "M", so unjoined pieces made dashed lines like x = 2 print solid (found in Step 5.2).
+     */
+    function chainContourSegments(segPaths) {
+      const segs = segPaths.map(str => {
+        const n = str.match(/-?\d+(\.\d+)?/g).map(Number);
+        return [[n[0], n[1]], [n[2], n[3]]];
+      });
+      const key = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+      const ends = new Map();
+      segs.forEach((sg, i) => sg.forEach((p, e) => {
+        const k = key(p);
+        if (!ends.has(k)) ends.set(k, []);
+        ends.get(k).push([i, e]);
+      }));
+      const used = new Array(segs.length).fill(false);
+      const nextFrom = (pt) => {
+        const list = ends.get(key(pt)) || [];
+        for (const [i, e] of list) if (!used[i]) { used[i] = true; return segs[i][1 - e]; }
+        return null;
+      };
+      const runs = [];
+      for (let i = 0; i < segs.length; i++) {
+        if (used[i]) continue;
+        used[i] = true;
+        const run = [segs[i][0], segs[i][1]];
+        let p;
+        while ((p = nextFrom(run[run.length - 1]))) run.push(p);
+        while ((p = nextFrom(run[0]))) run.unshift(p);
+        runs.push(run);
+      }
+      return runs.map(run => 'M ' + run.map(q => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' L ')).join(' ');
+    }
+
     function generateCoordPlaneSVG(d, probId) {
       const W = getCoordWindow(d);
       const xTitle = String(d.cpXTitle || '').trim();
@@ -66,6 +101,7 @@
       const curves = d.cpCurves || [];
       let curvesSVG = '';
       let curveLabelsSVG = '';
+      let curveDotsSVG = '';
 
       if (ok && curves.length > 0) {
         curves.forEach((curve) => {
@@ -74,18 +110,24 @@
           if (!rel) return;
 
           const op = rel.op;
-          const isDashed = (op === '<' || op === '>');
+          const isDashed = (op === '<' || op === '>') || !!curve.dashed;
           const dashAttr = isDashed ? 'stroke-dasharray="5,4"' : '';
+          // Step 5.2: an optional domain like 1 <= x < 4 (blank or unreadable = all x)
+          const dom = parseDomain(curve.domain);
+          const hasDom = dom && !dom.empty;
+          const dLo = hasDom ? Math.max(min, dom.lo) : min;
+          const dHi = hasDom ? Math.min(max, dom.hi) : max;
 
           if (rel.mode === 'explicitY') {
+            if (!(dHi > dLo)) return;
             const samples = 200;
-            const dx = (max - min) / samples;
+            const dx = (dHi - dLo) / samples;
             const segments = [];
             let currentSeg = [];
             const yMargin = ySpan * 2.5;
 
             for (let i = 0; i <= samples; i++) {
-              const gx = min + i * dx;
+              const gx = i === samples ? dHi : dLo + i * dx;   // end exactly on the domain's end, so the endpoint dot sits on the curve
               let gy;
               try {
                 gy = rel.fnY(gx);
@@ -113,6 +155,17 @@
               curvesSVG += `<polyline points="${ptsStr}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${dashAttr}/>`;
             });
 
+            // Endpoint dots: closed for <= / [ ], open for < / ( ). Only when the end is inside the window.
+            if (hasDom) {
+              [[dom.lo, dom.loIncl], [dom.hi, dom.hiIncl]].forEach(([ex, incl]) => {
+                if (!Number.isFinite(ex) || ex < min - 1e-9 || ex > max + 1e-9) return;
+                let ey;
+                try { ey = rel.fnY(ex); } catch (e) { ey = NaN; }
+                if (!Number.isFinite(ey) || ey < W.yMin - 1e-9 || ey > W.yMax + 1e-9) return;
+                curveDotsSVG += `<circle cx="${toX(ex).toFixed(2)}" cy="${toY(ey).toFixed(2)}" r="3.6" fill="${incl ? color : '#ffffff'}" stroke="${color}" stroke-width="1.8"/>`;
+              });
+            }
+
             if (curve.label && segments.length > 0) {
               const midSeg = segments[0];
               const anchorPt = midSeg[Math.floor(midSeg.length * 0.72)] || midSeg[midSeg.length - 1];
@@ -134,7 +187,8 @@
                 const gx = W.xMin + (c / cols) * xSpan;
                 let val;
                 try {
-                  val = rel.fnXY(gx, gy);
+                  // Outside the domain counts as "no curve here" (vertical lines like x = 2 have no domain to limit)
+                  val = hasDom && (gx < dom.lo - 1e-9 || gx > dom.hi + 1e-9) ? NaN : rel.fnXY(gx, gy);
                 } catch (e) {
                   val = NaN;
                 }
@@ -222,7 +276,7 @@
 
             if (shadeRects) curvesSVG += shadeRects;
             if (segPaths.length > 0) {
-              curvesSVG += `<path d="${segPaths.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" ${dashAttr}/>`;
+              curvesSVG += `<path d="${chainContourSegments(segPaths)}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${dashAttr}/>`;
             }
             if (curve.label && labelAnchor) {
               curveLabelsSVG += `<text x="${(labelAnchor.x + 6).toFixed(1)}" y="${(labelAnchor.y - 6).toFixed(1)}" font-family="STIX Two Text, Georgia, serif" font-style="italic" font-size="11" fill="${color}">${escapeXML(curve.label)}</text>`;
@@ -243,7 +297,7 @@
       const ptsSVG = pts.map((p, idx) => {
         const px = toX(p.x), py = toY(p.y);
         return `
-          <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="#4f46e5" class="${probId ? 'cursor-move' : ''}" ${probId ? `onmousedown="startSVGDrag(event, '${probId}', 'cp${idx}')" ontouchstart="startSVGDrag(event, '${probId}', 'cp${idx}')"` : ''}/>
+          <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${p.open ? 3.9 : 4.5}" fill="${p.open ? '#ffffff' : '#4f46e5'}" ${p.open ? 'stroke="#4f46e5" stroke-width="1.8"' : ''} class="${probId ? 'cursor-move' : ''}" ${probId ? `onmousedown="startSVGDrag(event, '${probId}', 'cp${idx}')" ontouchstart="startSVGDrag(event, '${probId}', 'cp${idx}')"` : ''}/>
           ${p.label ? `<text x="${(px + 6).toFixed(1)}" y="${(py - 6).toFixed(1)}" font-family="STIX Two Text, Georgia, serif" font-weight="bold" font-size="11" fill="#1e293b">${escapeXML(p.label)}</text>` : ''}
         `;
       }).join('');
@@ -268,6 +322,7 @@
             ${curvesSVG}
             ${polySVG}
           </g>
+          ${curveDotsSVG}
           ${curveLabelsSVG}
           ${ptsSVG}
         </svg>

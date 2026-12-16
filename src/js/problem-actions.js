@@ -796,7 +796,7 @@
       const ref = findFigure(figId);
       const prob = ref && ref.prob;
       if (!ref || !ref.fig.diagram.cpPoints || !ref.fig.diagram.cpPoints[idx]) return;
-      ref.fig.diagram.cpPoints[idx][field] = (field === 'x' || field === 'y') ? Number(val) : val;
+      ref.fig.diagram.cpPoints[idx][field] = (field === 'x' || field === 'y') ? Number(val) : (field === 'open' ? !!val : val);
       refreshDiagramSVG(figId);
       persistWorksheetToStorage();
     }
@@ -842,6 +842,10 @@
       if (field === 'expr') {
         const note = document.getElementById(`curve-err-${figId}-${idx}`);
         if (note) note.classList.toggle('hidden', !val.trim() || !!compileMathRelation(val));
+      }
+      if (field === 'domain') {
+        const note = document.getElementById(`domain-err-${figId}-${idx}`);
+        if (note) note.classList.toggle('hidden', !!parseDomain(val));
       }
       refreshDiagramSVG(figId);
       persistWorksheetToStorage();
