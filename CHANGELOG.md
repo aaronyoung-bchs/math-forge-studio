@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16c
-*Roadmap Step 3.3 · commit (pending)*
+*Roadmap Step 3.3 · commit ac76085*
 
 **Figures in matching questions.**
 - Every matching item and every choice has a small **+ Fig** button. It puts a small figure beside the item's text, in place of the text or alongside it. Each item can have one figure, on either side.
