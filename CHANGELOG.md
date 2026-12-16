@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16f
-*Stress test fixes · commit (pending)*
+*Stress test fixes · commit 2e2a3c3*
 
 **Printing fixes found by a new stress test worksheet.**
 - **Number lines now print their circles.** The open and closed circles on inequality and point number lines were missing from printouts and from Copy PNG, so x < 3 and x ≤ 3 printed the same. They now print and copy.
