@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16o
-*Roadmap Step 5.5 · commit (pending)*
+*Roadmap Step 5.5 · commit 5235957*
 
 **Coordinate plane: shaded area under and between curves.** This finishes Phase 5.
 - Each equation has a new **Shade** setting: *none*, *to the x-axis*, or *between this and* another equation. Set **from** and **to** with numbers or expressions like pi/2.
