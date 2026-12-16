@@ -41,12 +41,13 @@
         }
       }
 
+      // The endpoint circles are the answer (open or closed), not just drag handles, so they print and copy too
       if (d.nlMode === 'inequality' || d.nlMode === 'points') {
         const fill1 = d.nlType1 === 'open' ? '#ffffff' : '#4f46e5';
-        overlaySVG += `<circle cx="${x1.toFixed(1)}" cy="${y}" r="5" fill="${fill1}" stroke="#4f46e5" stroke-width="2" class="${probId ? 'no-print cursor-move' : ''}" ${probId ? `onmousedown="startSVGDrag(event, '${probId}', 'nl1')" ontouchstart="startSVGDrag(event, '${probId}', 'nl1')"` : ''}/>`;
+        overlaySVG += `<circle cx="${x1.toFixed(1)}" cy="${y}" r="5" fill="${fill1}" stroke="#4f46e5" stroke-width="2" class="${probId ? 'cursor-move' : ''}" ${probId ? `onmousedown="startSVGDrag(event, '${probId}', 'nl1')" ontouchstart="startSVGDrag(event, '${probId}', 'nl1')"` : ''}/>`;
         if (d.nlConnectBetween || d.nlMode === 'points') {
           const fill2 = d.nlType2 === 'open' ? '#ffffff' : '#4f46e5';
-          overlaySVG += `<circle cx="${x2.toFixed(1)}" cy="${y}" r="5" fill="${fill2}" stroke="#4f46e5" stroke-width="2" class="${probId ? 'no-print cursor-move' : ''}" ${probId ? `onmousedown="startSVGDrag(event, '${probId}', 'nl2')" ontouchstart="startSVGDrag(event, '${probId}', 'nl2')"` : ''}/>`;
+          overlaySVG += `<circle cx="${x2.toFixed(1)}" cy="${y}" r="5" fill="${fill2}" stroke="#4f46e5" stroke-width="2" class="${probId ? 'cursor-move' : ''}" ${probId ? `onmousedown="startSVGDrag(event, '${probId}', 'nl2')" ontouchstart="startSVGDrag(event, '${probId}', 'nl2')"` : ''}/>`;
         }
       }
 

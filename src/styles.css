@@ -279,6 +279,10 @@
       .mp-part {
         break-inside: avoid;
       }
+      /* Gray "type here" hints never print (an empty choice prints as an empty box) */
+      [contenteditable="true"]:empty:before {
+        content: none !important;
+      }
       .match-fig ~ .match-text:empty {
         display: none !important;
       }

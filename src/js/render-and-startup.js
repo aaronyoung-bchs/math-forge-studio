@@ -98,7 +98,7 @@
                   </div>`)).join('');
               return `
                 <div class="grid grid-cols-12 items-center gap-2">
-                  <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex items-center gap-2">
+                  <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex flex-wrap items-center gap-2">
                     ${!isDrawLine ? `
                       <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${idx + 1}.</span>
                       <input type="text" maxlength="2" value="${ansVal}" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" title="Answer Key Letter for #${idx + 1}" class="w-9 text-center border-b-2 border-slate-800 font-serif font-bold text-sm bg-transparent focus:outline-none ${showAnswerKey ? 'text-rose-700' : 'text-transparent'}"/>
@@ -106,7 +106,7 @@
                       <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${idx + 1}.</span>
                     `}
                     ${matchFigHTML('left')}
-                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="left" data-placeholder="Left item ${idx + 1}..." oninput="handleSmartAutoFormat(this, event)" class="match-text math-doc flex-1 min-w-0 text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.left}</div>
+                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="left" data-placeholder="Left item ${idx + 1}..." oninput="handleSmartAutoFormat(this, event)" class="match-text math-doc flex-1 ${sideFigs('left').length ? 'min-w-[9rem]' : 'min-w-0'} text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.left}</div>
                     ${matchFigButton('left')}
                   </div>
 
@@ -118,10 +118,10 @@
                     </div>
                   ` : ''}
 
-                  <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex items-center gap-2">
+                  <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex flex-wrap items-center gap-2">
                     <span class="font-serif font-bold text-sm text-slate-800 shrink-0">${letter}.</span>
                     ${matchFigHTML('right')}
-                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="right" data-placeholder="Right choice ${letter}..." oninput="handleSmartAutoFormat(this, event)" class="match-text math-doc flex-1 min-w-0 text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.right}</div>
+                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="right" data-placeholder="Right choice ${letter}..." oninput="handleSmartAutoFormat(this, event)" class="match-text math-doc flex-1 ${sideFigs('right').length ? 'min-w-[9rem]' : 'min-w-0'} text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.right}</div>
                     ${matchFigButton('right')}
                     ${prob.matchPairs.length > 2 ? `<button type="button" onclick="removeTemplateItem('${id}', 'matching', ${idx})" class="no-print text-slate-400 hover:text-rose-600 font-bold cursor-pointer">×</button>` : ''}
                   </div>

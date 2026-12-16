@@ -8,6 +8,16 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16f
+*Stress test fixes · commit (pending)*
+
+**Printing fixes found by a new stress test worksheet.**
+- **Number lines now print their circles.** The open and closed circles on inequality and point number lines were missing from printouts and from Copy PNG, so x < 3 and x ≤ 3 printed the same. They now print and copy.
+- **Empty answer boxes print blank.** An empty multiple-choice answer (or any empty box) no longer prints its gray hint such as "Choice D...".
+- **Matching text beside a figure stays readable.** In draw-lines matching, a choice with both a figure and text squeezed the text to one word per line. The text now keeps a sensible width and moves under the figure if there isn't room.
+
+---
+
 ## Build 2026-12-16e
 *Roadmap Step 3.4 · commit e2fa19b*
 
