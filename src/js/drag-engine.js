@@ -290,13 +290,18 @@
       // 9. Coordinate plane draggable points
       if (d.shapeType === 'coordplane') {
         const idx = parseInt(handleKey.replace('cp', ''), 10);
-        const min = numOr(d.cpMin, -5);
-        const max = numOr(d.cpMax, 5);
-        if (d.cpPoints[idx] && max > min) {
-          const gx = min + ((pt.x - 32) / 216) * (max - min);
-          const gy = max - ((pt.y - 20) / 156) * (max - min);
-          d.cpPoints[idx].x = Math.max(min, Math.min(max, Math.round(gx)));
-          d.cpPoints[idx].y = Math.max(min, Math.min(max, Math.round(gy)));
+        const W = getCoordWindow(d);
+        const svgEl = document.querySelector(`#svg-host-${figId} svg`);
+        // The plot's left edge moves right when there's a y title or long y numbers; read it from the drawing
+        const frame = svgEl && svgEl.querySelector('rect');
+        const xL = frame ? Number(frame.getAttribute('x')) : 32;
+        const xR = 248;
+        if (d.cpPoints[idx] && W.xMax > W.xMin && W.yMax > W.yMin) {
+          const gx = W.xMin + ((pt.x - xL) / (xR - xL)) * (W.xMax - W.xMin);
+          const gy = W.yMax - ((pt.y - 20) / 156) * (W.yMax - W.yMin);
+          const snap = (v, unit) => Number((Math.round(v / unit) * unit).toFixed(6));
+          d.cpPoints[idx].x = Math.max(W.xMin, Math.min(W.xMax, snap(gx, coordSnapUnit(W.xStep))));
+          d.cpPoints[idx].y = Math.max(W.yMin, Math.min(W.yMax, snap(gy, coordSnapUnit(W.yStep))));
           refreshDiagramSVG(figId);
         }
         return;

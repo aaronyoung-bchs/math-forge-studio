@@ -1,30 +1,65 @@
+    /*
+     * The coordinate window (Step 5.1). cpMin/cpMax/cpStep are the x window, and also the y window
+     * unless cpSeparateY is on, so worksheets saved before Step 5.1 draw exactly as they did.
+     */
+    function getCoordWindow(d) {
+      const fixStep = (s, fallback) => { const n = Number(s); return Number.isFinite(n) && n > 0 ? n : fallback; };
+      const xMin = numOr(d.cpMin, -5), xMax = numOr(d.cpMax, 5), xStep = fixStep(d.cpStep, 1);
+      if (!d.cpSeparateY) return { xMin, xMax, xStep, yMin: xMin, yMax: xMax, yStep: xStep };
+      return { xMin, xMax, xStep, yMin: numOr(d.cpYMin, xMin), yMax: numOr(d.cpYMax, xMax), yStep: fixStep(d.cpYStep, xStep) };
+    }
+
+    // How finely a dragged point snaps: whole numbers, or a tenth of a big step, or the step itself when it's under 1
+    function coordSnapUnit(step) {
+      if (step < 1) return step;
+      if (step >= 10) return step / 10;
+      return 1;
+    }
+
     function generateCoordPlaneSVG(d, probId) {
-      const min = numOr(d.cpMin, -5);
-      const max = numOr(d.cpMax, 5);
-      const step = Math.max(1, Number(d.cpStep) || 1);
-      const xL = 32, xR = 248, yT = 20, yB = 176;
-      const span = Math.max(1, max - min);
-      const toX = (gx) => xL + ((gx - min) / span) * (xR - xL);
-      const toY = (gy) => yB - ((gy - min) / span) * (yB - yT);
+      const W = getCoordWindow(d);
+      const xTitle = String(d.cpXTitle || '').trim();
+      const yTitle = String(d.cpYTitle || '').trim();
+      // Room for long y numbers (like 1000) and for the axis titles
+      const fmtNum = (v) => String(Number(v.toFixed(6)));
+      const yNumChars = d.cpShowNumbers ? Math.max(fmtNum(W.yMin).length, fmtNum(W.yMax).length) : 0;
+      const xL = 32 + Math.max(0, yNumChars - 3) * 5 + (yTitle ? 16 : 0);
+      const xR = 248, yT = 20, yB = 176;
+      const viewH = 196 + (xTitle ? 16 : 0);
+      const xSpan = W.xMax > W.xMin ? W.xMax - W.xMin : 1;
+      const ySpan = W.yMax > W.yMin ? W.yMax - W.yMin : 1;
+      const toX = (gx) => xL + ((gx - W.xMin) / xSpan) * (xR - xL);
+      const toY = (gy) => yB - ((gy - W.yMin) / ySpan) * (yB - yT);
       const ox = Math.max(xL, Math.min(xR, toX(0)));
       const oy = Math.max(yT, Math.min(yB, toY(0)));
       const clipId = `cp-clip-${probId || 'preview'}-${Math.random().toString(36).slice(2, 7)}`;
+      const ok = W.xMax > W.xMin && W.yMax > W.yMin;
+      // Keep the old (square) names working for the curve code below
+      const min = W.xMin, max = W.xMax;
 
       let gridSVG = '';
       let labelsSVG = '';
-      if (max > min && span / step <= 40) {
-        for (let v = min; v <= max; v += step) {
-          const px = toX(v);
-          const py = toY(v);
-          if (d.cpShowGrid !== false) {
-            gridSVG += `<line x1="${px.toFixed(1)}" y1="${yT}" x2="${px.toFixed(1)}" y2="${yB}" stroke="#e2e8f0" stroke-width="1"/>`;
-            gridSVG += `<line x1="${xL}" y1="${py.toFixed(1)}" x2="${xR}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
-          }
-          if (d.cpShowNumbers && v !== 0) {
-            labelsSVG += `<text x="${px.toFixed(1)}" y="${Math.min(yB + 12, oy + 13).toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="9.5" fill="#475569">${v}</text>`;
-            labelsSVG += `<text x="${Math.max(xL - 4, ox - 5).toFixed(1)}" y="${(py + 3).toFixed(1)}" text-anchor="end" font-family="STIX Two Text, Georgia, serif" font-size="9.5" fill="#475569">${v}</text>`;
-          }
+      const ticks = (lo, hi, step) => {
+        const out = [];
+        if (hi <= lo || (hi - lo) / step > 40) return out;
+        for (let i = 0; ; i++) {
+          const v = Number((lo + i * step).toFixed(9));
+          if (v > hi + step * 1e-6) break;
+          out.push(v);
         }
+        return out;
+      };
+      if (ok) {
+        ticks(W.xMin, W.xMax, W.xStep).forEach((v) => {
+          const px = toX(v);
+          if (d.cpShowGrid !== false) gridSVG += `<line x1="${px.toFixed(1)}" y1="${yT}" x2="${px.toFixed(1)}" y2="${yB}" stroke="#e2e8f0" stroke-width="1"/>`;
+          if (d.cpShowNumbers && v !== 0) labelsSVG += `<text x="${px.toFixed(1)}" y="${Math.min(yB + 12, oy + 13).toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="9.5" fill="#475569">${fmtNum(v)}</text>`;
+        });
+        ticks(W.yMin, W.yMax, W.yStep).forEach((v) => {
+          const py = toY(v);
+          if (d.cpShowGrid !== false) gridSVG += `<line x1="${xL}" y1="${py.toFixed(1)}" x2="${xR}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+          if (d.cpShowNumbers && v !== 0) labelsSVG += `<text x="${Math.max(xL - 4, ox - 5).toFixed(1)}" y="${(py + 3).toFixed(1)}" text-anchor="end" font-family="STIX Two Text, Georgia, serif" font-size="9.5" fill="#475569">${fmtNum(v)}</text>`;
+        });
       }
 
       // Render Curves, Equations, Conics, and Inequalities inside clipped coordinate region
@@ -32,7 +67,7 @@
       let curvesSVG = '';
       let curveLabelsSVG = '';
 
-      if (max > min && curves.length > 0) {
+      if (ok && curves.length > 0) {
         curves.forEach((curve) => {
           const color = curve.color || '#4f46e5';
           const rel = compileMathRelation(curve.expr);
@@ -47,7 +82,7 @@
             const dx = (max - min) / samples;
             const segments = [];
             let currentSeg = [];
-            const yMargin = (max - min) * 2.5;
+            const yMargin = ySpan * 2.5;
 
             for (let i = 0; i <= samples; i++) {
               const gx = min + i * dx;
@@ -57,7 +92,7 @@
               } catch (e) {
                 gy = NaN;
               }
-              if (typeof gy === 'number' && Number.isFinite(gy) && Math.abs(gy) <= Math.max(Math.abs(min), Math.abs(max)) + yMargin) {
+              if (typeof gy === 'number' && Number.isFinite(gy) && Math.abs(gy) <= Math.max(Math.abs(W.yMin), Math.abs(W.yMax)) + yMargin) {
                 currentSeg.push({ px: toX(gx), py: toY(gy) });
               } else if (currentSeg.length > 0) {
                 if (currentSeg.length >= 2) segments.push(currentSeg);
@@ -91,14 +126,12 @@
             const rows = 48;
             const cellW = (xR - xL) / cols;
             const cellH = (yB - yT) / rows;
-            const span = max - min;
-
             const grid = Array.from({ length: rows + 1 }, (_, r) => {
               const py = yT + r * cellH;
-              const gy = max - (r / rows) * span;
+              const gy = W.yMax - (r / rows) * ySpan;
               return Array.from({ length: cols + 1 }, (_, c) => {
                 const px = xL + c * cellW;
-                const gx = min + (c / cols) * span;
+                const gx = W.xMin + (c / cols) * xSpan;
                 let val;
                 try {
                   val = rel.fnXY(gx, gy);
@@ -216,7 +249,7 @@
       }).join('');
 
       return `
-        <svg viewBox="0 0 280 196" width="280" height="196" xmlns="http://www.w3.org/2000/svg" class="max-w-full h-auto select-none">
+        <svg viewBox="0 0 280 ${viewH}" width="280" height="${viewH}" xmlns="http://www.w3.org/2000/svg" class="max-w-full h-auto select-none">
           <defs>
             <clipPath id="${clipId}">
               <rect x="${xL}" y="${yT}" width="${xR - xL}" height="${yB - yT}"/>
@@ -228,6 +261,8 @@
           <line x1="${ox}" y1="${yT - 6}" x2="${ox}" y2="${yB + 6}" stroke="#0f172a" stroke-width="1.6"/>
           <text x="${xR + 10}" y="${oy + 4}" font-family="STIX Two Text, Georgia, serif" font-style="italic" font-weight="bold" font-size="12" fill="#0f172a">x</text>
           <text x="${ox + 5}" y="${yT - 8}" font-family="STIX Two Text, Georgia, serif" font-style="italic" font-weight="bold" font-size="12" fill="#0f172a">y</text>
+          ${xTitle ? `<text x="${((xL + xR) / 2).toFixed(1)}" y="${viewH - 4}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="11" fill="#0f172a">${escapeXML(xTitle)}</text>` : ''}
+          ${yTitle ? `<text transform="translate(11 ${((yT + yB) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="11" fill="#0f172a">${escapeXML(yTitle)}</text>` : ''}
           ${labelsSVG}
           <g clip-path="url(#${clipId})">
             ${curvesSVG}

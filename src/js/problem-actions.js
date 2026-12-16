@@ -142,8 +142,35 @@
       if (!prob.graphDiagram) {
         prob.graphDiagram = getDefaultDiagramState(prob.graphKind || 'coordplane');
       }
-      prob.graphDiagram[prop] = val;
+      setCoordWindowProp(prob.graphDiagram, prop, val);
       renderProblem(probId);
+    }
+
+    // Window settings (Step 5.1). Turning "Separate y" on starts the y window as a copy of the x window.
+    function setCoordWindowProp(d, prop, val) {
+      if (prop === 'cpSeparateY') {
+        d.cpSeparateY = !!val;
+        if (d.cpSeparateY) {
+          const W = getCoordWindow({ ...d, cpSeparateY: false });
+          d.cpYMin = W.xMin; d.cpYMax = W.xMax; d.cpYStep = W.xStep;
+        }
+        return;
+      }
+      if (/Step$/.test(prop)) {
+        const n = Number(val);
+        if (!(n > 0)) return;
+        d[prop] = n;
+        return;
+      }
+      if (prop === 'cpXTitle' || prop === 'cpYTitle') { d[prop] = String(val); return; }
+      d[prop] = typeof val === 'number' ? val : Number(val);
+    }
+
+    function updateCoordWindow(figId, prop, val) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      setCoordWindowProp(ref.fig.diagram, prop, val);
+      renderProblem(ref.prob.id);
     }
 
     function addTemplateItem(probId, kind) {
@@ -757,7 +784,10 @@
       if (!ref) return;
       if (!ref.fig.diagram.cpPoints) ref.fig.diagram.cpPoints = [];
       const nextLabel = String.fromCharCode(65 + (ref.fig.diagram.cpPoints.length % 26));
-      ref.fig.diagram.cpPoints.push({ x: 0, y: 0, label: nextLabel });
+      // A new point starts at the origin, or at the window's lower-left corner when the origin is off the grid
+      const W = getCoordWindow(ref.fig.diagram);
+      const inside = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      ref.fig.diagram.cpPoints.push({ x: inside(0, W.xMin, W.xMax), y: inside(0, W.yMin, W.yMax), label: nextLabel });
       renderProblem(prob.id);
       persistWorksheetToStorage();
     }

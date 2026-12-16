@@ -8,6 +8,19 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16k
+*Roadmap Step 5.1 · commit (pending)*
+
+**Coordinate plane: separate x and y windows, and axis titles.**
+- A coordinate plane's settings have a new **Separate y window** checkbox. Turn it on to give y its own Min, Max and Step (for example x from 0 to 8 and y from 0 to 1000 by 100 for an exponential). It starts as a copy of the x window. Side-by-side graphing questions have the same boxes in their header.
+- **Axis titles:** optional x-axis and y-axis titles, like "Time (years)" and "Population". The x title prints centered under the graph; the y title prints sideways along the left.
+- Steps can be decimals (0.5, 0.1). Long y numbers like 1000 get room so they aren't cut off. A note warns when a step would draw more than 40 grid lines (the grid is hidden then, as before).
+- Dragged points snap to whole numbers, or to a tenth of a big step (so tens when y counts by 100), and stay inside the window.
+- Worksheets saved before this build draw exactly as they did. The one change: a graphing question's decimal step (like 0.5) used to be drawn as 1, and now draws as typed.
+- **Print fix:** a one-column worksheet could leave page 1 almost empty when the second question didn't fit, because Chrome moved the first question to page 2 with it. One-column worksheets now print as a plain list, so page 1 keeps what fits.
+
+---
+
 ## Build 2026-12-16j
 *Roadmap Step 4.4 · commit 84052ea*
 

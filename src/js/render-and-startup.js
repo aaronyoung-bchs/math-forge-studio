@@ -187,9 +187,21 @@
                 <option value="numberline" ${isNL ? 'selected' : ''}>Number Line</option>
               </select>
               <span class="text-slate-300">|</span>
+              ${isNL ? `
               <label class="flex items-center gap-1 text-slate-600">Min: <input type="number" value="${minVal}" onchange="updateGraphScaleProp('${id}', '${minKey}', Number(this.value))" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/></label>
               <label class="flex items-center gap-1 text-slate-600">Max: <input type="number" value="${maxVal}" onchange="updateGraphScaleProp('${id}', '${maxKey}', Number(this.value))" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/></label>
               <label class="flex items-center gap-1 text-slate-600">Step: <input type="number" step="0.5" min="0.25" value="${stepVal}" onchange="updateGraphScaleProp('${id}', '${stepKey}', Number(this.value))" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/></label>
+              ` : (() => {
+                const W = getCoordWindow(gDiag);
+                const sep = !!gDiag.cpSeparateY;
+                const inp = (label, prop, val, extra = '') => `<label class="flex items-center gap-1 text-slate-600">${label} <input type="number" ${extra} value="${val}" onchange="updateGraphScaleProp('${id}', '${prop}', Number(this.value))" class="w-14 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/></label>`;
+                return `
+                  ${inp(sep ? 'x Min:' : 'Min:', 'cpMin', gDiag.cpMin)}${inp(sep ? 'x Max:' : 'Max:', 'cpMax', gDiag.cpMax)}${inp(sep ? 'x Step:' : 'Step:', 'cpStep', gDiag.cpStep, 'min="0.1" step="any"')}
+                  <label class="flex items-center gap-1 text-slate-600 cursor-pointer"><input type="checkbox" ${sep ? 'checked' : ''} onchange="updateGraphScaleProp('${id}', 'cpSeparateY', this.checked)" class="accent-indigo-600"/> Separate y</label>
+                  ${sep ? `${inp('y Min:', 'cpYMin', W.yMin)}${inp('y Max:', 'cpYMax', W.yMax)}${inp('y Step:', 'cpYStep', W.yStep, 'min="0.1" step="any"')}` : ''}
+                  <label class="flex items-center gap-1 text-slate-600">x title: <input value="${escapeXML(gDiag.cpXTitle || '')}" onchange="updateGraphScaleProp('${id}', 'cpXTitle', this.value)" class="w-24 bg-white border border-slate-300 rounded px-1 py-0.5"/></label>
+                  <label class="flex items-center gap-1 text-slate-600">y title: <input value="${escapeXML(gDiag.cpYTitle || '')}" onchange="updateGraphScaleProp('${id}', 'cpYTitle', this.value)" class="w-24 bg-white border border-slate-300 rounded px-1 py-0.5"/></label>`;
+              })()}
             </div>
             <span class="text-[11px] text-slate-500">Blank student workspace</span>
           </div>

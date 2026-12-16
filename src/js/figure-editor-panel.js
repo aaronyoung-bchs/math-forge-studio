@@ -4,6 +4,32 @@
      * ============================================================================
      */
     // `id` below is the figure's id: every editor control acts on this one figure
+    /*
+     * x and y window boxes for a coordinate plane (Step 5.1). `call` is the start of the change handler,
+     * e.g. "updateCoordWindow('fig-1', " for a figure or "updateGraphScaleProp('prob-1', " for a graphing question.
+     */
+    function coordWindowControlsHTML(d, call) {
+      const sep = !!d.cpSeparateY;
+      const box = (label, prop, val, extra = '') => `<div><label class="block text-[10px] font-semibold text-slate-500">${label}</label><input type="number" ${extra} value="${val}" onchange="${call}'${prop}', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>`;
+      const W = getCoordWindow(d);
+      return `
+        <div class="grid grid-cols-3 gap-2 mb-1.5">
+          ${box(sep ? 'x Min' : 'Axis Min', 'cpMin', d.cpMin)}
+          ${box(sep ? 'x Max' : 'Axis Max', 'cpMax', d.cpMax)}
+          ${box(sep ? 'x Step' : 'Grid Step', 'cpStep', d.cpStep, 'min="0.1" step="any"')}
+        </div>
+        <label class="flex items-center gap-1 mb-1.5 text-[11px] text-slate-700 cursor-pointer"><input type="checkbox" ${sep ? 'checked' : ''} onchange="${call}'cpSeparateY', this.checked)" class="accent-indigo-600"/> Separate y window <span class="text-slate-400">(for exponentials, word problems, scatterplots)</span></label>
+        ${sep ? `
+        <div class="grid grid-cols-3 gap-2 mb-2">
+          ${box('y Min', 'cpYMin', W.yMin)}
+          ${box('y Max', 'cpYMax', W.yMax)}
+          ${box('y Step', 'cpYStep', W.yStep, 'min="0.1" step="any"')}
+        </div>` : '<div class="mb-1"></div>'}
+        ${(W.xMax - W.xMin) / W.xStep > 40 || (W.yMax - W.yMin) / W.yStep > 40 ? '<div class="text-[10px] text-amber-700 mb-2">More than 40 grid lines on an axis: the grid and numbers are hidden. Use a bigger step.</div>' : ''}
+        ${W.xMax <= W.xMin || W.yMax <= W.yMin ? '<div class="text-[10px] text-rose-600 mb-2">Max must be bigger than Min.</div>' : ''}
+      `;
+    }
+
     function renderDiagramControlsHTML(prob, fig) {
       const id = fig.id;
       const d = fig.diagram;
@@ -476,10 +502,10 @@
       } else if (st === 'coordplane') {
         const curves = d.cpCurves || [];
         specificControls = `
-          <div class="grid grid-cols-3 gap-2 mb-2">
-            <div><label class="block text-[10px] font-semibold text-slate-500">Axis Min</label><input type="number" value="${d.cpMin}" onchange="updateDiagramProp('${id}', 'cpMin', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
-            <div><label class="block text-[10px] font-semibold text-slate-500">Axis Max</label><input type="number" value="${d.cpMax}" onchange="updateDiagramProp('${id}', 'cpMax', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
-            <div><label class="block text-[10px] font-semibold text-slate-500">Grid Step</label><input type="number" min="1" value="${d.cpStep}" onchange="updateDiagramProp('${id}', 'cpStep', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+          ${coordWindowControlsHTML(d, `updateCoordWindow('${id}', `)}
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <div><label class="block text-[10px] font-semibold text-slate-500">x-axis title (optional)</label><input data-diag-input="true" value="${escapeXML(d.cpXTitle || '')}" placeholder="e.g. Time (years)" oninput="updateDiagramProp('${id}', 'cpXTitle', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">y-axis title (optional)</label><input data-diag-input="true" value="${escapeXML(d.cpYTitle || '')}" placeholder="e.g. Population" oninput="updateDiagramProp('${id}', 'cpYTitle', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-200 text-[11px] text-slate-700">

@@ -156,6 +156,12 @@
         cpMin: -5,
         cpMax: 5,
         cpStep: 1,
+        cpSeparateY: false,   // Step 5.1: when on, y uses cpYMin/cpYMax/cpYStep; when off, y copies the x window
+        cpYMin: -5,
+        cpYMax: 5,
+        cpYStep: 1,
+        cpXTitle: '',         // Step 5.1: optional axis titles, e.g. "Time (years)"
+        cpYTitle: '',
         cpShowNumbers: true,
         cpShowGrid: true,
         cpConnectPoly: false,

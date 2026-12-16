@@ -288,6 +288,14 @@
       #problems-list {
         gap: 1.25rem !important;
       }
+      /* One column prints as a plain list: Chrome can push a grid's earlier questions to the next page
+         when a later one doesn't fit, leaving page 1 nearly empty (found in Step 5.1 testing) */
+      #problems-list.grid-cols-1:not(.md\:grid-cols-2) {
+        display: block !important;
+      }
+      #problems-list.grid-cols-1:not(.md\:grid-cols-2) > .problem-card {
+        margin-bottom: 1.25rem !important;
+      }
       .problem-card {
         border: none !important;
         box-shadow: none !important;
