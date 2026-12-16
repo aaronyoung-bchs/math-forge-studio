@@ -183,5 +183,6 @@
     function statFigureSummaryLine(d) {
       if (d.shapeType === 'dotplot') return dotplotSummaryLine(d);
       if (d.shapeType === 'histogram') return histogramSummaryLine(d);
+      if (d.shapeType === 'stemleaf') return stemLeafSummaryLine(d);
       return '';
     }

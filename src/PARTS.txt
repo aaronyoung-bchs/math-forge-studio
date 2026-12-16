@@ -27,6 +27,7 @@ js/figures/coordinate-plane.js
 js/figures/table-and-matrix.js
 js/figures/boxplot.js
 js/figures/dotplot-histogram.js
+js/figures/stem-leaf.js
 js/figure-editor-panel.js
 js/png-export.js
 js/render-and-startup.js

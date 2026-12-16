@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16r
+*Roadmap Step 6.3 · commit (pending)*
+
+**New figure: Stem-and-Leaf Plot.**
+- On the Statistics toolbar tab (**Stem & Leaf**), in the figure list, and available as /stemleaf. Paste data from a spreadsheet or type it.
+- **Back to back:** tick the box to add a second data set on the left. Each side can have a name, such as two class periods.
+- **Leaf unit:** choose 1s (74 → 7 | 4), 0.1s (7.4 → 7 | 4), 10s, 100s or 0.01s. Digits past the leaf are cut off, the usual textbook rule, and the editor tells you how many values that affected.
+- **Key:** written for you from your data (for example "Key: 5 | 8 = 58"). Type your own to replace it.
+- Leaves print in a fixed-width font, so every column lines up on paper. Empty stems in the middle stay in the plot, and negative data gets a −0 stem.
+
+---
+
 ## Build 2026-12-16q
 *Roadmap Step 6.2 · commit 89a50df*
 

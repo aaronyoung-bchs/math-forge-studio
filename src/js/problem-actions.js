@@ -625,6 +625,9 @@
       // Step 6.2: dotplots and histograms show a live summary (n, bins) under their settings
       const statLine = document.getElementById(`stat-sum-${figId}`);
       if (statLine) statLine.innerHTML = statFigureSummaryLine(d);
+      // Step 6.3: keep the stem-and-leaf Key box's hint in step with the automatic key
+      const slKeyBox = d.shapeType === 'stemleaf' ? document.getElementById(`sl-key-${figId}`) : null;
+      if (slKeyBox) { const L = stemLeafLayout(d); slKeyBox.placeholder = L.error ? 'Key: 7 | 4 = 74' : stemLeafAutoKey(L); }
       if (fullRerender) {
         renderProblem(prob.id);
       } else {

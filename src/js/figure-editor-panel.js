@@ -75,11 +75,12 @@
                 <option value="boxplot" ${st === 'boxplot' ? 'selected' : ''}>Boxplot (up to 3)</option>
                 <option value="dotplot" ${st === 'dotplot' ? 'selected' : ''}>Dotplot</option>
                 <option value="histogram" ${st === 'histogram' ? 'selected' : ''}>Histogram</option>
+                <option value="stemleaf" ${st === 'stemleaf' ? 'selected' : ''}>Stem-and-Leaf Plot</option>
               </optgroup>
             </select>
           </div>
           <div class="flex items-center gap-2">
-            ${['table', 'matrix', 'boxplot', 'dotplot', 'histogram'].includes(st) ? '' : '<span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>'}
+            ${['table', 'matrix', 'boxplot', 'dotplot', 'histogram', 'stemleaf'].includes(st) ? '' : '<span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>'}
             <button type="button" onclick="resetDiagramToDefaults('${id}')" class="text-[10px] font-semibold text-slate-500 hover:text-red-600 border border-slate-300 rounded px-1.5 py-0.5 bg-white cursor-pointer" title="Put this figure back to its starting settings (Undo can bring yours back)">Reset figure</button>
           </div>
         </div>
@@ -696,6 +697,34 @@
               ${box('x-axis title', 'hgAxisTitle', 'e.g. Score')}
             </div>
           `}
+        `;
+      } else if (st === 'stemleaf') {
+        const back = !!d.slBackToBack;
+        const area = (prop, label, nameProp, namePh) => `
+          <div>
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <label class="text-[10px] font-semibold text-slate-500 shrink-0">${label}</label>
+              <input data-diag-input="true" value="${escapeXML(d[nameProp] || '')}" placeholder="${namePh}" oninput="updateDiagramProp('${id}', '${nameProp}', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs"/>
+            </div>
+            <textarea data-diag-input="true" rows="2" placeholder="Paste numbers from a spreadsheet, or type them with commas or spaces" oninput="updateDiagramProp('${id}', '${prop}', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs font-mono">${escapeXML(d[prop] || '')}</textarea>
+          </div>`;
+        specificControls = `
+          <label class="flex items-center gap-1 mb-1.5 text-[11px] text-slate-700 cursor-pointer"><input type="checkbox" ${back ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'slBackToBack', this.checked, true)" class="accent-indigo-600"/> Back to back (two data sets share the stems)</label>
+          <div class="${back ? 'grid grid-cols-2 gap-2' : ''}">
+            ${back ? area('slData2', 'Left:', 'slName2', 'Name, e.g. Class A') : ''}
+            ${area('slData', back ? 'Right:' : 'Data:', 'slName1', back ? 'Name, e.g. Class B' : 'Name (optional)')}
+          </div>
+          <div id="stat-sum-${id}" class="text-[10px] text-slate-600 mt-1 mb-2">${statFigureSummaryLine(d)}</div>
+          <div class="grid grid-cols-4 gap-2">
+            <div><label class="block text-[10px] font-semibold text-slate-500">Leaf unit</label>
+              <select onchange="updateDiagramProp('${id}', 'slLeafUnit', this.value, true)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs" title="The place value of each leaf digit">
+                ${[['100', '100s'], ['10', '10s'], ['1', '1s (74 → 7 | 4)'], ['0.1', '0.1s (7.4 → 7 | 4)'], ['0.01', '0.01s']].map(([v, lab]) => `<option value="${v}" ${String(d.slLeafUnit || '1') === v ? 'selected' : ''}>${lab}</option>`).join('')}
+              </select>
+            </div>
+            <div class="col-span-3"><label class="block text-[10px] font-semibold text-slate-500">Key (blank = automatic)</label>
+              <input id="sl-key-${id}" data-diag-input="true" value="${escapeXML(d.slKey || '')}" placeholder="${escapeXML((() => { const L = stemLeafLayout(d); return L.error ? 'Key: 7 | 4 = 74' : stemLeafAutoKey(L); })())}" oninput="updateDiagramProp('${id}', 'slKey', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+          </div>
         `;
       } else if (st === 'matrix') {
         const rows = d.matRows || 2, cols = d.matCols || 2;

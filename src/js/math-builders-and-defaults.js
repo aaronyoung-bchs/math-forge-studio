@@ -227,6 +227,14 @@
         hgBinStart: '50',
         hgScale: 'freq',      // 'freq' or 'rel' (relative frequency)
         hgAxisTitle: '',
+        // Stem-and-leaf settings (Step 6.3): slData is the main (right) side; slData2 is the left side when back to back
+        slData: '58 62 65 67 71 72 74 74 76 78 81 83 85 85 88 92 95',
+        slData2: '55 59 63 64 66 70 73 77 79 80 84 86 90',
+        slBackToBack: false,
+        slName1: '',
+        slName2: '',
+        slLeafUnit: '1',      // the place value of the leaf digit: 1 (74 → 7 | 4), 0.1, 10 …
+        slKey: '',            // blank = automatic, e.g. "Key: 7 | 4 = 74"
         // Matrix settings (up to 6x6)
         matRows: 2,
         matCols: 2,
