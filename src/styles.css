@@ -270,8 +270,13 @@
         margin-bottom: 0.75rem !important;
         break-inside: avoid;
       }
-      .figure-box {
+      .figure-box,
+      .mp-part {
         break-inside: avoid;
+      }
+      .mp-part-prompt {
+        border-color: transparent !important;
+        padding-left: 0 !important;
       }
       .problem-editable-box {
         border: none !important;

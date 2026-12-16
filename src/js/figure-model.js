@@ -51,15 +51,31 @@
       return { id: newFigureId(), open: true, diagram: switchDiagramType(existingDiagram, shapeType) };
     }
 
-    // Look up a figure by its id: { prob, fig, index }, or null
+    // Every figure list in a question: the question's own, then one per multi-part part (Step 3.2).
+    // partIndex is -1 for the question's own figures.
+    function figureLists(prob) {
+      const lists = [{ list: prob.figures || [], part: null, partIndex: -1 }];
+      (prob.multiParts || []).forEach((part, i) => {
+        if (!Array.isArray(part.figures)) part.figures = [];
+        lists.push({ list: part.figures, part, partIndex: i });
+      });
+      return lists;
+    }
+
+    // Look up a figure by its id: { prob, fig, index, list, part, partIndex }, or null
     function findFigure(figId) {
       for (const prob of problems) {
-        const figs = prob.figures || [];
-        for (let i = 0; i < figs.length; i++) {
-          if (figs[i].id === figId) return { prob, fig: figs[i], index: i };
+        for (const owner of figureLists(prob)) {
+          const i = owner.list.findIndex(f => f.id === figId);
+          if (i !== -1) return { prob, fig: owner.list[i], index: i, list: owner.list, part: owner.part, partIndex: owner.partIndex };
         }
       }
       return null;
+    }
+
+    // Close every figure editor in one question (its own figures and its parts')
+    function closeFiguresInProblem(prob) {
+      figureLists(prob).forEach(o => o.list.forEach(f => { f.open = false; }));
     }
 
     // Used by figure-editor boxes that write straight into a setting
@@ -85,8 +101,15 @@
     }
 
     function compactProblems(list) {
+      const compactFigs = figs => (figs || []).map(f => ({ ...f, diagram: compactDiagram(f.diagram) }));
       return list.map(p => {
-        const out = { ...p, figures: (p.figures || []).map(f => ({ ...f, diagram: compactDiagram(f.diagram) })) };
+        const out = { ...p, figures: compactFigs(p.figures) };
+        if (Array.isArray(p.multiParts)) {
+          out.multiParts = p.multiParts.map(part => {
+            const { figures, ...rest } = part || {};
+            return figures && figures.length ? { ...rest, figures: compactFigs(figures) } : rest;
+          });
+        }
         if (p.graphDiagram) out.graphDiagram = compactDiagram(p.graphDiagram);
         return out;
       });
@@ -106,12 +129,16 @@
         delete prob.diagram;
         delete prob.diagramOpen;
         const seen = new Set();
-        prob.figures = prob.figures.filter(f => f && typeof f === 'object').map(f => {
+        const cleanFigs = figs => (Array.isArray(figs) ? figs : []).filter(f => f && typeof f === 'object').map(f => {
           let id = f.id;
           if (!id || seen.has(id)) id = newFigureId();
           seen.add(id);
           return { id, open: f.open !== false, diagram: expandDiagram(f.diagram) };
         });
+        prob.figures = cleanFigs(prob.figures);
+        if (Array.isArray(prob.multiParts)) {
+          prob.multiParts = prob.multiParts.map(part => ({ prompt: '', answer: '', ...(part || {}), figures: cleanFigs(part && part.figures) }));
+        }
         if (prob.graphDiagram) prob.graphDiagram = expandDiagram(prob.graphDiagram);
         return prob;
       });

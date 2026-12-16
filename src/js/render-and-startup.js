@@ -188,13 +188,16 @@
           <div class="mt-3 space-y-3 pl-2 border-l-2 border-indigo-200">
             ${prob.multiParts.map((part, idx) => {
               const partLetter = String.fromCharCode(97 + idx);
+              const partFigs = part.figures || [];
               return `
-                <div class="space-y-1.5">
+                <div class="mp-part space-y-1.5">
                   <div class="flex items-start gap-2">
                     <span class="math-doc font-bold text-[16px] text-slate-900 pt-1 shrink-0">(${partLetter})</span>
-                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="multiParts" data-sub-idx="${idx}" data-sub-key="prompt" data-placeholder="Part (${partLetter}) question..." oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[16px] text-slate-900 px-2 py-1 rounded border border-slate-200 bg-white min-h-[34px]">${part.prompt}</div>
+                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="multiParts" data-sub-idx="${idx}" data-sub-key="prompt" data-placeholder="Part (${partLetter}) question..." oninput="handleSmartAutoFormat(this, event)" class="mp-part-prompt math-doc flex-1 min-w-0 text-[16px] text-slate-900 px-2 py-1 rounded border border-slate-200 bg-white min-h-[34px]">${part.prompt}</div>
+                    <button type="button" onclick="addFigureToPart('${id}', ${idx})" title="Add a figure to part (${partLetter})" class="no-print shrink-0 mt-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold cursor-pointer transition ${partFigs.length ? 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'}">${partFigs.length ? '+ Another figure' : '+ Figure'}</button>
                     ${prob.multiParts.length > 1 ? `<button type="button" onclick="removeTemplateItem('${id}', 'multipart', ${idx})" class="no-print text-slate-400 hover:text-rose-600 font-bold pt-1 cursor-pointer">×</button>` : ''}
                   </div>
+                  ${partFigs.length ? `<div class="ml-7">${renderFigureListHTML(prob, partFigs)}</div>` : ''}
                   <div class="${showAnswerKey ? 'hidden' : 'block'} h-10 ml-7 border-b border-slate-300"></div>
                   <div class="${showAnswerKey ? 'block' : 'hidden'} ml-7 rounded-md bg-rose-50/90 border border-rose-200 px-2.5 py-1.5">
                     <span class="text-[10px] font-bold uppercase text-rose-700 mr-1.5">(${partLetter}) Key:</span>
@@ -291,53 +294,60 @@
       persistWorksheetToStorage();
     }
 
+    // A list of figures (a question's own, or one part's): one figure with its editor beside it,
+    // or several side by side (Step 3.1). Used by question cards and multi-part parts (Step 3.2).
+    function renderFigureListHTML(prob, figs) {
+      const many = figs.length > 1;
+      // One figure box: the drawing plus its Edit / Copy PNG / Remove buttons
+      const figureBoxHTML = (fig, i) => `
+          <div class="figure-box border ${many && fig.open ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200'} rounded-lg bg-white p-2 flex flex-col items-center min-w-0">
+            <div id="svg-host-${fig.id}" class="w-full flex justify-center" ondblclick="toggleDiagramControls('${fig.id}')" title="Double-click figure to toggle editor">
+              ${generateGeometrySVG(fig.diagram, fig.id)}
+            </div>
+            <div class="no-print w-full pt-1.5 mt-1 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <button onclick="toggleDiagramControls('${fig.id}')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+                ${fig.open ? 'Done Editing' : (many ? `Edit Figure ${i + 1}` : 'Edit Figure')}
+              </button>
+              <span class="flex items-center gap-1">
+                <button onclick="copyDiagramAsPNG('${fig.id}')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition cursor-pointer" title="Copy PNG to paste into Otus, Wayground, or Google Forms">
+                  Copy PNG
+                </button>
+                <button onclick="removeFigure('${fig.id}')" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 px-1.5 py-0.5 rounded transition cursor-pointer" title="Remove this figure (Undo brings it back)">
+                  Remove
+                </button>
+              </span>
+            </div>
+          </div>`;
+      let diagramSection = '';
+      if (figs.length === 1) {
+        // One figure: the figure with its editor beside it (wide pages) or below it
+        const fig = figs[0];
+        diagramSection = `
+        <div class="mt-3 flex flex-col ${worksheetColumns === 2 ? '' : 'md:flex-row'} items-start gap-3" data-figure-id="${fig.id}">
+          ${figureBoxHTML(fig, 0)}
+          ${fig.open ? renderDiagramControlsHTML(prob, fig) : ''}
+        </div>`;
+      } else if (many) {
+        // Several figures (Step 3.1): side by side, shrunk to fit, wrapping onto new rows when they don't fit.
+        // Open editors sit below the row, labeled with their figure number.
+        diagramSection = `
+        <div class="figure-row mt-3 grid gap-3 items-start" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          ${figs.map((fig, i) => `<div data-figure-id="${fig.id}" class="min-w-0">${figureBoxHTML(fig, i)}</div>`).join('')}
+        </div>
+        ${figs.map((fig, i) => fig.open ? `
+        <div class="no-print mt-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-1">Editing figure ${i + 1} of ${figs.length}</div>
+          ${renderDiagramControlsHTML(prob, fig)}
+        </div>` : '').join('')}`;
+      }
+      return diagramSection;
+    }
+
     function renderProblemCardHTML(prob, index) {
         const qType = prob.qType || 'open';
         const isActiveCard = prob.id === activeProblemId;
         const figs = prob.figures || [];
-        const many = figs.length > 1;
-        // One figure box: the drawing plus its Edit / Copy PNG / Remove buttons
-        const figureBoxHTML = (fig, i) => `
-            <div class="figure-box border ${many && fig.open ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200'} rounded-lg bg-white p-2 flex flex-col items-center min-w-0">
-              <div id="svg-host-${fig.id}" class="w-full flex justify-center" ondblclick="toggleDiagramControls('${fig.id}')" title="Double-click figure to toggle editor">
-                ${generateGeometrySVG(fig.diagram, fig.id)}
-              </div>
-              <div class="no-print w-full pt-1.5 mt-1 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <button onclick="toggleDiagramControls('${fig.id}')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
-                  ${fig.open ? 'Done Editing' : (many ? `Edit Figure ${i + 1}` : 'Edit Figure')}
-                </button>
-                <span class="flex items-center gap-1">
-                  <button onclick="copyDiagramAsPNG('${fig.id}')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition cursor-pointer" title="Copy PNG to paste into Otus, Wayground, or Google Forms">
-                    Copy PNG
-                  </button>
-                  <button onclick="removeFigure('${fig.id}')" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 px-1.5 py-0.5 rounded transition cursor-pointer" title="Remove this figure (Undo brings it back)">
-                    Remove
-                  </button>
-                </span>
-              </div>
-            </div>`;
-        let diagramSection = '';
-        if (figs.length === 1) {
-          // One figure: the figure with its editor beside it (wide pages) or below it
-          const fig = figs[0];
-          diagramSection = `
-          <div class="mt-3 flex flex-col ${worksheetColumns === 2 ? '' : 'md:flex-row'} items-start gap-3" data-figure-id="${fig.id}">
-            ${figureBoxHTML(fig, 0)}
-            ${fig.open ? renderDiagramControlsHTML(prob, fig) : ''}
-          </div>`;
-        } else if (many) {
-          // Several figures (Step 3.1): side by side, shrunk to fit, wrapping onto new rows when they don't fit.
-          // Open editors sit below the row, labeled with their figure number.
-          diagramSection = `
-          <div class="figure-row mt-3 grid gap-3 items-start" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
-            ${figs.map((fig, i) => `<div data-figure-id="${fig.id}" class="min-w-0">${figureBoxHTML(fig, i)}</div>`).join('')}
-          </div>
-          ${figs.map((fig, i) => fig.open ? `
-          <div class="no-print mt-2">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-1">Editing figure ${i + 1} of ${figs.length}</div>
-            ${renderDiagramControlsHTML(prob, fig)}
-          </div>` : '').join('')}`;
-        }
+        const diagramSection = renderFigureListHTML(prob, figs);
         const hasFigure = figs.length > 0;
 
         return `

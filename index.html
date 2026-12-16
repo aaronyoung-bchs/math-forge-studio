@@ -285,8 +285,13 @@
         margin-bottom: 0.75rem !important;
         break-inside: avoid;
       }
-      .figure-box {
+      .figure-box,
+      .mp-part {
         break-inside: avoid;
+      }
+      .mp-part-prompt {
+        border-color: transparent !important;
+        padding-left: 0 !important;
       }
       .problem-editable-box {
         border: none !important;
@@ -873,7 +878,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-16a';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-16b';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -884,7 +889,7 @@
         const idx = problems.findIndex(p => p.id === a);
         if (idx !== -1) return `#${idx + 1}`;                 // problem ids → problem numbers
         const ref = a.startsWith('fig-') ? findFigure(a) : null;
-        if (ref) return `#${problems.indexOf(ref.prob) + 1} fig ${ref.index + 1}`;   // figure ids → problem and figure numbers
+        if (ref) return `#${problems.indexOf(ref.prob) + 1}${ref.partIndex >= 0 ? '(' + String.fromCharCode(97 + ref.partIndex) + ')' : ''} fig ${ref.index + 1}`;   // figure ids → problem (part) and figure numbers
         return a.length > 40 ? JSON.stringify(a.slice(0, 40) + '…') : JSON.stringify(a);
       }
       if (typeof a === 'number' || typeof a === 'boolean') return String(a);
@@ -917,7 +922,7 @@
     [
       'addProblemBlock', 'duplicateProblem', 'moveProblem', 'deleteProblem', 'changeQuestionType', 'updateProblemProp',
       'addTemplateItem', 'removeTemplateItem', 'toggleProofBlank', 'setMatchAnswer', 'resetToBlankWorksheet', 'undoLastAction',
-      'addFigureToProblem', 'removeFigure', 'toggleDiagramControls', 'insertDiagramInProblem', 'insertSimilarityDiagramInProblem',
+      'addFigureToProblem', 'addFigureToPart', 'removeFigure', 'toggleDiagramControls', 'insertDiagramInProblem', 'insertSimilarityDiagramInProblem',
       'updateDiagramProp', 'updateTableOrMatrixCell', 'addIrregularVertex', 'removeIrregularVertex', 'adjustParallelLines',
       'adjustTransversals', 'selectParallelIntersection', 'updateParallelIntersectionAngle', 'addCoordPoint', 'updateCoordPoint',
       'removeCoordPoint', 'addCoordCurve', 'removeCoordCurve', 'updateCoordCurve', 'updateGraphScaleProp', 'setWorksheetColumns',
@@ -1025,7 +1030,7 @@
     function buildCompactReport(maxSteps) {
       const clean = (s) => String(s).replace(/[{}]/g, '');
       const mins = ((performance.now() - PAGE_START) / 60000).toFixed(1);
-      const probs = problems.map((p, i) => `${i + 1}:${p.qType || 'open'}${(p.figures || []).map(f => '/' + f.diagram.shapeType).join('')}`).join(' ');
+      const probs = problems.map((p, i) => `${i + 1}:${p.qType || 'open'}${figureLists(p).map(o => o.list.map(f => '/' + (o.partIndex >= 0 ? String.fromCharCode(97 + o.partIndex) + ':' : '') + f.diagram.shapeType).join('')).join('')}`).join(' ');
       const errs = recentErrors.length ? recentErrors.map(e => `${e.t} ${e.kind}: ${e.message.slice(0, 120)} ${e.where}`).join('\n') : 'none';
       const steps = recentActions.slice(-maxSteps).map(a => `${a.t} ${a.text}${a.count > 1 ? ` (x${a.count})` : ''}`).join('\n');
       return clean([
@@ -1575,15 +1580,31 @@
       return { id: newFigureId(), open: true, diagram: switchDiagramType(existingDiagram, shapeType) };
     }
 
-    // Look up a figure by its id: { prob, fig, index }, or null
+    // Every figure list in a question: the question's own, then one per multi-part part (Step 3.2).
+    // partIndex is -1 for the question's own figures.
+    function figureLists(prob) {
+      const lists = [{ list: prob.figures || [], part: null, partIndex: -1 }];
+      (prob.multiParts || []).forEach((part, i) => {
+        if (!Array.isArray(part.figures)) part.figures = [];
+        lists.push({ list: part.figures, part, partIndex: i });
+      });
+      return lists;
+    }
+
+    // Look up a figure by its id: { prob, fig, index, list, part, partIndex }, or null
     function findFigure(figId) {
       for (const prob of problems) {
-        const figs = prob.figures || [];
-        for (let i = 0; i < figs.length; i++) {
-          if (figs[i].id === figId) return { prob, fig: figs[i], index: i };
+        for (const owner of figureLists(prob)) {
+          const i = owner.list.findIndex(f => f.id === figId);
+          if (i !== -1) return { prob, fig: owner.list[i], index: i, list: owner.list, part: owner.part, partIndex: owner.partIndex };
         }
       }
       return null;
+    }
+
+    // Close every figure editor in one question (its own figures and its parts')
+    function closeFiguresInProblem(prob) {
+      figureLists(prob).forEach(o => o.list.forEach(f => { f.open = false; }));
     }
 
     // Used by figure-editor boxes that write straight into a setting
@@ -1609,8 +1630,15 @@
     }
 
     function compactProblems(list) {
+      const compactFigs = figs => (figs || []).map(f => ({ ...f, diagram: compactDiagram(f.diagram) }));
       return list.map(p => {
-        const out = { ...p, figures: (p.figures || []).map(f => ({ ...f, diagram: compactDiagram(f.diagram) })) };
+        const out = { ...p, figures: compactFigs(p.figures) };
+        if (Array.isArray(p.multiParts)) {
+          out.multiParts = p.multiParts.map(part => {
+            const { figures, ...rest } = part || {};
+            return figures && figures.length ? { ...rest, figures: compactFigs(figures) } : rest;
+          });
+        }
         if (p.graphDiagram) out.graphDiagram = compactDiagram(p.graphDiagram);
         return out;
       });
@@ -1630,12 +1658,16 @@
         delete prob.diagram;
         delete prob.diagramOpen;
         const seen = new Set();
-        prob.figures = prob.figures.filter(f => f && typeof f === 'object').map(f => {
+        const cleanFigs = figs => (Array.isArray(figs) ? figs : []).filter(f => f && typeof f === 'object').map(f => {
           let id = f.id;
           if (!id || seen.has(id)) id = newFigureId();
           seen.add(id);
           return { id, open: f.open !== false, diagram: expandDiagram(f.diagram) };
         });
+        prob.figures = cleanFigs(prob.figures);
+        if (Array.isArray(prob.multiParts)) {
+          prob.multiParts = prob.multiParts.map(part => ({ prompt: '', answer: '', ...(part || {}), figures: cleanFigs(part && part.figures) }));
+        }
         if (prob.graphDiagram) prob.graphDiagram = expandDiagram(prob.graphDiagram);
         return prob;
       });
@@ -2314,7 +2346,7 @@
       commitChange('all', () => {
         const copy = JSON.parse(JSON.stringify(problems[idx]));
         copy.id = 'prob-' + Date.now();
-        copy.figures = (copy.figures || []).map(f => ({ ...f, id: newFigureId(), open: false }));
+        figureLists(copy).forEach(o => o.list.forEach(f => { f.id = newFigureId(); f.open = false; }));
         problems.splice(idx + 1, 0, copy);
         activeProblemId = copy.id;
       });
@@ -2387,7 +2419,7 @@
           prob.matchPairs.push({ left: '', right: '', answerLetter: nextLetter });
         } else if (kind === 'multipart') {
           if (prob.multiParts.length >= 6) return false;
-          prob.multiParts.push({ prompt: '', answer: '' });
+          prob.multiParts.push({ prompt: '', answer: '', figures: [] });
         } else if (kind === 'proof') {
           if (prob.proofRows.length >= 10) return false;
           prob.proofRows.push({ statement: '', reason: '', hideStatement: false, hideReason: true });
@@ -2530,8 +2562,22 @@
       if (!prob) return;
       const last = prob.figures[prob.figures.length - 1];
       commitChange(probId, () => {
-        prob.figures.forEach(f => { f.open = false; });   // one open editor per question
+        closeFiguresInProblem(prob);   // one open editor per question
         prob.figures.push(makeFigure(last ? last.diagram.shapeType : 'triangle'));
+      });
+      switchPaletteTab('geometry');
+    }
+
+    // A part's own "+ Figure" (Step 3.2): adds a figure under that part of a multi-part question
+    function addFigureToPart(probId, partIdx) {
+      const prob = problems.find(p => p.id === probId);
+      const part = prob && prob.multiParts && prob.multiParts[partIdx];
+      if (!part) return;
+      if (!Array.isArray(part.figures)) part.figures = [];
+      const last = part.figures[part.figures.length - 1];
+      commitChange(probId, () => {
+        closeFiguresInProblem(prob);
+        part.figures.push(makeFigure(last ? last.diagram.shapeType : 'triangle'));
       });
       switchPaletteTab('geometry');
     }
@@ -2540,7 +2586,7 @@
     function removeFigure(figId) {
       const ref = findFigure(figId);
       if (!ref) return;
-      commitChange(ref.prob.id, () => { ref.prob.figures.splice(ref.index, 1); });
+      commitChange(ref.prob.id, () => { ref.list.splice(ref.index, 1); });
       showToast('Figure removed. Press Undo to get it back.');
     }
 
@@ -2565,24 +2611,40 @@
       renderProblem(ref.prob.id);
     }
 
-    // Put a figure of this type in the question: changes the figure being edited (or the first one), or adds one if it has none.
+    // Which part of a multi-part question the cursor was last in, or -1 (then figures go to the question itself)
+    function activePartIndex(prob) {
+      if (!prob || prob.qType !== 'multipart' || !lastActiveEditable) return -1;
+      if (lastActiveEditable.getAttribute('data-prob-id') !== prob.id || lastActiveEditable.getAttribute('data-field') !== 'multiParts') return -1;
+      const idx = parseInt(lastActiveEditable.getAttribute('data-sub-idx'), 10);
+      return prob.multiParts[idx] ? idx : -1;
+    }
+
+    // Put a figure of this type in the question (or in part partIdx of a multi-part question):
+    // changes the figure being edited there (or the first one), or adds one if there is none.
     // Returns the figure so callers can adjust its settings.
-    function placeFigureInProblem(targetProb, shapeType) {
-      // Change the figure being edited in that question, or its first figure
-      let fig = targetProb.figures.find(f => f.open) || targetProb.figures[0];
-      problems.forEach(p => (p.figures || []).forEach(f => { f.open = false; }));   // keep the worksheet tidy: one open editor
+    function placeFigureInProblem(targetProb, shapeType, partIdx) {
+      const part = partIdx >= 0 ? targetProb.multiParts[partIdx] : null;
+      if (part && !Array.isArray(part.figures)) part.figures = [];
+      const list = part ? part.figures : targetProb.figures;
+      let fig = list.find(f => f.open) || list[0];
+      problems.forEach(p => closeFiguresInProblem(p));   // keep the worksheet tidy: one open editor
       if (fig) fig.diagram = switchDiagramType(fig.diagram, shapeType);
-      else targetProb.figures.push(fig = makeFigure(shapeType));
+      else list.push(fig = makeFigure(shapeType));
       fig.open = true;
       return fig;
+    }
+
+    function partWords(partIdx) {
+      return partIdx >= 0 ? `, part (${String.fromCharCode(97 + partIdx)})` : '';
     }
 
     function insertDiagramInProblem(probId, shapeType) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
       if (!targetProb) return;
-      commitChange('all', () => { placeFigureInProblem(targetProb, shapeType); });
+      const partIdx = activePartIndex(targetProb);
+      commitChange('all', () => { placeFigureInProblem(targetProb, shapeType, partIdx); });
       switchPaletteTab('geometry');
-      showToast(`Inserted ${shapeType} diagram in Problem ${problems.indexOf(targetProb) + 1}`);
+      showToast(`Inserted ${shapeType} diagram in Problem ${problems.indexOf(targetProb) + 1}${partWords(partIdx)}`);
     }
 
     function insertDiagramInActiveProblem(shapeType) {
@@ -2601,8 +2663,9 @@
     function insertSimilarityDiagramInProblem(probId, simMode) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
       if (!targetProb) return;
+      const partIdx = activePartIndex(targetProb);
       commitChange('all', () => {
-        const diag = placeFigureInProblem(targetProb, 'simcong').diagram;
+        const diag = placeFigureInProblem(targetProb, 'simcong', partIdx).diagram;
         diag.simMode = simMode;
         if (simMode === 'shared') {
           diag.simTicks = true;
@@ -5584,13 +5647,16 @@
           <div class="mt-3 space-y-3 pl-2 border-l-2 border-indigo-200">
             ${prob.multiParts.map((part, idx) => {
               const partLetter = String.fromCharCode(97 + idx);
+              const partFigs = part.figures || [];
               return `
-                <div class="space-y-1.5">
+                <div class="mp-part space-y-1.5">
                   <div class="flex items-start gap-2">
                     <span class="math-doc font-bold text-[16px] text-slate-900 pt-1 shrink-0">(${partLetter})</span>
-                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="multiParts" data-sub-idx="${idx}" data-sub-key="prompt" data-placeholder="Part (${partLetter}) question..." oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[16px] text-slate-900 px-2 py-1 rounded border border-slate-200 bg-white min-h-[34px]">${part.prompt}</div>
+                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="multiParts" data-sub-idx="${idx}" data-sub-key="prompt" data-placeholder="Part (${partLetter}) question..." oninput="handleSmartAutoFormat(this, event)" class="mp-part-prompt math-doc flex-1 min-w-0 text-[16px] text-slate-900 px-2 py-1 rounded border border-slate-200 bg-white min-h-[34px]">${part.prompt}</div>
+                    <button type="button" onclick="addFigureToPart('${id}', ${idx})" title="Add a figure to part (${partLetter})" class="no-print shrink-0 mt-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold cursor-pointer transition ${partFigs.length ? 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'}">${partFigs.length ? '+ Another figure' : '+ Figure'}</button>
                     ${prob.multiParts.length > 1 ? `<button type="button" onclick="removeTemplateItem('${id}', 'multipart', ${idx})" class="no-print text-slate-400 hover:text-rose-600 font-bold pt-1 cursor-pointer">×</button>` : ''}
                   </div>
+                  ${partFigs.length ? `<div class="ml-7">${renderFigureListHTML(prob, partFigs)}</div>` : ''}
                   <div class="${showAnswerKey ? 'hidden' : 'block'} h-10 ml-7 border-b border-slate-300"></div>
                   <div class="${showAnswerKey ? 'block' : 'hidden'} ml-7 rounded-md bg-rose-50/90 border border-rose-200 px-2.5 py-1.5">
                     <span class="text-[10px] font-bold uppercase text-rose-700 mr-1.5">(${partLetter}) Key:</span>
@@ -5687,53 +5753,60 @@
       persistWorksheetToStorage();
     }
 
+    // A list of figures (a question's own, or one part's): one figure with its editor beside it,
+    // or several side by side (Step 3.1). Used by question cards and multi-part parts (Step 3.2).
+    function renderFigureListHTML(prob, figs) {
+      const many = figs.length > 1;
+      // One figure box: the drawing plus its Edit / Copy PNG / Remove buttons
+      const figureBoxHTML = (fig, i) => `
+          <div class="figure-box border ${many && fig.open ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200'} rounded-lg bg-white p-2 flex flex-col items-center min-w-0">
+            <div id="svg-host-${fig.id}" class="w-full flex justify-center" ondblclick="toggleDiagramControls('${fig.id}')" title="Double-click figure to toggle editor">
+              ${generateGeometrySVG(fig.diagram, fig.id)}
+            </div>
+            <div class="no-print w-full pt-1.5 mt-1 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <button onclick="toggleDiagramControls('${fig.id}')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+                ${fig.open ? 'Done Editing' : (many ? `Edit Figure ${i + 1}` : 'Edit Figure')}
+              </button>
+              <span class="flex items-center gap-1">
+                <button onclick="copyDiagramAsPNG('${fig.id}')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition cursor-pointer" title="Copy PNG to paste into Otus, Wayground, or Google Forms">
+                  Copy PNG
+                </button>
+                <button onclick="removeFigure('${fig.id}')" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 px-1.5 py-0.5 rounded transition cursor-pointer" title="Remove this figure (Undo brings it back)">
+                  Remove
+                </button>
+              </span>
+            </div>
+          </div>`;
+      let diagramSection = '';
+      if (figs.length === 1) {
+        // One figure: the figure with its editor beside it (wide pages) or below it
+        const fig = figs[0];
+        diagramSection = `
+        <div class="mt-3 flex flex-col ${worksheetColumns === 2 ? '' : 'md:flex-row'} items-start gap-3" data-figure-id="${fig.id}">
+          ${figureBoxHTML(fig, 0)}
+          ${fig.open ? renderDiagramControlsHTML(prob, fig) : ''}
+        </div>`;
+      } else if (many) {
+        // Several figures (Step 3.1): side by side, shrunk to fit, wrapping onto new rows when they don't fit.
+        // Open editors sit below the row, labeled with their figure number.
+        diagramSection = `
+        <div class="figure-row mt-3 grid gap-3 items-start" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          ${figs.map((fig, i) => `<div data-figure-id="${fig.id}" class="min-w-0">${figureBoxHTML(fig, i)}</div>`).join('')}
+        </div>
+        ${figs.map((fig, i) => fig.open ? `
+        <div class="no-print mt-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-1">Editing figure ${i + 1} of ${figs.length}</div>
+          ${renderDiagramControlsHTML(prob, fig)}
+        </div>` : '').join('')}`;
+      }
+      return diagramSection;
+    }
+
     function renderProblemCardHTML(prob, index) {
         const qType = prob.qType || 'open';
         const isActiveCard = prob.id === activeProblemId;
         const figs = prob.figures || [];
-        const many = figs.length > 1;
-        // One figure box: the drawing plus its Edit / Copy PNG / Remove buttons
-        const figureBoxHTML = (fig, i) => `
-            <div class="figure-box border ${many && fig.open ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200'} rounded-lg bg-white p-2 flex flex-col items-center min-w-0">
-              <div id="svg-host-${fig.id}" class="w-full flex justify-center" ondblclick="toggleDiagramControls('${fig.id}')" title="Double-click figure to toggle editor">
-                ${generateGeometrySVG(fig.diagram, fig.id)}
-              </div>
-              <div class="no-print w-full pt-1.5 mt-1 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <button onclick="toggleDiagramControls('${fig.id}')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
-                  ${fig.open ? 'Done Editing' : (many ? `Edit Figure ${i + 1}` : 'Edit Figure')}
-                </button>
-                <span class="flex items-center gap-1">
-                  <button onclick="copyDiagramAsPNG('${fig.id}')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition cursor-pointer" title="Copy PNG to paste into Otus, Wayground, or Google Forms">
-                    Copy PNG
-                  </button>
-                  <button onclick="removeFigure('${fig.id}')" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 px-1.5 py-0.5 rounded transition cursor-pointer" title="Remove this figure (Undo brings it back)">
-                    Remove
-                  </button>
-                </span>
-              </div>
-            </div>`;
-        let diagramSection = '';
-        if (figs.length === 1) {
-          // One figure: the figure with its editor beside it (wide pages) or below it
-          const fig = figs[0];
-          diagramSection = `
-          <div class="mt-3 flex flex-col ${worksheetColumns === 2 ? '' : 'md:flex-row'} items-start gap-3" data-figure-id="${fig.id}">
-            ${figureBoxHTML(fig, 0)}
-            ${fig.open ? renderDiagramControlsHTML(prob, fig) : ''}
-          </div>`;
-        } else if (many) {
-          // Several figures (Step 3.1): side by side, shrunk to fit, wrapping onto new rows when they don't fit.
-          // Open editors sit below the row, labeled with their figure number.
-          diagramSection = `
-          <div class="figure-row mt-3 grid gap-3 items-start" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
-            ${figs.map((fig, i) => `<div data-figure-id="${fig.id}" class="min-w-0">${figureBoxHTML(fig, i)}</div>`).join('')}
-          </div>
-          ${figs.map((fig, i) => fig.open ? `
-          <div class="no-print mt-2">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-1">Editing figure ${i + 1} of ${figs.length}</div>
-            ${renderDiagramControlsHTML(prob, fig)}
-          </div>` : '').join('')}`;
-        }
+        const diagramSection = renderFigureListHTML(prob, figs);
         const hasFigure = figs.length > 0;
 
         return `

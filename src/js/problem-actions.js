@@ -20,7 +20,7 @@
       commitChange('all', () => {
         const copy = JSON.parse(JSON.stringify(problems[idx]));
         copy.id = 'prob-' + Date.now();
-        copy.figures = (copy.figures || []).map(f => ({ ...f, id: newFigureId(), open: false }));
+        figureLists(copy).forEach(o => o.list.forEach(f => { f.id = newFigureId(); f.open = false; }));
         problems.splice(idx + 1, 0, copy);
         activeProblemId = copy.id;
       });
@@ -93,7 +93,7 @@
           prob.matchPairs.push({ left: '', right: '', answerLetter: nextLetter });
         } else if (kind === 'multipart') {
           if (prob.multiParts.length >= 6) return false;
-          prob.multiParts.push({ prompt: '', answer: '' });
+          prob.multiParts.push({ prompt: '', answer: '', figures: [] });
         } else if (kind === 'proof') {
           if (prob.proofRows.length >= 10) return false;
           prob.proofRows.push({ statement: '', reason: '', hideStatement: false, hideReason: true });
@@ -236,8 +236,22 @@
       if (!prob) return;
       const last = prob.figures[prob.figures.length - 1];
       commitChange(probId, () => {
-        prob.figures.forEach(f => { f.open = false; });   // one open editor per question
+        closeFiguresInProblem(prob);   // one open editor per question
         prob.figures.push(makeFigure(last ? last.diagram.shapeType : 'triangle'));
+      });
+      switchPaletteTab('geometry');
+    }
+
+    // A part's own "+ Figure" (Step 3.2): adds a figure under that part of a multi-part question
+    function addFigureToPart(probId, partIdx) {
+      const prob = problems.find(p => p.id === probId);
+      const part = prob && prob.multiParts && prob.multiParts[partIdx];
+      if (!part) return;
+      if (!Array.isArray(part.figures)) part.figures = [];
+      const last = part.figures[part.figures.length - 1];
+      commitChange(probId, () => {
+        closeFiguresInProblem(prob);
+        part.figures.push(makeFigure(last ? last.diagram.shapeType : 'triangle'));
       });
       switchPaletteTab('geometry');
     }
@@ -246,7 +260,7 @@
     function removeFigure(figId) {
       const ref = findFigure(figId);
       if (!ref) return;
-      commitChange(ref.prob.id, () => { ref.prob.figures.splice(ref.index, 1); });
+      commitChange(ref.prob.id, () => { ref.list.splice(ref.index, 1); });
       showToast('Figure removed. Press Undo to get it back.');
     }
 
@@ -271,24 +285,40 @@
       renderProblem(ref.prob.id);
     }
 
-    // Put a figure of this type in the question: changes the figure being edited (or the first one), or adds one if it has none.
+    // Which part of a multi-part question the cursor was last in, or -1 (then figures go to the question itself)
+    function activePartIndex(prob) {
+      if (!prob || prob.qType !== 'multipart' || !lastActiveEditable) return -1;
+      if (lastActiveEditable.getAttribute('data-prob-id') !== prob.id || lastActiveEditable.getAttribute('data-field') !== 'multiParts') return -1;
+      const idx = parseInt(lastActiveEditable.getAttribute('data-sub-idx'), 10);
+      return prob.multiParts[idx] ? idx : -1;
+    }
+
+    // Put a figure of this type in the question (or in part partIdx of a multi-part question):
+    // changes the figure being edited there (or the first one), or adds one if there is none.
     // Returns the figure so callers can adjust its settings.
-    function placeFigureInProblem(targetProb, shapeType) {
-      // Change the figure being edited in that question, or its first figure
-      let fig = targetProb.figures.find(f => f.open) || targetProb.figures[0];
-      problems.forEach(p => (p.figures || []).forEach(f => { f.open = false; }));   // keep the worksheet tidy: one open editor
+    function placeFigureInProblem(targetProb, shapeType, partIdx) {
+      const part = partIdx >= 0 ? targetProb.multiParts[partIdx] : null;
+      if (part && !Array.isArray(part.figures)) part.figures = [];
+      const list = part ? part.figures : targetProb.figures;
+      let fig = list.find(f => f.open) || list[0];
+      problems.forEach(p => closeFiguresInProblem(p));   // keep the worksheet tidy: one open editor
       if (fig) fig.diagram = switchDiagramType(fig.diagram, shapeType);
-      else targetProb.figures.push(fig = makeFigure(shapeType));
+      else list.push(fig = makeFigure(shapeType));
       fig.open = true;
       return fig;
+    }
+
+    function partWords(partIdx) {
+      return partIdx >= 0 ? `, part (${String.fromCharCode(97 + partIdx)})` : '';
     }
 
     function insertDiagramInProblem(probId, shapeType) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
       if (!targetProb) return;
-      commitChange('all', () => { placeFigureInProblem(targetProb, shapeType); });
+      const partIdx = activePartIndex(targetProb);
+      commitChange('all', () => { placeFigureInProblem(targetProb, shapeType, partIdx); });
       switchPaletteTab('geometry');
-      showToast(`Inserted ${shapeType} diagram in Problem ${problems.indexOf(targetProb) + 1}`);
+      showToast(`Inserted ${shapeType} diagram in Problem ${problems.indexOf(targetProb) + 1}${partWords(partIdx)}`);
     }
 
     function insertDiagramInActiveProblem(shapeType) {
@@ -307,8 +337,9 @@
     function insertSimilarityDiagramInProblem(probId, simMode) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
       if (!targetProb) return;
+      const partIdx = activePartIndex(targetProb);
       commitChange('all', () => {
-        const diag = placeFigureInProblem(targetProb, 'simcong').diagram;
+        const diag = placeFigureInProblem(targetProb, 'simcong', partIdx).diagram;
         diag.simMode = simMode;
         if (simMode === 'shared') {
           diag.simTicks = true;

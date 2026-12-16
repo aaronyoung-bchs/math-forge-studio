@@ -8,6 +8,17 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16b
+*Roadmap Step 3.2 · commit (pending)*
+
+**Figures in each part of a multi-part question.**
+- Each part (a), (b), (c)… now has its own **+ Figure** button. A part can have no figure, one, or several side by side, like a question.
+- The figure appears right under its part's prompt. Its editor opens only when you add it or click Edit Figure, so long questions stay short while you work.
+- With the cursor in a part's prompt, inserting a figure from the Geometry palette or the / menu puts it in that part.
+- **Printing:** each part's prompt, figure and answer space stay together on one page. Part prompts no longer print with a gray box around them.
+- Duplicating a question copies its parts' figures as independent copies; deleting a part can be undone with its figure.
+- **Checked:** a 3-part question with figures on parts (a) and (c) only; palette insert into part (b) and into the question itself; remove, duplicate, delete a part and undo; reload; a real mouse drag on a part's figure; an older save loaded; student and answer-key PDFs of a 7-part, 2-question sheet with 8 figures, where a part that didn't fit moved to the next page whole. The figure check page still drew all 61 figures.
+
 ## Build 2026-12-16a
 *Roadmap Step 3.1 · commit 9bb53ed*
 

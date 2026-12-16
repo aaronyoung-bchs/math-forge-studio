@@ -5,7 +5,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-16a';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-16b';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -16,7 +16,7 @@
         const idx = problems.findIndex(p => p.id === a);
         if (idx !== -1) return `#${idx + 1}`;                 // problem ids → problem numbers
         const ref = a.startsWith('fig-') ? findFigure(a) : null;
-        if (ref) return `#${problems.indexOf(ref.prob) + 1} fig ${ref.index + 1}`;   // figure ids → problem and figure numbers
+        if (ref) return `#${problems.indexOf(ref.prob) + 1}${ref.partIndex >= 0 ? '(' + String.fromCharCode(97 + ref.partIndex) + ')' : ''} fig ${ref.index + 1}`;   // figure ids → problem (part) and figure numbers
         return a.length > 40 ? JSON.stringify(a.slice(0, 40) + '…') : JSON.stringify(a);
       }
       if (typeof a === 'number' || typeof a === 'boolean') return String(a);
@@ -49,7 +49,7 @@
     [
       'addProblemBlock', 'duplicateProblem', 'moveProblem', 'deleteProblem', 'changeQuestionType', 'updateProblemProp',
       'addTemplateItem', 'removeTemplateItem', 'toggleProofBlank', 'setMatchAnswer', 'resetToBlankWorksheet', 'undoLastAction',
-      'addFigureToProblem', 'removeFigure', 'toggleDiagramControls', 'insertDiagramInProblem', 'insertSimilarityDiagramInProblem',
+      'addFigureToProblem', 'addFigureToPart', 'removeFigure', 'toggleDiagramControls', 'insertDiagramInProblem', 'insertSimilarityDiagramInProblem',
       'updateDiagramProp', 'updateTableOrMatrixCell', 'addIrregularVertex', 'removeIrregularVertex', 'adjustParallelLines',
       'adjustTransversals', 'selectParallelIntersection', 'updateParallelIntersectionAngle', 'addCoordPoint', 'updateCoordPoint',
       'removeCoordPoint', 'addCoordCurve', 'removeCoordCurve', 'updateCoordCurve', 'updateGraphScaleProp', 'setWorksheetColumns',
@@ -157,7 +157,7 @@
     function buildCompactReport(maxSteps) {
       const clean = (s) => String(s).replace(/[{}]/g, '');
       const mins = ((performance.now() - PAGE_START) / 60000).toFixed(1);
-      const probs = problems.map((p, i) => `${i + 1}:${p.qType || 'open'}${(p.figures || []).map(f => '/' + f.diagram.shapeType).join('')}`).join(' ');
+      const probs = problems.map((p, i) => `${i + 1}:${p.qType || 'open'}${figureLists(p).map(o => o.list.map(f => '/' + (o.partIndex >= 0 ? String.fromCharCode(97 + o.partIndex) + ':' : '') + f.diagram.shapeType).join('')).join('')}`).join(' ');
       const errs = recentErrors.length ? recentErrors.map(e => `${e.t} ${e.kind}: ${e.message.slice(0, 120)} ${e.where}`).join('\n') : 'none';
       const steps = recentActions.slice(-maxSteps).map(a => `${a.t} ${a.text}${a.count > 1 ? ` (x${a.count})` : ''}`).join('\n');
       return clean([
