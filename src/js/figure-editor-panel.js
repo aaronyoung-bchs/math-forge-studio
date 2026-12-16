@@ -553,7 +553,7 @@
           ` : ''}
 
           <!-- Plotted Points List -->
-          <div class="space-y-1 max-h-24 overflow-y-auto">
+          <div class="space-y-1 max-h-56 overflow-y-auto">
             ${(d.cpPoints || []).map((pt, idx) => `
               <div class="flex items-center gap-1.5 text-xs">
                 <button type="button" onclick="updateCoordPoint('${id}', ${idx}, 'open', ${pt.open ? 'false' : 'true'}); renderProblem(findFigure('${id}').prob.id)" title="${pt.open ? 'Open point (a hole). Click to fill it in.' : 'Closed point. Click to make it open (a hole).'}" class="w-6 h-6 shrink-0 rounded border border-slate-300 bg-white hover:bg-indigo-50 text-indigo-600 text-[15px] leading-none cursor-pointer">${pt.open ? '○' : '●'}</button>
@@ -564,6 +564,16 @@
                 <input type="number" value="${pt.y}" onchange="updateCoordPoint('${id}', ${idx}, 'y', this.value)" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-center"/>
                 <span>)</span>
                 <button type="button" onclick="removeCoordPoint('${id}', ${idx})" class="text-rose-500 font-bold ml-auto cursor-pointer">×</button>
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-600 -mt-0.5 mb-1" style="padding-left:1.9rem">
+                <label class="flex items-center gap-1">Draw as
+                  <select onchange="updateCoordPoint('${id}', ${idx}, 'vecFrom', this.value)" class="bg-white border border-slate-300 rounded px-1 py-0.5">
+                    <option value="" ${!Number.isInteger(pt.vecFrom) ? 'selected' : ''}>a point</option>
+                    <option value="-1" ${pt.vecFrom === -1 ? 'selected' : ''}>a vector from the origin</option>
+                    ${(d.cpPoints || []).map((other, j) => j === idx ? '' : `<option value="${j}" ${pt.vecFrom === j ? 'selected' : ''}>a vector from ${escapeXML(other.label ? other.label.replace(/vec\(\s*([^()]*?)\s*\)/g, '$1\u20D7') : `point ${j + 1}`)}</option>`).join('')}
+                  </select>
+                </label>
+                ${Number.isInteger(pt.vecFrom) ? `<label class="flex items-center gap-1 cursor-pointer" title="Dashed, e.g. for a resultant"><input type="checkbox" ${pt.vecDashed ? 'checked' : ''} onchange="updateCoordPoint('${id}', ${idx}, 'vecDashed', this.checked)" class="accent-indigo-600"/> Dashed</label><span class="text-slate-400" title="Type vec(u) in the label box to get u with an arrow over it">vec(u) → u⃗</span>` : ''}
               </div>
             `).join('')}
           </div>

@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16n
+*Roadmap Step 5.4 · commit (pending)*
+
+**Coordinate plane: vectors as arrows.**
+- Each point on a coordinate plane has a new **Draw as** setting: *a point*, *a vector from the origin*, or *a vector from* any other point. That makes head-to-tail sums like u + v: draw v from u's tip, then draw u + v from the origin with **Dashed** checked.
+- Type vec(u) in a vector's label to get u⃗. Longer names like vec(AB) get an arrow over the whole name.
+- Arrowheads stay the same size whatever the window, from −5..5 to −20..20 or a 0..100 y window.
+- A vector's label goes beside its arrow, on whichever side is farther from the other arrows, the axes and the axis numbers.
+- Drag the tip of a vector to move it. Removing a point that a vector started from makes that vector start at the origin.
+
+---
+
 ## Build 2026-12-16m
 *Roadmap Step 5.3 · commit c4880be*
 

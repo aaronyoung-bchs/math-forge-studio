@@ -64,6 +64,49 @@
       return dd === 1 ? sign + num : `${sign}${num}/${dd}`;
     }
 
+    // vec(u) in a vector's label becomes u⃗ (Step 4.1 notation). One letter gets a combining arrow; longer names
+    // like vec(AB) get a drawn arrow over the whole name, placed with the browser's text measurement.
+    let vecMeasureCtx = null;
+    function vectorLabelSVG(label, cx, baseY) {
+      const font = 'italic bold 12px "STIX Two Text", Georgia, serif';
+      const parts = [];
+      const re = /vec\(\s*([^()]*?)\s*\)/g;
+      let last = 0, m;
+      while ((m = re.exec(label))) {
+        if (m.index > last) parts.push({ text: label.slice(last, m.index), vec: false });
+        parts.push(m[1].length === 1 ? { text: m[1] + '\u20D7', vec: false } : { text: m[1], vec: true });
+        last = re.lastIndex;
+      }
+      if (last < label.length) parts.push({ text: label.slice(last), vec: false });
+      const plain = parts.map(q => q.text).join('');
+      let arrows = '';
+      if (parts.some(q => q.vec)) {
+        if (!vecMeasureCtx && typeof document !== 'undefined') vecMeasureCtx = document.createElement('canvas').getContext('2d');
+        const width = (t) => {
+          if (!vecMeasureCtx) return t.length * 6.6;
+          vecMeasureCtx.font = font;
+          return vecMeasureCtx.measureText(t).width;
+        };
+        const start = cx - width(plain) / 2;
+        let before = '';
+        parts.forEach(q => {
+          if (q.vec) {
+            const x1 = start + width(before) + 1, x2 = start + width(before + q.text) - 0.5, y = baseY - 11;
+            arrows += `<line x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x2 - 2).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-width="0.9"/><polygon points="${x2.toFixed(1)},${y.toFixed(1)} ${(x2 - 3.6).toFixed(1)},${(y - 1.9).toFixed(1)} ${(x2 - 3.6).toFixed(1)},${(y + 1.9).toFixed(1)}" fill="#1e293b"/>`;
+          }
+          before += q.text;
+        });
+      }
+      return `<text x="${cx.toFixed(1)}" y="${baseY.toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-style="italic" font-weight="bold" font-size="12" fill="#1e293b">${escapeXML(plain)}</text>${arrows}`;
+    }
+
+    // Distance from (px, py) to the segment (ax, ay)-(bx, by), in SVG px
+    function distToSegment(px, py, ax, ay, bx, by) {
+      const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+      const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+      return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+    }
+
     function generateCoordPlaneSVG(d, probId) {
       const W = getCoordWindow(d);
       const xTitle = String(d.cpXTitle || '').trim();
@@ -328,8 +371,48 @@
           : `<polyline points="${str}" fill="none" stroke="#4f46e5" stroke-width="1.8"/>`;
       }
 
+      // Step 5.4: a point can be a vector arrow. p.vecFrom: -1 = from the origin, n = from point n (missing = a plain point).
+      // The arrowhead is a fixed 10 px, so it stays the same size whatever the window.
+      const vecTail = (p, idx) => {
+        if (p.vecFrom === -1) return { x: 0, y: 0 };
+        if (Number.isInteger(p.vecFrom) && p.vecFrom !== idx && pts[p.vecFrom]) return pts[p.vecFrom];
+        return null;
+      };
       const ptsSVG = pts.map((p, idx) => {
         const px = toX(p.x), py = toY(p.y);
+        const tail = vecTail(p, idx);
+        if (tail) {
+          const tx = toX(tail.x), ty = toY(tail.y);
+          const dx = px - tx, dy = py - ty;
+          const len = Math.hypot(dx, dy);
+          const ux = len ? dx / len : 1, uy = len ? dy / len : 0;
+          const head = Math.min(10, len), half = 4.2;
+          const bx = px - ux * head, by = py - uy * head;   // where the shaft meets the head
+          const color = '#4f46e5';
+          const shaft = len > head ? `<line x1="${tx.toFixed(2)}" y1="${ty.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="${color}" stroke-width="2.2" ${p.vecDashed ? 'stroke-dasharray="5,3.5"' : ''}/>` : '';
+          const arrow = len > 0.5 ? `<polygon points="${px.toFixed(2)},${py.toFixed(2)} ${(bx - uy * half).toFixed(2)},${(by + ux * half).toFixed(2)} ${(bx + uy * half).toFixed(2)},${(by - ux * half).toFixed(2)}" fill="${color}"/>` : '';
+          // The label sits beside the middle of the arrow, on whichever side is farther from the other arrows,
+          // the axes and the x-axis numbers (which sit just under the axis)
+          const obstacles = [[xL, oy, xR, oy], [xL, oy + 9, xR, oy + 9], [ox, yT, ox, yB], [ox - 9, yT, ox - 9, yB]];
+          pts.forEach((q, j) => {
+            const t2 = j === idx ? null : vecTail(q, j);
+            if (t2) obstacles.push([toX(t2.x), toY(t2.y), toX(q.x), toY(q.y)]);
+          });
+          const clearance = (cx, cy) => Math.min(...obstacles.map(o => distToSegment(cx, cy, o[0], o[1], o[2], o[3])));
+          // Try both sides at the middle and a third of the way from each end; the middle wins ties
+          let pick = null, best = -1;
+          [0.5, 0.35, 0.65].forEach((t, k) => [1, -1].forEach(sgn => {
+            const cx = tx + dx * t - uy * 11 * sgn, cy = ty + dy * t + ux * 11 * sgn;
+            const score = Math.min(clearance(cx, cy), 14) - k * 0.5;
+            if (score > best) { best = score; pick = { x: cx, y: cy }; }
+          }));
+          const lx = pick.x, ly = pick.y + 4;
+          return `
+            ${shaft}${arrow}
+            ${p.label ? vectorLabelSVG(p.label, lx, ly) : ''}
+            ${probId ? `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7" fill="transparent" class="cursor-move" onmousedown="startSVGDrag(event, '${probId}', 'cp${idx}')" ontouchstart="startSVGDrag(event, '${probId}', 'cp${idx}')"/>` : ''}
+          `;
+        }
         return `
           <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${p.open ? 3.9 : 4.5}" fill="${p.open ? '#ffffff' : '#4f46e5'}" ${p.open ? 'stroke="#4f46e5" stroke-width="1.8"' : ''} class="${probId ? 'cursor-move' : ''}" ${probId ? `onmousedown="startSVGDrag(event, '${probId}', 'cp${idx}')" ontouchstart="startSVGDrag(event, '${probId}', 'cp${idx}')"` : ''}/>
           ${p.label ? `<text x="${(px + 6).toFixed(1)}" y="${(py - 6).toFixed(1)}" font-family="STIX Two Text, Georgia, serif" font-weight="bold" font-size="11" fill="#1e293b">${escapeXML(p.label)}</text>` : ''}

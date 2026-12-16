@@ -817,7 +817,15 @@
       const ref = findFigure(figId);
       const prob = ref && ref.prob;
       if (!ref || !ref.fig.diagram.cpPoints || !ref.fig.diagram.cpPoints[idx]) return;
-      ref.fig.diagram.cpPoints[idx][field] = (field === 'x' || field === 'y') ? Number(val) : (field === 'open' ? !!val : val);
+      if (field === 'vecFrom') {
+        // '' = a plain point, -1 = from the origin, n = from point n
+        if (val === '' || val === null) delete ref.fig.diagram.cpPoints[idx].vecFrom;
+        else ref.fig.diagram.cpPoints[idx].vecFrom = Number(val);
+        renderProblem(prob.id);
+        persistWorksheetToStorage();
+        return;
+      }
+      ref.fig.diagram.cpPoints[idx][field] = (field === 'x' || field === 'y') ? Number(val) : ((field === 'open' || field === 'vecDashed') ? !!val : val);
       refreshDiagramSVG(figId);
       persistWorksheetToStorage();
     }
@@ -827,6 +835,12 @@
       const prob = ref && ref.prob;
       if (!ref || !ref.fig.diagram.cpPoints) return;
       ref.fig.diagram.cpPoints.splice(idx, 1);
+      // Vectors drawn from the removed point start at the origin instead; later points move down one place
+      ref.fig.diagram.cpPoints.forEach(p => {
+        if (!Number.isInteger(p.vecFrom) || p.vecFrom < 0) return;
+        if (p.vecFrom === idx) p.vecFrom = -1;
+        else if (p.vecFrom > idx) p.vecFrom -= 1;
+      });
       renderProblem(prob.id);
       persistWorksheetToStorage();
     }
