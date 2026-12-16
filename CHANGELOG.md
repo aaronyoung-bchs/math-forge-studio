@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16j
-*Roadmap Step 4.4 · commit (pending)*
+*Roadmap Step 4.4 · commit 84052ea*
 
 **AP Statistics inference presets for multi-part questions.**
 - A multi-part question has a new **Preset** menu: *Hypothesis test* (state the hypotheses, name the test and check conditions, calculate the test statistic and p-value, conclude in context) and *Confidence interval* (define the parameter and confidence level, name the interval and check conditions, calculate the interval, interpret it in context). Each part's wording can be edited afterward.
