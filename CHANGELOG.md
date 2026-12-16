@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16n
-*Roadmap Step 5.4 · commit (pending)*
+*Roadmap Step 5.4 · commit 9a63f24*
 
 **Coordinate plane: vectors as arrows.**
 - Each point on a coordinate plane has a new **Draw as** setting: *a point*, *a vector from the origin*, or *a vector from* any other point. That makes head-to-tail sums like u + v: draw v from u's tip, then draw u + v from the origin with **Dashed** checked.
