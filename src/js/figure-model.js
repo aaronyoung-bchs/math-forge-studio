@@ -37,6 +37,7 @@
           { prompt: '', answer: '' },
           { prompt: '', answer: '' }
         ],
+        mpSpace: 'compact',   // Step 4.4: student space under each part: compact (1 line), medium, large (work box)
         proofGiven: '',
         proofProve: '',
         proofRows: [

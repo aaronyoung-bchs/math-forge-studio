@@ -26,7 +26,9 @@
       { cmd: '/match', label: 'Format: Two-Column Matching', cat: 'Format', run: (id) => changeQuestionType(id, 'matching') },
       { cmd: '/graph', label: 'Format: Side-by-Side Graphing', cat: 'Format', run: (id) => changeQuestionType(id, 'graphing') },
       { cmd: '/multi', label: 'Format: Multi-Part (a, b, c)', cat: 'Format', run: (id) => changeQuestionType(id, 'multipart') },
-      { cmd: '/proof', label: 'Format: Two-Column Proof', cat: 'Format', run: (id) => changeQuestionType(id, 'proof') }
+      { cmd: '/proof', label: 'Format: Two-Column Proof', cat: 'Format', run: (id) => changeQuestionType(id, 'proof') },
+      { cmd: '/hyptest', label: 'Hypothesis Test (4 parts)', cat: 'Stats', run: (id) => applyMultiPartPreset(id, 'hypothesis') },
+      { cmd: '/confint', label: 'Confidence Interval (4 parts)', cat: 'Stats', run: (id) => applyMultiPartPreset(id, 'interval') }
     ];
 
     let slashState = { open: false, probId: null, query: '', selectedIndex: 0, node: null, startOffset: 0, endOffset: 0 };

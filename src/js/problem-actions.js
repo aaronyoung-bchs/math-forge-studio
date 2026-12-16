@@ -60,6 +60,46 @@
       showToast(`Switched format to ${labels[newType] || newType}`);
     }
 
+    /*
+     * MULTI-PART PRESETS (Step 4.4): ready-made steps for AP Statistics inference.
+     * Plain labels on purpose; no curriculum's brand name.
+     */
+    const MULTIPART_PRESETS = {
+      hypothesis: {
+        label: 'Hypothesis test (4 parts)',
+        parts: [
+          'State the hypotheses and define the parameter in context.',
+          'Name the test and check the conditions.',
+          'Calculate the test statistic and the p-value.',
+          'Make a conclusion in context at the α = 0.05 significance level.'
+        ]
+      },
+      interval: {
+        label: 'Confidence interval (4 parts)',
+        parts: [
+          'Define the parameter in context and state the confidence level.',
+          'Name the interval and check the conditions.',
+          'Calculate the confidence interval.',
+          'Interpret the interval in context.'
+        ]
+      }
+    };
+
+    // Replace a multi-part question's parts with a preset. The stem is kept; Undo brings the old parts back.
+    function applyMultiPartPreset(probId, key) {
+      const preset = MULTIPART_PRESETS[key];
+      const prob = problems.find(p => p.id === probId);
+      if (!preset || !prob) return;
+      const hasText = html => String(html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;|\u200B/g, '').trim() !== '';
+      const hadWork = (prob.multiParts || []).some(part => hasText(part.prompt) || hasText(part.answer) || (part.figures || []).length);
+      commitChange(probId, () => {
+        prob.qType = 'multipart';
+        prob.multiParts = preset.parts.map(text => ({ prompt: escapeXML(text), answer: '', figures: [] }));
+        if (!prob.mpSpace || prob.mpSpace === 'compact') prob.mpSpace = 'large';
+      });
+      showToast(hadWork ? `${preset.label.replace(/ \(.*/, '')} preset added. Your old parts were replaced; press Undo to get them back.` : `${preset.label.replace(/ \(.*/, '')} preset added`);
+    }
+
     function updateProblemProp(probId, key, val) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;

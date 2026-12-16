@@ -8,6 +8,17 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16j
+*Roadmap Step 4.4 · commit (pending)*
+
+**AP Statistics inference presets for multi-part questions.**
+- A multi-part question has a new **Preset** menu: *Hypothesis test* (state the hypotheses, name the test and check conditions, calculate the test statistic and p-value, conclude in context) and *Confidence interval* (define the parameter and confidence level, name the interval and check conditions, calculate the interval, interpret it in context). Each part's wording can be edited afterward.
+- Shortcut: type `/hyptest` or `/confint` in a question to turn it into one of these.
+- A preset replaces the question's parts but keeps its stem. If the old parts had anything in them, a message says so, and Undo brings them back.
+- **Space per part:** multi-part questions now choose how much room students get under each part: 1 line (the old look, and still the default), Medium, or a Work box. The presets pick Work box.
+
+---
+
 ## Build 2026-12-16i
 *Roadmap Step 4.3 · commit 91e2ef8*
 

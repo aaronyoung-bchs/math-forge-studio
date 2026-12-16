@@ -211,10 +211,25 @@
 
       // 5. MULTI-PART QUESTION (a, b, c)
       if (qType === 'multipart') {
+        const mpSpace = prob.mpSpace || 'compact';
+        const partSpaceClass = { compact: 'h-10 border-b border-slate-300', medium: 'h-20', large: 'h-36 mt-1 border border-dashed border-slate-300 rounded-lg' }[mpSpace] || 'h-10 border-b border-slate-300';
         return `
-          <div class="no-print mt-2.5 flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+          <div class="no-print mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
             <span class="font-semibold text-slate-600">Sub-Questions (${prob.multiParts.length} parts)</span>
-            <button type="button" onclick="addTemplateItem('${id}', 'multipart')" class="text-indigo-700 hover:underline font-semibold cursor-pointer">+ Add Part (${String.fromCharCode(97 + prob.multiParts.length)})</button>
+            <label class="flex items-center gap-1 text-slate-500">Space per part:
+              <select onchange="updateProblemProp('${id}', 'mpSpace', this.value)" class="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-slate-700 font-medium">
+                <option value="compact" ${mpSpace === 'compact' ? 'selected' : ''}>1 line</option>
+                <option value="medium" ${mpSpace === 'medium' ? 'selected' : ''}>Medium</option>
+                <option value="large" ${mpSpace === 'large' ? 'selected' : ''}>Work box</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-1 text-slate-500" title="Replace the parts with a ready-made set of steps">Preset:
+              <select onchange="applyMultiPartPreset('${id}', this.value); this.value = ''" class="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-slate-700 font-medium">
+                <option value="">Choose…</option>
+                ${Object.entries(MULTIPART_PRESETS).map(([key, p]) => `<option value="${key}">${p.label}</option>`).join('')}
+              </select>
+            </label>
+            <button type="button" onclick="addTemplateItem('${id}', 'multipart')" class="ml-auto text-indigo-700 hover:underline font-semibold cursor-pointer">+ Add Part (${String.fromCharCode(97 + prob.multiParts.length)})</button>
           </div>
           <div class="mt-3 space-y-3 pl-2 border-l-2 border-indigo-200">
             ${prob.multiParts.map((part, idx) => {
@@ -229,7 +244,7 @@
                     ${prob.multiParts.length > 1 ? `<button type="button" onclick="removeTemplateItem('${id}', 'multipart', ${idx})" class="no-print text-slate-400 hover:text-rose-600 font-bold pt-1 cursor-pointer">×</button>` : ''}
                   </div>
                   ${partFigs.length ? `<div class="ml-7">${renderFigureListHTML(prob, partFigs)}</div>` : ''}
-                  <div class="${showAnswerKey ? 'hidden' : 'block'} h-10 ml-7 border-b border-slate-300"></div>
+                  <div class="${showAnswerKey ? 'hidden' : 'block'} ${partSpaceClass} ml-7"></div>
                   <div class="${showAnswerKey ? 'block' : 'hidden'} ml-7 rounded-md bg-rose-50/90 border border-rose-200 px-2.5 py-1.5">
                     <span class="text-[10px] font-bold uppercase text-rose-700 mr-1.5">(${partLetter}) Key:</span>
                     <span contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="multiParts" data-sub-idx="${idx}" data-sub-key="answer" data-placeholder="Answer for (${partLetter})..." oninput="handleSmartAutoFormat(this, event)" class="math-doc text-sm font-semibold text-rose-900 inline-block min-w-[120px]">${part.answer}</span>
