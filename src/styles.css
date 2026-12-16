@@ -30,6 +30,21 @@
       overflow: visible;
     }
 
+    /* Vector arrow: the shaft stops short of the right edge where the fixed-size head sits */
+    .geo-notation.geo-vec .geo-bar {
+      left: 0.04em;
+      width: calc(100% - 0.12em);
+    }
+    .geo-notation .geo-vec-head {
+      position: absolute;
+      top: 0.04em;
+      right: -0.08em;
+      width: 6px;
+      height: 6px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
     .geo-notation .geo-letters {
       display: inline-block;
       line-height: 1;

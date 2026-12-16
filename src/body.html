@@ -118,6 +118,9 @@
         <button id="tab-btn-calculus" onclick="switchPaletteTab('calculus')" class="palette-tab px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
           Calculus
         </button>
+        <button id="tab-btn-statistics" onclick="switchPaletteTab('statistics')" class="palette-tab px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Statistics
+        </button>
       </div>
 
       <!-- Right / Center: Active Tab Structures + Compact Symbol Popover -->
@@ -273,6 +276,29 @@
           <button onmousedown="event.preventDefault(); insertEvalBar('a', 'b')" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">|<sub>a</sub><sup>b</sup></button>
           <button onmousedown="event.preventDefault(); insertBigOp('∑', 'n=1', '∞')" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">∑<sub>n=1</sub><sup>∞</sup></button>
           <button onmousedown="event.preventDefault(); insertVector('x', 'y')" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">⟨x, y⟩</button>
+          <button onmousedown="event.preventDefault(); insertVectorArrow('v')" title="Vector arrow (type vec(v))" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer"><span class="geo-notation geo-vec" style="margin:0"><svg class="geo-bar" viewBox="0 0 40 7" preserveAspectRatio="none"><line x1="1" y1="4.5" x2="39" y2="4.5" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg><svg class="geo-vec-head" viewBox="0 0 6 7"><polyline points="1.2,2.3 5.2,4.5 1.2,6.7" fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg><span class="geo-letters">v</span></span></button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('î')" title="Unit vector i (type ihat then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">î</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('ĵ')" title="Unit vector j (type jhat then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">ĵ</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('k̂')" title="Unit vector k (type khat then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">k̂</button>
+          <button onmousedown="event.preventDefault(); insertNthDerivative('f', 'n')" title="nth derivative (type f^(n))" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">f<sup>(n)</sup></button>
+          <button onmousedown="event.preventDefault(); insertLimit('x', 'a⁺')" title="Right-hand limit (type lim x->a+ then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">lim<sub>x→a⁺</sub></button>
+          <button onmousedown="event.preventDefault(); insertLimit('x', 'a⁻')" title="Left-hand limit (type lim x->a- then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">lim<sub>x→a⁻</sub></button>
+        </div>
+
+        <!-- TAB 4: STATISTICS -->
+        <div id="palette-statistics" class="hidden flex flex-wrap items-center gap-1.5">
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('x̄')" title="Sample mean (type xbar then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">x̄</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('ȳ')" title="Mean of y (type ybar then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">ȳ</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('p̂')" title="Sample proportion (type phat then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">p̂</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('ŷ')" title="Predicted value (type yhat then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">ŷ</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('μ')" title="Population mean (type mu then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">μ</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('σ')" title="Population standard deviation (type sigma then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">σ</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('ρ')" title="Population correlation (type rho then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">ρ</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('χ²')" title="Chi-square (type chisq then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">χ²</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('Σ')" title="Sum (type Sigma then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">Σ</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('H₀')" title="Null hypothesis (type H_0 then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">H₀</button>
+          <button onmousedown="event.preventDefault(); insertTextAtCursor('Hₐ')" title="Alternative hypothesis (type H_a then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">Hₐ</button>
+          <button onmousedown="event.preventDefault(); insertFraction('x̄ − μ', 'σ')" title="Standardized score as a stacked fraction" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">z-score</button>
         </div>
       </div>
     </div>
@@ -437,6 +463,41 @@
             <button onclick="demoInsertShortcut('bigop', ['∑', 'n=1', '∞'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 flex items-center justify-between transition cursor-pointer">
               <code class="text-amber-700 font-semibold">sum_n=1^inf</code><span class="font-serif text-sm">→ ∑ Series</span>
             </button>
+            <button onclick="demoInsertShortcut('limit', ['x', 'a⁺'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-amber-700 font-semibold">lim x-&gt;a+  or  a-</code><span class="font-serif text-sm">→ One-sided limit</span>
+            </button>
+            <button onclick="demoInsertShortcut('nthderiv', ['f', 'n'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-amber-700 font-semibold">f^(n)  f^(4)</code><span class="font-serif text-sm">→ f<sup>(n)</sup></span>
+            </button>
+            <button onclick="demoInsertShortcut('vec', ['v'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-amber-700 font-semibold">vec(v)  vec(AB)</code><span class="font-serif text-sm">→ Vector arrow</span>
+            </button>
+            <button onclick="demoInsertShortcut('text', ['î ĵ'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-amber-700 font-semibold">ihat  jhat  khat</code><span class="font-serif text-sm">→ î ĵ k̂</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Statistics Section -->
+        <div>
+          <h3 class="font-bold uppercase tracking-wider text-rose-700 mb-2">Statistics Shortcuts (type, then a space)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+            <button onclick="demoInsertShortcut('text', ['x̄'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-rose-700 font-semibold">xbar  ybar</code><span class="font-serif text-sm">→ x̄  ȳ</span>
+            </button>
+            <button onclick="demoInsertShortcut('text', ['p̂'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-rose-700 font-semibold">phat  yhat  bhat</code><span class="font-serif text-sm">→ p̂  ŷ  b̂</span>
+            </button>
+            <button onclick="demoInsertShortcut('text', ['μ σ ρ'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-rose-700 font-semibold">mu  sigma  rho</code><span class="font-serif text-sm">→ μ  σ  ρ</span>
+            </button>
+            <button onclick="demoInsertShortcut('text', ['χ²'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-rose-700 font-semibold">chisq  Sigma  lambda</code><span class="font-serif text-sm">→ χ²  Σ  λ</span>
+            </button>
+            <button onclick="demoInsertShortcut('text', ['H₀'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-rose-700 font-semibold">H_0  H_a</code><span class="font-serif text-sm">→ H₀  Hₐ</span>
+            </button>
+            <div class="text-left p-2.5 rounded-lg border border-dashed border-slate-200 text-slate-500 text-[11px] leading-snug">These also work in figure labels and table cells, along with deg, pi, theta, &lt;= and the other symbol words.</div>
           </div>
         </div>
       </div>

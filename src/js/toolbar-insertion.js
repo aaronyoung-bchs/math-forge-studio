@@ -144,6 +144,24 @@
       insertHTMLAtCursor(createEvalBarHTML(lo, hi));
     }
 
+    // Vector arrow over letters (v⃗). In a figure label box it's written as letters with a combining arrow.
+    function insertVectorArrow(letters = 'v') {
+      if (lastFocusedDiagramInput && document.body.contains(lastFocusedDiagramInput)) {
+        insertTextAtCursor(Array.from(letters).map(ch => ch + '\u20D7').join(''));
+        return;
+      }
+      insertGeoNotation('vec', letters);
+    }
+
+    // nth derivative f⁽ⁿ⁾: an editable superscript in question boxes, superscript characters in a label box
+    function insertNthDerivative(fn = 'f', n = 'n') {
+      if (lastFocusedDiagramInput && document.body.contains(lastFocusedDiagramInput)) {
+        insertTextAtCursor(fn + '⁽' + (n === 'n' ? 'ⁿ' : n) + '⁾');
+        return;
+      }
+      insertHTMLAtCursor(`${escapeXML(fn)}<sup class="math-edit-slot" contenteditable="true">(${escapeXML(n)})</sup>&#8203;`);
+    }
+
     function insertVector(x, y) {
       insertHTMLAtCursor(createVectorHTML(x, y));
     }

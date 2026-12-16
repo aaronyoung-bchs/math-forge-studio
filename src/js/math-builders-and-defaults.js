@@ -15,6 +15,10 @@
         `;
       } else if (type === 'arc') {
         svgInner = `<path d="M 1 6 Q 20 1 39 6" fill="none" stroke="#0f172a" stroke-width="1.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+      } else if (type === 'vec') {
+        // Vector arrow (v⃗, AB⃗): the shaft stretches over the letters, the head keeps its size so it reads over a single letter
+        svgInner = `<line x1="1" y1="4.5" x2="39" y2="4.5" stroke="#0f172a" stroke-width="1.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+        return `<span class="geo-notation geo-vec" contenteditable="false"><svg class="geo-bar" viewBox="0 0 40 7" preserveAspectRatio="none">${svgInner}</svg><svg class="geo-vec-head" viewBox="0 0 6 7"><polyline points="1.2,2.3 5.2,4.5 1.2,6.7" fill="none" stroke="#0f172a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><span class="geo-letters" contenteditable="true">${escapeXML(letters)}</span></span>&#8203;`;
       }
       return `<span class="geo-notation" contenteditable="false"><svg class="geo-bar" viewBox="0 0 40 7" preserveAspectRatio="none">${svgInner}</svg><span class="geo-letters" contenteditable="true">${escapeXML(letters)}</span></span>&#8203;`;
     }
@@ -283,7 +287,7 @@
     }
 
     function switchPaletteTab(tabName) {
-      ['algebra', 'geometry', 'calculus'].forEach(t => {
+      ['algebra', 'geometry', 'calculus', 'statistics'].forEach(t => {
         const panel = document.getElementById(`palette-${t}`);
         const btn = document.getElementById(`tab-btn-${t}`);
         if (!panel || !btn) return;
@@ -346,6 +350,8 @@
       else if (type === 'limit') insertLimit(args[0], args[1]);
       else if (type === 'bigop') insertBigOp(args[0], args[1], args[2]);
       else if (type === 'text') insertTextAtCursor(args[0]);
+      else if (type === 'vec') insertVectorArrow(args[0]);
+      else if (type === 'nthderiv') insertNthDerivative(args[0], args[1]);
     }
 
     function syncProblemHTMLFromDOM(editableEl) {

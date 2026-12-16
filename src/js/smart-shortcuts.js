@@ -5,6 +5,81 @@
      */
     let lastAutoFormat = null;
 
+    /*
+     * STATISTICS & VECTOR MARKS (Step 4.1). A bar or hat is stored as the letter plus a Unicode combining mark, so the
+     * same text works in question boxes and figure labels (figure labels draw the marks themselves: drawLabelMarks).
+     * Hats only go on letters that use them (p̂, ŷ, b̂, î, ĵ, k̂, n̂, r̂, û), so "what " and "that " stay words. A number may come first (2î, 3x̄).
+     */
+    const BAR = '\u0304', HAT = '\u0302', VEC = '\u20D7';
+    const withMark = (letters, mark) => Array.from(letters).map(ch => (ch + mark).normalize('NFC')).join('');
+    const SUPERSCRIPT_CHARS = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', n: 'ⁿ', i: 'ⁱ', k: 'ᵏ', m: 'ᵐ', '+': '⁺', '-': '⁻', '(': '⁽', ')': '⁾' };
+    const toSuperscript = (s) => (Array.from(s).every(ch => SUPERSCRIPT_CHARS[ch]) ? Array.from(s).map(ch => SUPERSCRIPT_CHARS[ch]).join('') : null);
+
+    // Plain-text replacements, used in question boxes and figure labels. Each regex ends at the caret.
+    const PLAIN_SHORTCUTS = [
+      { regex: /(?<![A-Za-z])([A-Za-z])bar\s$/, rep: (m) => withMark(m[1], BAR) + ' ', label: (m) => `${m[1]}bar → ${withMark(m[1], BAR)}` },
+      { regex: /(?<![A-Za-z])([pybijknruPYBIJKNRU])hat\s$/, rep: (m) => withMark(m[1], HAT) + ' ', label: (m) => `${m[1]}hat → ${withMark(m[1], HAT)}` },
+      { regex: /\bchisq\s$/, rep: () => 'χ² ', label: () => 'chisq → χ²' },
+      { regex: /\bmu\s$/, rep: () => 'μ ', label: () => 'mu → μ' },
+      { regex: /\bsigma\s$/, rep: () => 'σ ', label: () => 'sigma → σ' },
+      { regex: /\bSigma\s$/, rep: () => 'Σ ', label: () => 'Sigma → Σ' },
+      { regex: /\brho\s$/, rep: () => 'ρ ', label: () => 'rho → ρ' },
+      { regex: /\blambda\s$/, rep: () => 'λ ', label: () => 'lambda → λ' },
+      { regex: /\bcong\s$/i, rep: () => '≅ ', label: () => 'cong → ≅' },
+      { regex: /~=\s$/, rep: () => '≅ ', label: () => '~= → ≅' },
+      { regex: /\bsim\s$/i, rep: () => '∼ ', label: () => 'sim → ∼' },
+      { regex: /\bperp\s$/i, rep: () => '⊥ ', label: () => 'perp → ⊥' },
+      { regex: /\bpara\s$/i, rep: () => '∥ ', label: () => 'para → ∥' },
+      { regex: /\/\/\s$/, rep: () => '∥ ', label: () => '// → ∥' },
+      { regex: /\bdeg\s$/i, rep: () => '° ', label: () => 'deg → °' },
+      { regex: /\bpi\s$/i, rep: () => 'π ', label: () => 'pi → π' },
+      { regex: /\btheta\s$/i, rep: () => 'θ ', label: () => 'theta → θ' },
+      { regex: /\balpha\s$/i, rep: () => 'α ', label: () => 'alpha → α' },
+      { regex: /\bbeta\s$/i, rep: () => 'β ', label: () => 'beta → β' },
+      { regex: /\binf\s$/i, rep: () => '∞ ', label: () => 'inf → ∞' },
+      { regex: /\bint\s$/i, rep: () => '∫ ', label: () => 'int → ∫' },
+      { regex: /\+-(\s)$/, rep: () => '± ', label: () => '+- → ±' },
+      { regex: /<=\s$/, rep: () => '≤ ', label: () => '<= → ≤' },
+      { regex: />=\s$/, rep: () => '≥ ', label: () => '>= → ≥' },
+      { regex: /!=\s$/, rep: () => '≠ ', label: () => '!= → ≠' },
+      { regex: /->\s$/, rep: () => '→ ', label: () => '-> → →' }
+    ];
+
+    // Figure label boxes get the same plain shortcuts, plus vec(v) and f^(n), written with Unicode marks.
+    // This runs before each box's own oninput handler (capture phase), so the figure redraws with the new text.
+    const LABEL_ONLY_SHORTCUTS = [
+      { regex: /\bvec\(([A-Za-z]{1,3})\)$/, rep: (m) => withMark(m[1], VEC), label: (m) => `vec(${m[1]}) → ${withMark(m[1], VEC)}` },
+      { regex: /([A-Za-z])\^\(([0-9nikm+-]{1,3})\)$/, rep: (m) => (toSuperscript(`(${m[2]})`) ? m[1] + toSuperscript(`(${m[2]})`) : null), label: (m) => `${m[1]}^(${m[2]}) → nth derivative` },
+      { regex: /\b([Aa]ngle|[Tt]ri)\s?([A-Z]{1,3})\s$/, rep: (m) => `${m[1].toLowerCase() === 'angle' ? '∠' : '△'}${m[2]} `, label: (m) => `${m[1]} ${m[2]}` }
+    ];
+
+    function applyLabelShortcuts(inp) {
+      if (!document.getElementById('toggle-autoreplace')?.checked) return;
+      const caret = inp.selectionStart;
+      if (caret == null || caret !== inp.selectionEnd) return;
+      const before = inp.value.slice(0, caret);
+      for (const rule of [...LABEL_ONLY_SHORTCUTS, ...PLAIN_SHORTCUTS]) {
+        const m = before.match(rule.regex);
+        if (!m) continue;
+        const rep = rule.rep(m);
+        if (rep == null) return;
+        const start = caret - m[0].length;
+        inp.value = inp.value.slice(0, start) + rep + inp.value.slice(caret);
+        inp.setSelectionRange(start + rep.length, start + rep.length);
+        showToast(`Auto-formatted: ${rule.label(m)}`);
+        return;
+      }
+    }
+
+    // Text boxes in a figure's settings panel are labels, except the equation box of a graph (it has its own syntax)
+    document.addEventListener('input', (e) => {
+      const inp = e.target;
+      if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'text' || !inp.closest('[data-fig-controls]')) return;
+      if (/'expr'/.test(inp.getAttribute('oninput') || '')) return;
+      if (e.inputType && !e.inputType.startsWith('insert')) return;
+      applyLabelShortcuts(inp);
+    }, true);
+
     function recordAutoFormat(editableEl, nodes, original) {
       const sel = window.getSelection();
       if (!sel || !sel.rangeCount || !nodes.length) return;
@@ -60,7 +135,12 @@
       const caret = range.startOffset;
       const before = text.slice(0, caret);
 
+      // Chrome drops a plain space left at the end of the text when the next letter is typed ("x̄ = 12" became "x̄= 12"),
+      // so a shortcut's trailing space is written as a non-breaking space, which Chrome keeps
+      const keepSpace = (str, nbsp) => (str.endsWith(' ') ? str.slice(0, -1) + nbsp : str);
+
       const replaceTextWithHTML = (matchLength, htmlString, toastMsg) => {
+        htmlString = keepSpace(htmlString, '&nbsp;');
         const start = caret - matchLength;
         const original = text.slice(start, caret);
         const r = document.createRange();
@@ -91,6 +171,7 @@
       };
 
       const replaceTextWithPlain = (matchLength, replacement, toastMsg) => {
+        replacement = keepSpace(replacement, '\u00A0');
         const start = caret - matchLength;
         const original = text.slice(start, caret);
         const r = document.createRange();
@@ -115,6 +196,18 @@
       if (geoMatch) {
         const kindMap = { seg: 'segment', ray: 'ray', line: 'line', arc: 'arc' };
         replaceTextWithHTML(geoMatch[0].length, createGeoHTML(kindMap[geoMatch[1]], geoMatch[2]), `Formatted ${geoMatch[1]}(${geoMatch[2]})`);
+        return;
+      }
+
+      // 1b. Vectors and nth derivatives: vec(v) → v⃗, f^(n) → f⁽ⁿ⁾
+      const vecMatch = before.match(/\bvec\(([A-Za-z]{1,3})\)$/);
+      if (vecMatch) {
+        replaceTextWithHTML(vecMatch[0].length, createGeoHTML('vec', vecMatch[1]), `Formatted vector ${vecMatch[1]}`);
+        return;
+      }
+      const nthDerivMatch = before.match(/([A-Za-z])\^\(([A-Za-z0-9+-]{1,3})\)$/);
+      if (nthDerivMatch) {
+        replaceTextWithHTML(nthDerivMatch[0].length, `${escapeXML(nthDerivMatch[1])}<sup class="math-edit-slot" contenteditable="true">(${escapeXML(nthDerivMatch[2])})</sup>&#8203;`, `Formatted ${nthDerivMatch[1]}^(${nthDerivMatch[2]})`);
         return;
       }
 
@@ -155,8 +248,11 @@
       // 4. Calculus Limits, Integrals, Summations, Derivatives (triggered by space)
       const limMatch = before.match(/\blim\s+([A-Za-z])->([^\s]+)\s$/i);
       if (limMatch) {
-        const target = limMatch[2].replace(/inf/i, '∞');
-        replaceTextWithHTML(limMatch[0].length, createLimitHTML(limMatch[1], target) + ' ', 'Formatted stacked limit');
+        let target = limMatch[2].replace(/inf/i, '∞');
+        // One-sided limits: lim x->2+ and lim x->2- put a small + or − after the number
+        const side = target.length > 1 && /[+-]$/.test(target) ? target.slice(-1) : '';
+        if (side) target = target.slice(0, -1) + (side === '+' ? '⁺' : '⁻');
+        replaceTextWithHTML(limMatch[0].length, createLimitHTML(limMatch[1], target) + ' ', side ? `Formatted ${side === '+' ? 'right' : 'left'}-hand limit` : 'Formatted stacked limit');
         return;
       }
 
@@ -231,32 +327,11 @@
         return;
       }
 
-      // 8b. Word & Operator Replacements triggered by trailing space
-      const wordRules = [
-        { regex: /\bcong\s$/i, rep: '≅ ', label: 'cong → ≅' },
-        { regex: /~=\s$/, rep: '≅ ', label: '~= → ≅' },
-        { regex: /\bsim\s$/i, rep: '∼ ', label: 'sim → ∼' },
-        { regex: /\bperp\s$/i, rep: '⊥ ', label: 'perp → ⊥' },
-        { regex: /\bpara\s$/i, rep: '∥ ', label: 'para → ∥' },
-        { regex: /\/\/\s$/, rep: '∥ ', label: '// → ∥' },
-        { regex: /\bdeg\s$/i, rep: '° ', label: 'deg → °' },
-        { regex: /\bpi\s$/i, rep: 'π ', label: 'pi → π' },
-        { regex: /\btheta\s$/i, rep: 'θ ', label: 'theta → θ' },
-        { regex: /\balpha\s$/i, rep: 'α ', label: 'alpha → α' },
-        { regex: /\bbeta\s$/i, rep: 'β ', label: 'beta → β' },
-        { regex: /\binf\s$/i, rep: '∞ ', label: 'inf → ∞' },
-        { regex: /\bint\s$/i, rep: '∫ ', label: 'int → ∫' },
-        { regex: /\+-(\s)$/, rep: '± ', label: '+- → ±' },
-        { regex: /<=\s$/, rep: '≤ ', label: '<= → ≤' },
-        { regex: />=\s$/, rep: '≥ ', label: '>= → ≥' },
-        { regex: /!=\s$/, rep: '≠ ', label: '!= → ≠' },
-        { regex: /->\s$/, rep: '→ ', label: '-> → →' }
-      ];
-
-      for (const rule of wordRules) {
+      // 8b. Word, Greek, statistics and operator replacements triggered by a trailing space (shared with figure labels)
+      for (const rule of PLAIN_SHORTCUTS) {
         const m = before.match(rule.regex);
         if (m) {
-          replaceTextWithPlain(m[0].length, rule.rep, `Auto-formatted: ${rule.label}`);
+          replaceTextWithPlain(m[0].length, rule.rep(m), `Auto-formatted: ${rule.label(m)}`);
           return;
         }
       }

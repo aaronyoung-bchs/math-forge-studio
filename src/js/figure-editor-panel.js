@@ -562,7 +562,7 @@
       }
 
       return `
-        <div class="no-print flex-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3">
+        <div data-fig-controls="true" class="no-print flex-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3">
           ${shapeSelector}
           ${specificControls}
         </div>

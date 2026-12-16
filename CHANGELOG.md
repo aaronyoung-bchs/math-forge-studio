@@ -8,6 +8,19 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16g
+*Roadmap Step 4.1 · commit (pending)*
+
+**Statistics and vector notation.**
+- **New Statistics tab** in the toolbar: x̄, ȳ, p̂, ŷ, μ, σ, ρ, χ², Σ, H₀, Hₐ and a z-score fraction.
+- **Typed shortcuts** (type the word, then a space): `xbar` → x̄, `phat` → p̂, `yhat` → ŷ, `bhat` → b̂, `mu` → μ, `sigma` → σ, `Sigma` → Σ, `rho` → ρ, `lambda` → λ, `chisq` → χ², `ihat` `jhat` `khat` → î ĵ k̂. A number can come first (`2ihat` → 2î). Everyday words like "what" and "that" are left alone.
+- **Vectors:** `vec(v)` → v⃗ and `vec(AB)` → AB⃗ with an arrow over the letters. The Calculus tab has buttons for v⃗, î, ĵ and k̂.
+- **Calculus:** `f^(n)` or `f^(4)` → f⁽ⁿ⁾ (nth derivative), and one-sided limits `lim x->2+` and `lim x->2-` (type a space after). Both are also buttons on the Calculus tab.
+- **Figure labels and table cells** now understand all of these shortcuts, plus the older ones (deg, pi, theta, <=, angle ABC and the rest). The bars, hats and arrows are drawn by the app, so they sit on their letters on screen, in print and in Copy PNG.
+- **Spacing fix:** the space you type after a shortcut is now kept. Before, typing "pi r" gave "πr"; now it gives "π r", and "xbar = 12" keeps its space.
+
+---
+
 ## Build 2026-12-16f
 *Stress test fixes · commit 2e2a3c3*
 

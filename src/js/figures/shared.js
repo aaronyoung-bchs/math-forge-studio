@@ -6,7 +6,100 @@
 
     // Keep labels inside the figure (Step 2.4). Widths are estimates: serif digits and letters run about half the font size.
     function estimateTextWidth(text, fontSize) {
-      return String(text || '').length * fontSize * 0.55;
+      return String(text || '').replace(LABEL_MARK_RE_G, '').length * fontSize * 0.55;
+    }
+
+    /*
+     * LABEL MARKS (Step 4.1). Labels store bars, hats and vector arrows as Unicode combining marks after a letter
+     * (x + U+0304 = x̄, p + U+0302 = p̂, v + U+20D7 = v⃗). Fonts place those marks unreliably in SVG text (the math
+     * font has no vector arrow at all), so the marks are taken out of the text and drawn as lines over the letters,
+     * measured with the same font the label uses.
+     */
+    const LABEL_MARK_RE = /[\u0302\u0304\u0305\u20D7]/;
+    const LABEL_MARK_RE_G = /[\u0302\u0304\u0305\u20D7]/g;
+    let labelMeasureCtx = null;
+
+    function measureLabelText(text, font) {
+      if (!labelMeasureCtx) labelMeasureCtx = document.createElement('canvas').getContext('2d');
+      labelMeasureCtx.font = font;
+      return labelMeasureCtx.measureText(text).width;
+    }
+
+    // Marks are placed by measuring the math font, so redraw once the web font has loaded
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (typeof problems !== 'undefined' && typeof renderProblems === 'function' && LABEL_MARK_RE.test(JSON.stringify(problems))) renderProblems();
+      });
+    }
+
+    function unescapeXML(str) {
+      return String(str).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+    }
+
+    // The math font has no small superscript parentheses, so f⁽ⁿ⁾ in a label is drawn as raised small text instead
+    const SUPERSCRIPT_RUN_RE = /⁽[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿⁱᵏᵐ⁺⁻]+⁾/g;
+    const FROM_SUPERSCRIPT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', 'ⁿ': 'n', 'ⁱ': 'i', 'ᵏ': 'k', 'ᵐ': 'm', '⁺': '+', '⁻': '−' };
+
+    function drawLabelSuperscripts(svg) {
+      return svg.replace(/<text([^>]*)>([^<]*⁽[^<]*)<\/text>/g, (whole, attrs, inner) =>
+        `<text${attrs}>${inner.replace(SUPERSCRIPT_RUN_RE, (run) => `<tspan font-size="70%" baseline-shift="super">(${Array.from(run.slice(1, -1)).map(ch => FROM_SUPERSCRIPT[ch]).join('')})</tspan>`)}</text>`);
+    }
+
+    function drawLabelMarks(svg) {
+      if (svg && svg.includes('⁽')) svg = drawLabelSuperscripts(svg);
+      if (!svg || !LABEL_MARK_RE.test(svg)) return svg;
+      return svg.replace(/<text([^>]*)>([^<]*)<\/text>/g, (whole, attrs, inner) => {
+        if (!LABEL_MARK_RE.test(inner) || /\btransform=/.test(attrs)) return whole;
+        const attr = (name, fallback) => { const m = attrs.match(new RegExp('(?:^|\\s)' + name + '="([^"]*)"')); return m ? m[1] : fallback; };
+        const x = parseFloat(attr('x', '0')), y = parseFloat(attr('y', '0'));
+        const size = parseFloat(attr('font-size', '12')) || 12;
+        const weight = attr('font-weight', 'normal'), style = attr('font-style', 'normal');
+        const anchor = attr('text-anchor', 'start');
+        const color = attr('fill', '#0f172a');
+
+        // Split into plain letters, remembering which mark each letter carries
+        const chars = [], marks = [];
+        for (const ch of unescapeXML(inner)) {
+          if (LABEL_MARK_RE.test(ch)) { if (chars.length) marks[chars.length - 1] = ch === '\u0305' ? '\u0304' : ch; }
+          else chars.push(ch);
+        }
+        const clean = chars.join('');
+        const font = `${style === 'italic' ? 'italic ' : ''}${weight === 'bold' ? 'bold ' : ''}${size}px "STIX Two Text", Georgia, serif`;
+        const total = measureLabelText(clean, font);
+        const x0 = anchor === 'middle' ? x - total / 2 : anchor === 'end' ? x - total : x;
+        const slant = style === 'italic' ? 0.1 * size : 0;
+        const sw = Math.max(0.8, size * 0.065).toFixed(2);
+
+        let extra = '';
+        for (let i = 0; i < chars.length; i++) {
+          const mark = marks[i];
+          if (!mark) continue;
+          let j = i;
+          while (j + 1 < chars.length && marks[j + 1] === mark) j++;   // neighbours with the same mark share one (AB⃗)
+          const left = x0 + measureLabelText(chars.slice(0, i).join(''), font) + slant;
+          const right = x0 + measureLabelText(chars.slice(0, j + 1).join(''), font) + slant;
+          const group = chars.slice(i, j + 1).join('');
+          const tall = /[A-Z0-9bdfhklt\u03b2\u03b4\u03b8\u03bb]/.test(group);
+          const top = y - (tall ? 0.69 : 0.47) * size;      // top of the letters
+          const cx = (left + right) / 2;
+          if (mark === '\u0304') {
+            const ly = (top - 0.13 * size).toFixed(1);
+            extra += `<line x1="${(left + 0.06 * size).toFixed(1)}" y1="${ly}" x2="${(right - 0.03 * size).toFixed(1)}" y2="${ly}" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>`;
+          } else if (mark === '\u0302') {
+            const half = Math.min(0.2 * size, Math.max(0.14 * size, (right - left) * 0.32));
+            const base = top - 0.08 * size, peak = top - 0.23 * size;
+            extra += `<polyline points="${(cx - half).toFixed(1)},${base.toFixed(1)} ${cx.toFixed(1)},${peak.toFixed(1)} ${(cx + half).toFixed(1)},${base.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+          } else {
+            const ay = top - 0.17 * size;
+            const l = Math.min(left + 0.02 * size, cx - 0.25 * size), r = Math.max(right, cx + 0.25 * size);
+            const h = 0.13 * size;
+            extra += `<line x1="${l.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${r.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>` +
+              `<polyline points="${(r - h * 1.3).toFixed(1)},${(ay - h).toFixed(1)} ${r.toFixed(1)},${ay.toFixed(1)} ${(r - h * 1.3).toFixed(1)},${(ay + h).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+          }
+          i = j;
+        }
+        return `<text${attrs}>${escapeXML(clean)}</text>${extra}`;
+      });
     }
 
     function clampLabelX(x, anchor, text, fontSize, maxX = 280, minX = 3) {
@@ -69,7 +162,12 @@
 
     const coordPlaneSVGCache = new Map();   // probId → { key, svg }
 
+    // Every figure is drawn through here, so label marks (x̄, p̂, v⃗) are added in one place
     function generateGeometrySVG(d, probId = '') {
+      return drawLabelMarks(generateFigureSVG(d, probId));
+    }
+
+    function generateFigureSVG(d, probId = '') {
       if (!d) return '';
       const t = d.shapeType || 'triangle';
       if (t === 'quadrilateral') return generateQuadrilateralSVG(d, probId);
