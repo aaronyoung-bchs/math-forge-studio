@@ -194,6 +194,7 @@
       if (t === 'dotplot') return generateDotplotSVG(d);
       if (t === 'histogram') return generateHistogramSVG(d);
       if (t === 'stemleaf') return generateStemLeafSVG(d);
+      if (t === 'distcurve') return generateDistCurveSVG(d);
       if (t === 'simcong') return generateSimilarityCongruenceSVG(d, probId);
       return generateTriangleSVG(d, probId);
     }

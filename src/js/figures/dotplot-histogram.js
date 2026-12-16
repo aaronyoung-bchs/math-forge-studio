@@ -184,5 +184,6 @@
       if (d.shapeType === 'dotplot') return dotplotSummaryLine(d);
       if (d.shapeType === 'histogram') return histogramSummaryLine(d);
       if (d.shapeType === 'stemleaf') return stemLeafSummaryLine(d);
+      if (d.shapeType === 'distcurve') return distCurveSummaryLine(d);
       return '';
     }

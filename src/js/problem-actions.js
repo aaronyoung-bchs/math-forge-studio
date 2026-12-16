@@ -463,8 +463,10 @@
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => { placeFigureInProblem(targetProb, shapeType, target); });
-      switchPaletteTab('geometry');
-      showToast(`Inserted ${shapeType} diagram in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+      // Statistics figures keep the Statistics tab open (it used to jump back to Geometry)
+      const statNames = { boxplot: 'a boxplot', dotplot: 'a dotplot', histogram: 'a histogram', stemleaf: 'a stem-and-leaf plot', distcurve: 'a normal curve' };
+      if (!statNames[shapeType]) switchPaletteTab('geometry');
+      showToast(`Inserted ${statNames[shapeType] || `${shapeType} diagram`} in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
     }
 
     function insertDiagramInActiveProblem(shapeType) {
@@ -478,6 +480,19 @@
       if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
       if (!targetProb) return;
       insertDiagramInProblem(targetProb.id, shapeType);
+    }
+
+    // Step 6.4: /tcurve is the Normal / t Curve figure set to a t curve (df 10, right of 2.228)
+    function insertTCurveInProblem(probId) {
+      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => {
+        const diag = placeFigureInProblem(targetProb, 'distcurve', target).diagram;
+        diag.dcDist = 't';
+        diag.dcA = '2.228';
+      });
+      showToast(`Inserted a t curve in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
     }
 
     function insertSimilarityDiagramInProblem(probId, simMode) {

@@ -8,6 +8,24 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16s
+*Roadmap Step 6.4 · commit (pending)*
+
+**New figure: Normal / t Curve.**
+- On the Statistics toolbar tab (**Normal / t**), in the figure list, and available as /normal and /tcurve.
+- **Normal:** set the mean and SD. The axis is labeled at the mean and each SD, as values, z-scores, or both.
+- **t:** set the degrees of freedom. There's an optional dashed standard normal to compare with.
+- **Shading:** left of, right of, between, or two tails. Cutoff values are labeled in bold on the axis.
+- **68-95-99.7 marks:** dashed lines at each SD, with the percent in each region.
+- **The area stays off the worksheet** unless you tick **Show area on the worksheet**, so the figure doesn't give the answer away. The editor always shows it to you, to 4 decimal places, for your key.
+- If a cutoff is more than 5 SD from the mean, the editor asks whether it's a z-score and tells you the value to type.
+
+**Also:**
+- Adding a statistics figure from the Statistics tab no longer jumps the toolbar back to Geometry.
+- The confirmation message now names the figure ("Inserted a boxplot") instead of an internal name.
+
+---
+
 ## Build 2026-12-16r
 *Roadmap Step 6.3 · commit 695e786*
 

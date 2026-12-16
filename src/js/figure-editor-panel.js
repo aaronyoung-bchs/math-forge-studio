@@ -76,11 +76,12 @@
                 <option value="dotplot" ${st === 'dotplot' ? 'selected' : ''}>Dotplot</option>
                 <option value="histogram" ${st === 'histogram' ? 'selected' : ''}>Histogram</option>
                 <option value="stemleaf" ${st === 'stemleaf' ? 'selected' : ''}>Stem-and-Leaf Plot</option>
+                <option value="distcurve" ${st === 'distcurve' ? 'selected' : ''}>Normal / t Curve</option>
               </optgroup>
             </select>
           </div>
           <div class="flex items-center gap-2">
-            ${['table', 'matrix', 'boxplot', 'dotplot', 'histogram', 'stemleaf'].includes(st) ? '' : '<span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>'}
+            ${['table', 'matrix', 'boxplot', 'dotplot', 'histogram', 'stemleaf', 'distcurve'].includes(st) ? '' : '<span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>'}
             <button type="button" onclick="resetDiagramToDefaults('${id}')" class="text-[10px] font-semibold text-slate-500 hover:text-red-600 border border-slate-300 rounded px-1.5 py-0.5 bg-white cursor-pointer" title="Put this figure back to its starting settings (Undo can bring yours back)">Reset figure</button>
           </div>
         </div>
@@ -697,6 +698,30 @@
               ${box('x-axis title', 'hgAxisTitle', 'e.g. Score')}
             </div>
           `}
+        `;
+      } else if (st === 'distcurve') {
+        const isT = d.dcDist === 't';
+        const sh = d.dcShade || 'none';
+        const two = sh === 'between' || sh === 'outside';
+        const box = (label, prop, ph) => `<div><label class="block text-[10px] font-semibold text-slate-500">${label}</label><input data-diag-input="true" value="${escapeXML(String(d[prop] ?? ''))}" placeholder="${ph}" oninput="updateDiagramProp('${id}', '${prop}', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>`;
+        const sel = (label, prop, opts, rerender = true) => `<div><label class="block text-[10px] font-semibold text-slate-500">${label}</label><select onchange="updateDiagramProp('${id}', '${prop}', this.value, ${rerender})" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">${opts.map(([v, t]) => `<option value="${v}" ${String(d[prop]) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
+        const check = (prop, label) => `<label class="flex items-center gap-1 text-[11px] text-slate-700 cursor-pointer"><input type="checkbox" ${d[prop] ? 'checked' : ''} onchange="updateDiagramProp('${id}', '${prop}', this.checked, true)" class="accent-indigo-600"/> ${label}</label>`;
+        specificControls = `
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            ${sel('Curve', 'dcDist', [['normal', 'Normal'], ['t', 't']])}
+            ${isT ? box('Degrees of freedom', 'dcDF', '10') + '<div></div>' : box('Mean', 'dcMean', '0') + box('SD', 'dcSD', '1')}
+            ${sel('Shade', 'dcShade', [['none', 'None'], ['left', 'Left of'], ['right', 'Right of'], ['between', 'Between'], ['outside', 'Two tails']])}
+            ${sh === 'none' ? '<div></div>' : box(two ? 'Lower cutoff' : 'Cutoff', 'dcA', isT ? '2.228' : '1.96')}
+            ${two ? box('Upper cutoff', 'dcB', isT ? '2.228' : '1.96') : '<div></div>'}
+            ${isT ? '' : sel('Axis labels', 'dcLabels', [['values', 'Values'], ['z', 'z-scores'], ['both', 'Values and z'], ['none', 'None']], false)}
+            <div class="${isT ? 'col-span-3' : 'col-span-2'}">${box('Axis title', 'dcAxisTitle', isT ? 'blank = t (df = …)' : 'e.g. Height (in.)')}</div>
+          </div>
+          <div class="text-[10px] text-slate-500 mb-1">Cutoffs use the same units as the ${isT ? 't-axis' : 'mean (for z-scores, keep mean 0 and SD 1)'}. Two tails shades below the lower cutoff and above the upper one.</div>
+          <div id="stat-sum-${id}" class="text-[10px] text-slate-600 mb-2">${statFigureSummaryLine(d)}</div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1">
+            ${isT ? check('dcCompareNormal', 'Dashed standard normal for comparison') : check('dcEmpirical', '68-95-99.7 marks')}
+            ${check('dcShowArea', 'Show area on the worksheet')}
+          </div>
         `;
       } else if (st === 'stemleaf') {
         const back = !!d.slBackToBack;

@@ -235,6 +235,19 @@
         slName2: '',
         slLeafUnit: '1',      // the place value of the leaf digit: 1 (74 → 7 | 4), 0.1, 10 …
         slKey: '',            // blank = automatic, e.g. "Key: 7 | 4 = 74"
+        // Normal / t curve settings (Step 6.4). Cutoffs are in the same units as the mean (t units for a t curve).
+        dcDist: 'normal',     // 'normal' | 't'
+        dcMean: '0',
+        dcSD: '1',
+        dcDF: '10',
+        dcShade: 'right',     // 'none' | 'left' | 'right' | 'between' | 'outside' (two tails)
+        dcA: '1.96',          // the cutoff for left/right; the lower cutoff for between/outside
+        dcB: '',              // the upper cutoff for between/outside
+        dcLabels: 'values',   // 'values' | 'z' | 'both' | 'none'
+        dcEmpirical: false,   // 68-95-99.7 marks
+        dcCompareNormal: false,
+        dcShowArea: false,    // print the shaded area on the worksheet (off: it would give the answer away)
+        dcAxisTitle: '',
         // Matrix settings (up to 6x6)
         matRows: 2,
         matCols: 2,
