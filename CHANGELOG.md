@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16p
-*Roadmap Step 6.1 · commit (pending)*
+*Roadmap Step 6.1 · commit 0814222*
 
 **New figure: Boxplot.** This starts Phase 6, statistics figures.
 - Add one from the **Statistics** toolbar tab (the new **Boxplot** button), from the figure list, or by typing /boxplot.
