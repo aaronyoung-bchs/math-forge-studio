@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16r
-*Roadmap Step 6.3 · commit (pending)*
+*Roadmap Step 6.3 · commit 695e786*
 
 **New figure: Stem-and-Leaf Plot.**
 - On the Statistics toolbar tab (**Stem & Leaf**), in the figure list, and available as /stemleaf. Paste data from a spreadsheet or type it.
