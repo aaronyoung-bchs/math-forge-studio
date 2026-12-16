@@ -87,6 +87,15 @@
             ${prob.matchPairs.map((pair, idx) => {
               const letter = String.fromCharCode(65 + idx);
               const ansVal = showAnswerKey ? escapeXML(pair.answerLetter || '') : '';
+              // Step 3.3: a small figure beside an item's text, on either side
+              const sideFigs = side => pair[side + 'Figures'] || [];
+              const matchFigHTML = side => sideFigs(side).map(f => `<div class="match-fig shrink-0">${renderFigureBoxHTML(f, { compact: true, highlight: f.open })}</div>`).join('');
+              const matchFigButton = side => sideFigs(side).length ? '' : `<button type="button" onclick="addFigureToMatchItem('${id}', ${idx}, '${side}')" title="Add a figure to ${side === 'left' ? 'item ' + (idx + 1) : 'choice ' + letter}" class="no-print shrink-0 text-[10px] font-semibold text-slate-400 hover:text-indigo-700 border border-transparent hover:border-slate-200 rounded px-1 py-0.5 cursor-pointer">+ Fig</button>`;
+              const openEditors = ['left', 'right'].flatMap(side => sideFigs(side).filter(f => f.open).map(f => `
+                  <div class="no-print col-span-12">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-1">Editing the figure for ${side === 'left' ? 'item ' + (idx + 1) : 'choice ' + letter}</div>
+                    ${renderDiagramControlsHTML(prob, f)}
+                  </div>`)).join('');
               return `
                 <div class="grid grid-cols-12 items-center gap-2">
                   <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex items-center gap-2">
@@ -96,7 +105,9 @@
                     ` : `
                       <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${idx + 1}.</span>
                     `}
-                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="left" data-placeholder="Left item ${idx + 1}..." oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.left}</div>
+                    ${matchFigHTML('left')}
+                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="left" data-placeholder="Left item ${idx + 1}..." oninput="handleSmartAutoFormat(this, event)" class="match-text math-doc flex-1 min-w-0 text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.left}</div>
+                    ${matchFigButton('left')}
                   </div>
 
                   ${isDrawLine ? `
@@ -109,9 +120,12 @@
 
                   <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex items-center gap-2">
                     <span class="font-serif font-bold text-sm text-slate-800 shrink-0">${letter}.</span>
-                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="right" data-placeholder="Right choice ${letter}..." oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.right}</div>
+                    ${matchFigHTML('right')}
+                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="right" data-placeholder="Right choice ${letter}..." oninput="handleSmartAutoFormat(this, event)" class="match-text math-doc flex-1 min-w-0 text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.right}</div>
+                    ${matchFigButton('right')}
                     ${prob.matchPairs.length > 2 ? `<button type="button" onclick="removeTemplateItem('${id}', 'matching', ${idx})" class="no-print text-slate-400 hover:text-rose-600 font-bold cursor-pointer">×</button>` : ''}
                   </div>
+                  ${openEditors}
                 </div>
               `;
             }).join('')}
@@ -294,30 +308,36 @@
       persistWorksheetToStorage();
     }
 
-    // A list of figures (a question's own, or one part's): one figure with its editor beside it,
-    // or several side by side (Step 3.1). Used by question cards and multi-part parts (Step 3.2).
-    function renderFigureListHTML(prob, figs) {
-      const many = figs.length > 1;
-      // One figure box: the drawing plus its Edit / Copy PNG / Remove buttons
-      const figureBoxHTML = (fig, i) => `
-          <div class="figure-box border ${many && fig.open ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200'} rounded-lg bg-white p-2 flex flex-col items-center min-w-0">
+    // One figure box: the drawing plus its Edit / Copy PNG / Remove buttons.
+    // compact (matching items, Step 3.3): a smaller drawing and only Edit / Remove.
+    function renderFigureBoxHTML(fig, opts) {
+      const o = opts || {};
+      return `
+          <div class="figure-box ${o.compact ? 'figure-box-compact' : ''} border ${o.highlight ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200'} rounded-lg bg-white ${o.compact ? 'p-1' : 'p-2'} flex flex-col items-center min-w-0">
             <div id="svg-host-${fig.id}" class="w-full flex justify-center" ondblclick="toggleDiagramControls('${fig.id}')" title="Double-click figure to toggle editor">
               ${generateGeometrySVG(fig.diagram, fig.id)}
             </div>
             <div class="no-print w-full pt-1.5 mt-1 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <button onclick="toggleDiagramControls('${fig.id}')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
-                ${fig.open ? 'Done Editing' : (many ? `Edit Figure ${i + 1}` : 'Edit Figure')}
+                ${fig.open ? 'Done Editing' : (o.compact ? 'Edit' : (o.editLabel || 'Edit Figure'))}
               </button>
               <span class="flex items-center gap-1">
-                <button onclick="copyDiagramAsPNG('${fig.id}')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition cursor-pointer" title="Copy PNG to paste into Otus, Wayground, or Google Forms">
+                ${o.compact ? '' : `<button onclick="copyDiagramAsPNG('${fig.id}')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition cursor-pointer" title="Copy PNG to paste into Otus, Wayground, or Google Forms">
                   Copy PNG
-                </button>
+                </button>`}
                 <button onclick="removeFigure('${fig.id}')" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 px-1.5 py-0.5 rounded transition cursor-pointer" title="Remove this figure (Undo brings it back)">
                   Remove
                 </button>
               </span>
             </div>
           </div>`;
+    }
+
+    // A list of figures (a question's own, or one part's): one figure with its editor beside it,
+    // or several side by side (Step 3.1). Used by question cards and multi-part parts (Step 3.2).
+    function renderFigureListHTML(prob, figs) {
+      const many = figs.length > 1;
+      const figureBoxHTML = (fig, i) => renderFigureBoxHTML(fig, { highlight: many && fig.open, editLabel: many ? `Edit Figure ${i + 1}` : 'Edit Figure' });
       let diagramSection = '';
       if (figs.length === 1) {
         // One figure: the figure with its editor beside it (wide pages) or below it

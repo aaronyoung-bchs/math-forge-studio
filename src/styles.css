@@ -240,6 +240,11 @@
     /* Drag handles: a finger on a handle drags it instead of scrolling the page */
     svg .cursor-move { touch-action: none; }
 
+    /* Matching items (Step 3.3): small figures, so 6 rows fit on a page */
+    .match-fig svg {
+      width: 150px !important;
+      height: auto !important;
+    }
     @media print {
       body {
         background: #ffffff !important;
@@ -273,6 +278,12 @@
       .figure-box,
       .mp-part {
         break-inside: avoid;
+      }
+      .match-fig ~ .match-text:empty {
+        display: none !important;
+      }
+      .match-text {
+        border-color: transparent !important;
       }
       .mp-part-prompt {
         border-color: transparent !important;

@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16c
+*Roadmap Step 3.3 · commit (pending)*
+
+**Figures in matching questions.**
+- Every matching item and every choice has a small **+ Fig** button. It puts a small figure beside the item's text, in place of the text or alongside it. Each item can have one figure, on either side.
+- Matching figures are drawn at about half size, so a 6-row picture-to-word set fits on one page with the title.
+- The first matching figure is a plain hexagon with no labels. Each new one copies the settings of the figure above it, so a vocabulary set stays alike; change only the number of sides.
+- **🔀 Shuffle right column** moves a choice's figure along with its text, and the answer key still follows.
+- With the cursor in an item or choice, inserting a figure from the Geometry palette or the / menu puts it there.
+- **Printing:** an empty text box beside a figure doesn't print, and matching text boxes no longer print with a gray border.
+- **Checked:** the polygon vocabulary set (6 polygons matched to 6 names) built, shuffled (answer key still correct, no item kept its own letter, a choice's figure moved with its name) and undone; palette insert into a choice; duplicate, delete a row and undo; reload; real mouse drags on a shrunk figure (dragging halfway to the center halved the size); student and answer-key PDFs, including draw-lines style with pictures on the right. The figure check page still drew all 61 figures.
+
 ## Build 2026-12-16b
 *Roadmap Step 3.2 · commit e0dab2b*
 

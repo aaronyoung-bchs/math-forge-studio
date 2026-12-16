@@ -145,7 +145,8 @@
       if (!best) return;
       commitChange(probId, () => {
         const oldRights = pairs.map(p => p.right);
-        best.forEach((oldIdx, k) => { pairs[k].right = oldRights[oldIdx]; });
+        const oldFigs = pairs.map(p => p.rightFigures || []);   // a choice's figure moves with its text (Step 3.3)
+        best.forEach((oldIdx, k) => { pairs[k].right = oldRights[oldIdx]; pairs[k].rightFigures = oldFigs[oldIdx]; });
         pairs.forEach((p, i) => {
           if (answers[i] !== -1) p.answerLetter = String.fromCharCode(65 + best.indexOf(answers[i]));
         });
@@ -242,6 +243,28 @@
       switchPaletteTab('geometry');
     }
 
+    // A matching item's own "+ Fig" (Step 3.3): one small figure beside the item's text, on either side.
+    // A new one copies the settings of the lowest figure already on that side (or either side), so a set of
+    // vocabulary pictures stays alike; the first is a plain hexagon with no labels.
+    function addFigureToMatchItem(probId, idx, side) {
+      const prob = problems.find(p => p.id === probId);
+      const pair = prob && prob.matchPairs && prob.matchPairs[idx];
+      if (!pair || (side !== 'left' && side !== 'right')) return;
+      const key = side + 'Figures';
+      if (!Array.isArray(pair[key])) pair[key] = [];
+      if (pair[key].length) return;   // one figure per item keeps the rows short
+      const owners = figureLists(prob).filter(o => o.pair && o.list.length);
+      const sameSide = owners.filter(o => o.side === side);
+      const model = (sameSide.length ? sameSide : owners).slice(-1)[0];
+      commitChange(probId, () => {
+        closeFiguresInProblem(prob);
+        const fig = model ? makeFigure(model.list[0].diagram.shapeType, JSON.parse(JSON.stringify(model.list[0].diagram))) : makeFigure('ngon');
+        if (!model) Object.assign(fig.diagram, { nSideLabel: '', nShowApothem: false });
+        pair[key].push(fig);
+      });
+      switchPaletteTab('geometry');
+    }
+
     // A part's own "+ Figure" (Step 3.2): adds a figure under that part of a multi-part question
     function addFigureToPart(probId, partIdx) {
       const prob = problems.find(p => p.id === probId);
@@ -285,21 +308,26 @@
       renderProblem(ref.prob.id);
     }
 
-    // Which part of a multi-part question the cursor was last in, or -1 (then figures go to the question itself)
-    function activePartIndex(prob) {
-      if (!prob || prob.qType !== 'multipart' || !lastActiveEditable) return -1;
-      if (lastActiveEditable.getAttribute('data-prob-id') !== prob.id || lastActiveEditable.getAttribute('data-field') !== 'multiParts') return -1;
+    // Where a palette or / insert should go: the part (Step 3.2) or matching item (Step 3.3) the cursor was last in,
+    // or null for the question itself. Returns that entry of figureLists().
+    function activeFigureTarget(prob) {
+      if (!prob || !lastActiveEditable || lastActiveEditable.getAttribute('data-prob-id') !== prob.id) return null;
+      const field = lastActiveEditable.getAttribute('data-field');
       const idx = parseInt(lastActiveEditable.getAttribute('data-sub-idx'), 10);
-      return prob.multiParts[idx] ? idx : -1;
+      const lists = figureLists(prob);
+      if (field === 'multiParts' && prob.qType === 'multipart') return lists.find(o => o.partIndex === idx) || null;
+      if (field === 'matchPairs' && prob.qType === 'matching') {
+        const side = lastActiveEditable.getAttribute('data-sub-key');
+        return lists.find(o => o.pair && o.pair === prob.matchPairs[idx] && o.side === side) || null;
+      }
+      return null;
     }
 
-    // Put a figure of this type in the question (or in part partIdx of a multi-part question):
+    // Put a figure of this type in the question (or in the given figure list of one of its parts or matching items):
     // changes the figure being edited there (or the first one), or adds one if there is none.
     // Returns the figure so callers can adjust its settings.
-    function placeFigureInProblem(targetProb, shapeType, partIdx) {
-      const part = partIdx >= 0 ? targetProb.multiParts[partIdx] : null;
-      if (part && !Array.isArray(part.figures)) part.figures = [];
-      const list = part ? part.figures : targetProb.figures;
+    function placeFigureInProblem(targetProb, shapeType, target) {
+      const list = target ? target.list : targetProb.figures;
       let fig = list.find(f => f.open) || list[0];
       problems.forEach(p => closeFiguresInProblem(p));   // keep the worksheet tidy: one open editor
       if (fig) fig.diagram = switchDiagramType(fig.diagram, shapeType);
@@ -308,17 +336,18 @@
       return fig;
     }
 
-    function partWords(partIdx) {
-      return partIdx >= 0 ? `, part (${String.fromCharCode(97 + partIdx)})` : '';
+    function targetWords(target) {
+      if (!target) return '';
+      return target.partIndex >= 0 ? `, part ${target.label}` : `, ${target.label}`;
     }
 
     function insertDiagramInProblem(probId, shapeType) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
       if (!targetProb) return;
-      const partIdx = activePartIndex(targetProb);
-      commitChange('all', () => { placeFigureInProblem(targetProb, shapeType, partIdx); });
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => { placeFigureInProblem(targetProb, shapeType, target); });
       switchPaletteTab('geometry');
-      showToast(`Inserted ${shapeType} diagram in Problem ${problems.indexOf(targetProb) + 1}${partWords(partIdx)}`);
+      showToast(`Inserted ${shapeType} diagram in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
     }
 
     function insertDiagramInActiveProblem(shapeType) {
@@ -337,9 +366,9 @@
     function insertSimilarityDiagramInProblem(probId, simMode) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
       if (!targetProb) return;
-      const partIdx = activePartIndex(targetProb);
+      const target = activeFigureTarget(targetProb);
       commitChange('all', () => {
-        const diag = placeFigureInProblem(targetProb, 'simcong', partIdx).diagram;
+        const diag = placeFigureInProblem(targetProb, 'simcong', target).diagram;
         diag.simMode = simMode;
         if (simMode === 'shared') {
           diag.simTicks = true;

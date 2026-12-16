@@ -51,23 +51,31 @@
       return { id: newFigureId(), open: true, diagram: switchDiagramType(existingDiagram, shapeType) };
     }
 
-    // Every figure list in a question: the question's own, then one per multi-part part (Step 3.2).
-    // partIndex is -1 for the question's own figures.
+    // Every figure list in a question: the question's own, one per multi-part part (Step 3.2),
+    // and one per side of each matching row (Step 3.3: pair.leftFigures / pair.rightFigures).
+    // label says where the list is ('' for the question, '(b)', 'item 2', 'choice C'); partIndex is -1 unless it's a part.
     function figureLists(prob) {
-      const lists = [{ list: prob.figures || [], part: null, partIndex: -1 }];
+      const lists = [{ list: prob.figures || [], label: '', part: null, partIndex: -1 }];
       (prob.multiParts || []).forEach((part, i) => {
         if (!Array.isArray(part.figures)) part.figures = [];
-        lists.push({ list: part.figures, part, partIndex: i });
+        lists.push({ list: part.figures, label: `(${String.fromCharCode(97 + i)})`, part, partIndex: i });
+      });
+      (prob.matchPairs || []).forEach((pair, i) => {
+        ['left', 'right'].forEach(side => {
+          const key = side + 'Figures';
+          if (!Array.isArray(pair[key])) pair[key] = [];
+          lists.push({ list: pair[key], label: side === 'left' ? `item ${i + 1}` : `choice ${String.fromCharCode(65 + i)}`, part: null, partIndex: -1, pair, side });
+        });
       });
       return lists;
     }
 
-    // Look up a figure by its id: { prob, fig, index, list, part, partIndex }, or null
+    // Look up a figure by its id: { prob, fig, index, list, label, part, partIndex, pair, side }, or null
     function findFigure(figId) {
       for (const prob of problems) {
         for (const owner of figureLists(prob)) {
           const i = owner.list.findIndex(f => f.id === figId);
-          if (i !== -1) return { prob, fig: owner.list[i], index: i, list: owner.list, part: owner.part, partIndex: owner.partIndex };
+          if (i !== -1) return { ...owner, prob, fig: owner.list[i], index: i };
         }
       }
       return null;
@@ -110,6 +118,14 @@
             return figures && figures.length ? { ...rest, figures: compactFigs(figures) } : rest;
           });
         }
+        if (Array.isArray(p.matchPairs)) {
+          out.matchPairs = p.matchPairs.map(pair => {
+            const { leftFigures, rightFigures, ...rest } = pair || {};
+            if (leftFigures && leftFigures.length) rest.leftFigures = compactFigs(leftFigures);
+            if (rightFigures && rightFigures.length) rest.rightFigures = compactFigs(rightFigures);
+            return rest;
+          });
+        }
         if (p.graphDiagram) out.graphDiagram = compactDiagram(p.graphDiagram);
         return out;
       });
@@ -138,6 +154,13 @@
         prob.figures = cleanFigs(prob.figures);
         if (Array.isArray(prob.multiParts)) {
           prob.multiParts = prob.multiParts.map(part => ({ prompt: '', answer: '', ...(part || {}), figures: cleanFigs(part && part.figures) }));
+        }
+        if (Array.isArray(prob.matchPairs)) {
+          prob.matchPairs = prob.matchPairs.map(pair => ({
+            left: '', right: '', answerLetter: '', ...(pair || {}),
+            leftFigures: cleanFigs(pair && pair.leftFigures),
+            rightFigures: cleanFigs(pair && pair.rightFigures)
+          }));
         }
         if (prob.graphDiagram) prob.graphDiagram = expandDiagram(prob.graphDiagram);
         return prob;
