@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16i
-*Roadmap Step 4.3 · commit (pending)*
+*Roadmap Step 4.3 · commit 91e2ef8*
 
 **Data tables and determinants.**
 - **Total row and Total column:** two new checkboxes in a data table's settings. The last row or column turns bold and is set off by a heavier line, and its header cell is labeled "Total" if it was empty.
