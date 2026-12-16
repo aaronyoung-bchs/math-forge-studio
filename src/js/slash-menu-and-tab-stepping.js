@@ -21,6 +21,7 @@
       { cmd: '/nl', label: 'Number Line', cat: 'Graph', run: (id) => insertDiagramInProblem(id, 'numberline') },
       { cmd: '/coord', label: 'Coordinate Plane', cat: 'Graph', run: (id) => insertDiagramInProblem(id, 'coordplane') },
       { cmd: '/table', label: 'Data Table (up to 6×6)', cat: 'Array', run: (id) => insertDiagramInProblem(id, 'table') },
+      { cmd: '/boxplot', label: 'Boxplot (up to 3 on one axis)', cat: 'Stats', run: (id) => insertDiagramInProblem(id, 'boxplot') },
       { cmd: '/matrix', label: 'Matrix [ ] (up to 6×6)', cat: 'Array', run: (id) => insertDiagramInProblem(id, 'matrix') },
       { cmd: '/mc', label: 'Format: Multiple Choice', cat: 'Format', run: (id) => changeQuestionType(id, 'mc') },
       { cmd: '/match', label: 'Format: Two-Column Matching', cat: 'Format', run: (id) => changeQuestionType(id, 'matching') },

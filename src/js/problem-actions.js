@@ -860,6 +860,45 @@
       persistWorksheetToStorage();
     }
 
+    // Step 6.1 boxplots. field is 'name', 'mode', 'data' or 'summary.min' (… q1, med, q3, max).
+    function updateBoxplot(figId, idx, field, val) {
+      const ref = findFigure(figId);
+      if (!ref || !ref.fig.diagram.bpPlots || !ref.fig.diagram.bpPlots[idx]) return;
+      const d = ref.fig.diagram, p = d.bpPlots[idx];
+      if (field === 'mode') {
+        // Switching to a summary fills it from the data when there is some, so nothing has to be retyped
+        if (val === 'summary' && p.mode !== 'summary') {
+          const s = boxplotStats(p, false);
+          if (!s.error) p.summary = { min: String(s.min), q1: String(s.q1), med: String(s.med), q3: String(s.q3), max: String(s.max) };
+        }
+        p.mode = val;
+        renderProblem(ref.prob.id);
+        persistWorksheetToStorage();
+        return;
+      }
+      if (field.startsWith('summary.')) { p.summary = p.summary || {}; p.summary[field.slice(8)] = val; }
+      else p[field] = val;
+      const line = document.getElementById(`bp-sum-${figId}-${idx}`);
+      if (line) line.innerHTML = boxplotSummaryLine(p, d.bpOutliers !== false);
+      refreshDiagramSVG(figId);
+      persistWorksheetToStorage();
+    }
+
+    function addBoxplot(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      d.bpPlots = d.bpPlots || [];
+      if (d.bpPlots.length >= 3) return;
+      commitChange(ref.prob.id, () => { d.bpPlots.push({ name: '', mode: 'data', data: '', summary: { min: '', q1: '', med: '', q3: '', max: '' } }); });
+    }
+
+    function removeBoxplot(figId, idx) {
+      const ref = findFigure(figId);
+      if (!ref || !ref.fig.diagram.bpPlots || ref.fig.diagram.bpPlots.length <= 1) return;
+      commitChange(ref.prob.id, () => { ref.fig.diagram.bpPlots.splice(idx, 1); });
+    }
+
     function removeCoordCurve(figId, idx) {
       const ref = findFigure(figId);
       const prob = ref && ref.prob;

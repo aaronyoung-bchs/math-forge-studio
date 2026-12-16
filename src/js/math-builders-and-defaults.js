@@ -208,6 +208,13 @@
             return '';
           })
         ),
+        // Boxplot settings (Step 6.1): up to 3 plots on one axis. mode 'data' (pasted numbers) or 'summary' (typed 5 numbers).
+        bpPlots: [{ name: '', mode: 'data', data: '2, 4, 5, 7, 8, 9, 11, 13, 40', summary: { min: '', q1: '', med: '', q3: '', max: '' } }],
+        bpOutliers: true,     // mark 1.5 × IQR outliers as dots (raw data only)
+        bpAxisMin: '',        // blank = fit the data
+        bpAxisMax: '',
+        bpAxisStep: '',
+        bpAxisTitle: '',
         // Matrix settings (up to 6x6)
         matRows: 2,
         matCols: 2,

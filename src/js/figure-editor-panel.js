@@ -71,10 +71,13 @@
                 <option value="table" ${st === 'table' ? 'selected' : ''}>Data Table (up to 6×6)</option>
                 <option value="matrix" ${st === 'matrix' ? 'selected' : ''}>Matrix [ ] (up to 6×6)</option>
               </optgroup>
+              <optgroup label="Statistics">
+                <option value="boxplot" ${st === 'boxplot' ? 'selected' : ''}>Boxplot (up to 3)</option>
+              </optgroup>
             </select>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>
+            ${['table', 'matrix', 'boxplot'].includes(st) ? '' : '<span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>'}
             <button type="button" onclick="resetDiagramToDefaults('${id}')" class="text-[10px] font-semibold text-slate-500 hover:text-red-600 border border-slate-300 rounded px-1.5 py-0.5 bg-white cursor-pointer" title="Put this figure back to its starting settings (Undo can bring yours back)">Reset figure</button>
           </div>
         </div>
@@ -621,6 +624,46 @@
                 }).join('')}
               </div>
             `).join('')}
+          </div>
+        `;
+      } else if (st === 'boxplot') {
+        const plots = (d.bpPlots || []).slice(0, 3);
+        const showOut = d.bpOutliers !== false;
+        const axisBox = (label, prop, ph) => `<div><label class="block text-[10px] font-semibold text-slate-500">${label}</label><input data-diag-input="true" value="${escapeXML(String(d[prop] ?? ''))}" placeholder="${ph}" oninput="updateDiagramProp('${id}', '${prop}', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>`;
+        specificControls = `
+          <div class="text-[10px] text-slate-500 mb-2">Quartiles use the <b>TI-84 method</b> (the median is left out of both halves), so they match what students get on a calculator.</div>
+          <div class="space-y-2 mb-2">
+            ${plots.map((p, i) => `
+              <div class="border border-slate-200 rounded-lg p-2 bg-white">
+                <div class="flex items-center gap-1.5 mb-1.5 text-xs">
+                  <input data-diag-input="true" value="${escapeXML(p.name || '')}" placeholder="Name (optional), e.g. Class A" oninput="updateBoxplot('${id}', ${i}, 'name', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs"/>
+                  <select onchange="updateBoxplot('${id}', ${i}, 'mode', this.value)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-xs">
+                    <option value="data" ${p.mode !== 'summary' ? 'selected' : ''}>Raw data</option>
+                    <option value="summary" ${p.mode === 'summary' ? 'selected' : ''}>5-number summary</option>
+                  </select>
+                  ${plots.length > 1 ? `<button type="button" onclick="removeBoxplot('${id}', ${i})" class="text-rose-500 font-bold px-1 cursor-pointer" title="Remove this boxplot">×</button>` : ''}
+                </div>
+                ${p.mode === 'summary' ? `
+                  <div class="grid grid-cols-5 gap-1">
+                    ${[['min', 'Min'], ['q1', 'Q1'], ['med', 'Median'], ['q3', 'Q3'], ['max', 'Max']].map(([k, lab]) => `<div><label class="block text-[10px] font-semibold text-slate-500">${lab}</label><input data-diag-input="true" value="${escapeXML(String((p.summary || {})[k] ?? ''))}" oninput="updateBoxplot('${id}', ${i}, 'summary.${k}', this.value)" class="w-full bg-white border border-slate-300 rounded px-1 py-0.5 text-xs text-center"/></div>`).join('')}
+                  </div>
+                  <div class="text-[10px] text-slate-400 mt-1">A summary has no raw data, so it can't show outliers. Paste the data to show them.</div>
+                ` : `
+                  <textarea data-diag-input="true" rows="2" placeholder="Paste numbers from a spreadsheet, or type them with commas or spaces" oninput="updateBoxplot('${id}', ${i}, 'data', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs font-mono">${escapeXML(p.data || '')}</textarea>
+                `}
+                <div id="bp-sum-${id}-${i}" class="text-[10px] text-slate-600 mt-1">${boxplotSummaryLine(p, showOut)}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="flex items-center gap-3 mb-2 text-[11px]">
+            ${plots.length < 3 ? `<button type="button" onclick="addBoxplot('${id}')" class="text-teal-700 font-semibold hover:underline cursor-pointer">+ Add a boxplot (same axis)</button>` : '<span class="text-slate-400">Up to 3 boxplots</span>'}
+            <label class="flex items-center gap-1 cursor-pointer text-slate-700"><input type="checkbox" ${showOut ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'bpOutliers', this.checked, true)" class="accent-indigo-600"/> Show outliers (1.5 × IQR)</label>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            ${axisBox('Axis Min', 'bpAxisMin', 'auto')}
+            ${axisBox('Axis Max', 'bpAxisMax', 'auto')}
+            ${axisBox('Step', 'bpAxisStep', 'auto')}
+            ${axisBox('Axis title', 'bpAxisTitle', 'e.g. Score')}
           </div>
         `;
       } else if (st === 'matrix') {

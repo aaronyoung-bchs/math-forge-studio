@@ -25,6 +25,7 @@ js/figures/angle-addition.js
 js/figures/number-line.js
 js/figures/coordinate-plane.js
 js/figures/table-and-matrix.js
+js/figures/boxplot.js
 js/figure-editor-panel.js
 js/png-export.js
 js/render-and-startup.js

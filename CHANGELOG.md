@@ -8,6 +8,21 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16p
+*Roadmap Step 6.1 · commit (pending)*
+
+**New figure: Boxplot.** This starts Phase 6, statistics figures.
+- Add one from the **Statistics** toolbar tab (the new **Boxplot** button), from the figure list, or by typing /boxplot.
+- Each boxplot comes from **raw data** (paste a column from a spreadsheet, or type numbers with commas or spaces) or a typed **5-number summary**. Words like a "Score" header are skipped, and the editor says how many.
+- Put up to **3 boxplots on one axis**, each with an optional name, to compare groups.
+- Quartiles use the **TI-84 method** (the median is left out of both halves), so they match students' calculators. The editor shows n, the five numbers, the outliers and the fences, so you can check them.
+- **Outliers** past 1.5 × IQR show as dots, and the whisker stops at the last value that isn't an outlier. You can turn this off. A typed summary can't show outliers, and the editor says so.
+- The axis fits the data, or set Min, Max and Step yourself. An optional axis title goes underneath.
+- Switching a boxplot from raw data to a summary fills in the five numbers for you.
+- The "Drag blue handles" hint no longer shows on tables, matrices and boxplots, which have no handles.
+
+---
+
 ## Build 2026-12-16o
 *Roadmap Step 5.5 · commit 5235957*
 

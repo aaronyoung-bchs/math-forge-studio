@@ -190,6 +190,7 @@
       if (t === 'coordplane') return generateCoordPlaneSVG(d, probId);
       if (t === 'table') return generateTableSVG(d);
       if (t === 'matrix') return generateMatrixSVG(d);
+      if (t === 'boxplot') return generateBoxplotSVG(d);
       if (t === 'simcong') return generateSimilarityCongruenceSVG(d, probId);
       return generateTriangleSVG(d, probId);
     }
