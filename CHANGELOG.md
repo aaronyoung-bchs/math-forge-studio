@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16b
-*Roadmap Step 3.2 · commit (pending)*
+*Roadmap Step 3.2 · commit e0dab2b*
 
 **Figures in each part of a multi-part question.**
 - Each part (a), (b), (c)… now has its own **+ Figure** button. A part can have no figure, one, or several side by side, like a question.
