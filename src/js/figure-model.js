@@ -20,6 +20,7 @@
         questionHTML: '',
         answerHTML: '',
         figures: [],
+        images: [],
         mcLayout: '2x2',
         mcCorrect: 0,
         mcChoices: ['', '', '', ''],
@@ -163,6 +164,11 @@
           }));
         }
         if (prob.graphDiagram) prob.graphDiagram = expandDiagram(prob.graphDiagram);
+        // Step 3.4: keep only images the app made (compressed picture data), each with its own id
+        prob.images = (Array.isArray(prob.images) ? prob.images : [])
+          .filter(im => im && isSafeImageSrc(im.src))
+          .map(im => ({ id: im.id && !seen.has(im.id) ? im.id : newImageId(), src: im.src, size: IMAGE_SIZES[im.size] ? im.size : 'm' }));
+        prob.images.forEach(im => seen.add(im.id));
         return prob;
       });
     }

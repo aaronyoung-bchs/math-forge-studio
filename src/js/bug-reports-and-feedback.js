@@ -5,7 +5,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-16d';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-16e';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -55,7 +55,8 @@
       'removeCoordPoint', 'addCoordCurve', 'removeCoordCurve', 'updateCoordCurve', 'updateGraphScaleProp', 'setWorksheetColumns',
       'printWorksheet', 'exportWorksheetFile', 'importWorksheetFile', 'copyDiagramAsPNG', 'switchPaletteTab',
       'insertGeoNotation', 'insertFraction', 'insertScript', 'insertAbs', 'insertRoot', 'insertLog', 'insertPiecewise',
-      'insertLimit', 'insertBigOp', 'insertEvalBar', 'insertVector', 'insertTextAtCursor', 'shuffleMatchingChoices'
+      'insertLimit', 'insertBigOp', 'insertEvalBar', 'insertVector', 'insertTextAtCursor', 'shuffleMatchingChoices',
+      'chooseImageForProblem', 'setImageSize', 'removeImage'
     ].forEach((name) => {
       const original = window[name];
       if (typeof original !== 'function') return;
@@ -120,7 +121,10 @@
         title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
         columns: worksheetColumns,
         answerKeyOn: showAnswerKey,
-        problems: compactProblems(problems)
+        // Pictures would make the report too long to paste, so each is listed by size only
+        problems: compactProblems(problems).map(p => (p.images && p.images.length)
+          ? { ...p, images: p.images.map(im => ({ id: im.id, size: im.size, kb: imageKB(im.src || '') })) }
+          : p)
       };
     }
 

@@ -54,6 +54,7 @@
     window.addEventListener('beforeunload', flushPendingSave);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushPendingSave(); });
 
+    let saveFailedWarned = false;
     function saveWorksheetNow() {
       clearTimeout(pendingSaveTimer);
       pendingSaveTimer = null;
@@ -61,12 +62,20 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(worksheetSnapshot()));
         const badge = document.getElementById('autosave-status');
         if (badge) {
-          badge.textContent = '✓ Auto-Saved';
+          // Step 3.4: pictures fill storage fast, so warn before it runs out
+          const used = storageUsedFraction();
+          badge.textContent = used > 0.8 ? '⚠ Storage nearly full' : '✓ Auto-Saved';
+          badge.title = used > 0.8 ? 'Browser storage is nearly full. Use ⋯ → Save File to keep a copy, or remove a picture.' : '';
         }
+        saveFailedWarned = false;
       } catch (e) {
         // Storage full or blocked (e.g. private mode): tell the teacher instead of failing silently
         const badge = document.getElementById('autosave-status');
         if (badge) badge.textContent = '⚠ Not saved: use ⋯ → Save File';
+        if (!saveFailedWarned) {
+          saveFailedWarned = true;
+          showToast('Autosave failed: browser storage is full or blocked. Use ⋯ → Save File, or remove a picture.');
+        }
       }
     }
 

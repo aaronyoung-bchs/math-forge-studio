@@ -21,6 +21,7 @@
         const copy = JSON.parse(JSON.stringify(problems[idx]));
         copy.id = 'prob-' + Date.now();
         figureLists(copy).forEach(o => o.list.forEach(f => { f.id = newFigureId(); f.open = false; }));
+        (copy.images || []).forEach(im => { im.id = newImageId(); });
         problems.splice(idx + 1, 0, copy);
         activeProblemId = copy.id;
       });

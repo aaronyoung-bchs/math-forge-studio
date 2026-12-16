@@ -9,6 +9,7 @@ js/slash-menu-and-tab-stepping.js
 js/smart-shortcuts.js
 js/toolbar-insertion.js
 js/problem-actions.js
+js/prompt-images.js
 js/equation-compiler.js
 js/drag-engine.js
 js/figures/shared.js

@@ -393,6 +393,10 @@
                   ${hasFigure ? '+ Another figure' : '+ Figure'}
                 </button>
 
+                <button onclick="chooseImageForProblem('${prob.id}')" title="Add a picture to this question (or paste a screenshot into its prompt)" class="px-2 py-1 rounded-md text-xs font-medium border transition cursor-pointer bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100">
+                  🖼 Image
+                </button>
+
                 <button onclick="duplicateProblem('${prob.id}')" title="Duplicate Problem" class="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
                 </button>
@@ -416,6 +420,8 @@
 
               <div class="flex-1 min-w-0">
                 <div contenteditable="true" data-rich-editable="true" data-prob-id="${prob.id}" data-field="questionHTML" data-placeholder="Type prompt or '/' for figures & templates..." oninput="handleSmartAutoFormat(this, event)" class="problem-editable-box math-doc text-[17px] text-slate-900 min-h-[36px] rounded-lg px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-400 focus:bg-indigo-50/20 transition">${prob.questionHTML}</div>
+
+                ${renderPromptImagesHTML(prob)}
 
                 ${diagramSection}
 

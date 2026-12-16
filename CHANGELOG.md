@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16e
+*Roadmap Step 3.4 · commit (pending)*
+
+**Pictures in questions.**
+- Each question has a **🖼 Image** button. Pick a photo or picture file (on a phone or Chromebook you can also take one with the camera). It appears under the question's prompt.
+- **Paste a screenshot** into any box of a question and it's added the same way.
+- Pictures are shrunk to at most 800 pixels on their longest side and compressed before saving. A 2.6 MB phone-size photo became 35 KB.
+- Each picture has **Small**, **Medium** and **Large** print sizes and a **Remove** button (Undo brings it back). Duplicating a question copies its pictures.
+- **Storage warnings:** the browser keeps only a few MB of saved work. The save badge now says **⚠ Storage nearly full** before you run out, and if a save ever fails, a message tells you to use ⋯ → Save File. Saved .mathforge files include the pictures.
+- Bug reports list pictures by size only, so a report stays short enough to send.
+- **Checked:** a 4032×3024 test photo uploaded through the button, still there after a refresh; sizes, remove and undo; a pasted 1920×1080 screenshot (9 KB, and nothing pasted into the text); duplicate; a saved file loaded back identically; unsafe picture data refused; the nearly-full warning and a simulated full storage; a printed sheet with a large photo and a small photo beside a triangle. The figure check page still drew all 61 figures.
+
 ## Build 2026-12-16d
 *Follow-up to Step 3.3 · commit 145351b*
 
