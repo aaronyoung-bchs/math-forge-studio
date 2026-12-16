@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16q
-*Roadmap Step 6.2 · commit (pending)*
+*Roadmap Step 6.2 · commit 89a50df*
 
 **New figures: Dotplot and Histogram.**
 - Both are on the Statistics toolbar tab, in the figure list, and available as /dotplot and /histogram. Paste data from a spreadsheet or type it.
