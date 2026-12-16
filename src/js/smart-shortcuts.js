@@ -313,9 +313,16 @@
         return;
       }
 
-      // 7. Piecewise trigger
+      // 7. Piecewise and system-of-equations triggers
       if (/\bpiecewise\s$/i.test(before)) {
         replaceTextWithHTML(10, createPiecewiseHTML() + ' ', 'Inserted piecewise template');
+        return;
+      }
+      // "system" alone is an everyday word ("solve the system"), so the typed trigger needs the count: system2, system3
+      const systemMatch = before.match(/\bsystem([23])\s$/i);
+      if (systemMatch) {
+        const three = systemMatch[1] === '3';
+        replaceTextWithHTML(systemMatch[0].length, createSystemHTML(three ? ['x + y + z = 6', '2x − y + z = 3', 'x + 2y − z = 2'] : ['2x + y = 7', 'x − y = 2']) + ' ', `Inserted system of ${three ? 3 : 2} equations`);
         return;
       }
 

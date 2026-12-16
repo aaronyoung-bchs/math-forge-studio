@@ -132,6 +132,10 @@
       insertHTMLAtCursor(createPiecewiseHTML());
     }
 
+    function insertSystem(count = 2) {
+      insertHTMLAtCursor(createSystemHTML(count === 3 ? ['x + y + z = 6', '2x − y + z = 3', 'x + 2y − z = 2'] : ['2x + y = 7', 'x − y = 2']));
+    }
+
     function insertLimit(v, t) {
       insertHTMLAtCursor(createLimitHTML(v, t));
     }

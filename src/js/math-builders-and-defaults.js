@@ -44,6 +44,13 @@
       return `<span class="math-piecewise" contenteditable="false"><span class="math-piecewise-brace">{</span><span class="math-piecewise-rows"><span class="math-piecewise-row"><span class="math-edit-slot" contenteditable="true">x + 2</span><span>, if </span><span class="math-edit-slot" contenteditable="true">x &lt; 0</span></span><span class="math-piecewise-row"><span class="math-edit-slot" contenteditable="true">x²</span><span>, if </span><span class="math-edit-slot" contenteditable="true">x ≥ 0</span></span></span></span>&#8203;`;
     }
 
+    // System of equations (Step 4.2): a left brace over 2 or 3 stacked equations, each an editable slot.
+    // Built on the piecewise layout; the brace grows with the number of rows.
+    function createSystemHTML(rows = ['2x + y = 7', 'x − y = 2']) {
+      const list = (Array.isArray(rows) && rows.length ? rows : ['', '']).slice(0, 4);
+      return `<span class="math-piecewise math-system math-system-${list.length}" contenteditable="false"><span class="math-piecewise-brace">{</span><span class="math-piecewise-rows">${list.map(r => `<span class="math-piecewise-row"><span class="math-edit-slot" contenteditable="true">${escapeXML(r)}</span></span>`).join('')}</span></span>&#8203;`;
+    }
+
     function createLimitHTML(varName = 'x', targetVal = '0') {
       return `<span class="math-limit" contenteditable="false"><span class="math-limit-op">lim</span><span class="math-limit-sub"><span class="math-edit-slot" contenteditable="true">${escapeXML(varName)}</span>→<span class="math-edit-slot" contenteditable="true">${escapeXML(targetVal)}</span></span></span>&#8203;`;
     }
@@ -343,6 +350,7 @@
       else if (type === 'abs') insertAbs(args[0]);
       else if (type === 'log') insertLog(args[0], args[1]);
       else if (type === 'piecewise') insertPiecewise();
+      else if (type === 'system') insertSystem(args[0]);
       else if (type === 'sub') insertScript('sub', args[1]);
       else if (type === 'sup') insertScript('sup', args[1]);
       else if (type === 'frac') insertFraction(args[0], args[1]);

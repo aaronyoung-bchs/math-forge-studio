@@ -159,6 +159,11 @@
       font-size: 0.9em;
       line-height: 1.25;
     }
+    /* System of equations: a taller brace for three rows, equations left-aligned */
+    .math-system-3 .math-piecewise-brace { font-size: 3.4em; }
+    .math-system-4 .math-piecewise-brace { font-size: 4.5em; }
+    .math-system .math-piecewise-rows { align-items: flex-start; }
+
     .math-piecewise-row {
       display: flex;
       align-items: center;

@@ -23,6 +23,8 @@
         images: [],
         mcLayout: '2x2',
         mcCorrect: 0,
+        mcSelectAll: false,     // Step 4.2: "Select all that apply" (square boxes, several correct answers)
+        mcCorrectList: [],      // the correct choices when mcSelectAll is on
         mcChoices: ['', '', '', ''],
         matchStyle: 'blank',
         matchPairs: [
@@ -169,6 +171,12 @@
           .filter(im => im && isSafeImageSrc(im.src))
           .map(im => ({ id: im.id && !seen.has(im.id) ? im.id : newImageId(), src: im.src, size: IMAGE_SIZES[im.size] ? im.size : 'm' }));
         prob.images.forEach(im => seen.add(im.id));
+        // Multiple choice: keep the answer key pointing at choices that exist
+        const choiceCount = Array.isArray(prob.mcChoices) ? prob.mcChoices.length : 0;
+        const okIndex = n => Number.isInteger(n) && n >= 0 && n < choiceCount;
+        if (!okIndex(prob.mcCorrect)) prob.mcCorrect = 0;
+        prob.mcSelectAll = prob.mcSelectAll === true;
+        prob.mcCorrectList = [...new Set((Array.isArray(prob.mcCorrectList) ? prob.mcCorrectList : []).filter(okIndex))].sort((a, b) => a - b);
         return prob;
       });
     }

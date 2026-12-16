@@ -4,6 +4,8 @@
      * ============================================================================
      */
     const SLASH_COMMANDS = [
+      { cmd: '/system', label: 'System of 2 Equations', cat: 'Math', run: () => insertSystem(2) },
+      { cmd: '/system3', label: 'System of 3 Equations', cat: 'Math', run: () => insertSystem(3) },
       { cmd: '/tri', label: 'Insert Triangle Figure', cat: 'Shape', run: (id) => insertDiagramInProblem(id, 'triangle') },
       { cmd: '/quad', label: 'Insert Quadrilateral Figure', cat: 'Shape', run: (id) => insertDiagramInProblem(id, 'quadrilateral') },
       { cmd: '/circle', label: 'Insert Circle Figure', cat: 'Shape', run: (id) => insertDiagramInProblem(id, 'circle') },

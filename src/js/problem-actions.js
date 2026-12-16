@@ -71,6 +71,31 @@
       renderProblem(probId);
     }
 
+    // Step 4.2: switch a multiple-choice question between one answer and "Select all that apply"
+    function setMcAnswerMode(probId, mode) {
+      const prob = problems.find(p => p.id === probId);
+      if (!prob) return;
+      commitChange(probId, () => {
+        if (mode === 'all') {
+          prob.mcSelectAll = true;
+          if (!prob.mcCorrectList || !prob.mcCorrectList.length) prob.mcCorrectList = [prob.mcCorrect || 0];
+        } else {
+          prob.mcSelectAll = false;
+          if (prob.mcCorrectList && prob.mcCorrectList.length) prob.mcCorrect = prob.mcCorrectList[0];
+        }
+      });
+    }
+
+    // Select-all questions: each letter button turns that choice on or off in the answer key
+    function toggleMcCorrect(probId, idx) {
+      const prob = problems.find(p => p.id === probId);
+      if (!prob) return;
+      const list = new Set(prob.mcCorrectList || []);
+      if (list.has(idx)) list.delete(idx); else list.add(idx);
+      prob.mcCorrectList = [...list].sort((a, b) => a - b);
+      renderProblem(probId);
+    }
+
     function updateGraphScaleProp(probId, prop, val) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
@@ -110,7 +135,10 @@
       commitChange(probId, () => {
         if (kind === 'mc' && prob.mcChoices.length > 2) {
           prob.mcChoices.splice(idx, 1);
-          if (prob.mcCorrect >= prob.mcChoices.length) prob.mcCorrect = 0;
+          // Keep the key on the same answers: choices after the removed one move up a letter
+          if (idx < prob.mcCorrect) prob.mcCorrect--;
+          else if (idx === prob.mcCorrect || prob.mcCorrect >= prob.mcChoices.length) prob.mcCorrect = 0;
+          prob.mcCorrectList = (prob.mcCorrectList || []).filter(n => n !== idx).map(n => (n > idx ? n - 1 : n));
         } else if (kind === 'matching' && prob.matchPairs.length > 2) {
           prob.matchPairs.splice(idx, 1);
         } else if (kind === 'multipart' && prob.multiParts.length > 1) {

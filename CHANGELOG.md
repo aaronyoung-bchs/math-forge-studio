@@ -8,6 +8,16 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16h
+*Roadmap Step 4.2 · commit (pending)*
+
+**Systems of equations and select-all-that-apply.**
+- **System of equations:** type `/system` (or `/system3`) and pick it from the quick-insert menu, type `system2` or `system3` followed by a space, or click **{ System** on the Algebra tab. You get a left brace over 2 or 3 equations, each one editable (Tab moves between them). The word "system" by itself stays a word.
+- **Select all that apply:** a multiple-choice question has a new **Answers** setting: *One answer* or *Select all that apply*. Select-all questions print "Select all that apply." above the choices, with a square box beside each letter. Click letters to mark as many correct answers as you like; the answer key checks every one of them.
+- **Fix:** removing a choice from a multiple-choice question no longer moves the answer key to a different choice. Before, if C was correct and you removed A, the key still said C, which was now a different answer. Now it follows the answer (it becomes B).
+
+---
+
 ## Build 2026-12-16g
 *Roadmap Step 4.1 · commit 8f18fe9*
 

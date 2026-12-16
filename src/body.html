@@ -159,6 +159,7 @@
           <button onmousedown="event.preventDefault(); insertRoot('3', 'x')" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">ⁿ√x</button>
           <button onmousedown="event.preventDefault(); insertLog('b', 'x')" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">log<sub>b</sub>(x)</button>
           <button onmousedown="event.preventDefault(); insertPiecewise()" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold transition cursor-pointer">{ Piecewise</button>
+          <button onmousedown="event.preventDefault(); insertSystem(2)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold transition cursor-pointer">{ System</button>
           <button onmousedown="event.preventDefault(); insertBigOp('∑', 'i=1', 'n')" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">∑ Sum</button>
         </div>
 
@@ -406,6 +407,9 @@
             </button>
             <button onclick="demoInsertShortcut('piecewise', [])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center justify-between transition cursor-pointer">
               <code class="text-indigo-700 font-semibold">piecewise </code><span class="font-serif text-sm">→ { 2-row</span>
+            </button>
+            <button onclick="demoInsertShortcut('system', [2])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-indigo-700 font-semibold">/system  system2  system3</code><span class="font-serif text-sm">→ { 2 or 3 equations</span>
             </button>
             <button onclick="demoInsertShortcut('sub', ['a', 'n'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center justify-between transition cursor-pointer">
               <code class="text-indigo-700 font-semibold">a_n</code><span class="font-serif text-sm">→ aₙ</span>

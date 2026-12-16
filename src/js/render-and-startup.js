@@ -31,6 +31,8 @@
       // 2. MULTIPLE CHOICE
       if (qType === 'mc') {
         const gridClass = prob.mcLayout === '1col' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2';
+        const selectAll = prob.mcSelectAll === true;
+        const correctList = prob.mcCorrectList || [];
         return `
           <div class="no-print mt-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
             <div class="flex items-center gap-2">
@@ -39,24 +41,39 @@
                 <option value="2x2" ${prob.mcLayout === '2x2' ? 'selected' : ''}>2×2 Grid</option>
                 <option value="1col" ${prob.mcLayout === '1col' ? 'selected' : ''}>1 Column</option>
               </select>
+              <span class="font-semibold text-slate-600 ml-2">Answers:</span>
+              <select onchange="setMcAnswerMode('${id}', this.value)" class="bg-white border border-slate-300 rounded px-2 py-0.5 font-medium">
+                <option value="one" ${!selectAll ? 'selected' : ''}>One answer ( ○ )</option>
+                <option value="all" ${selectAll ? 'selected' : ''}>Select all that apply ( ☐ )</option>
+              </select>
             </div>
             <button type="button" onclick="addTemplateItem('${id}', 'mc')" class="text-indigo-700 hover:underline font-semibold cursor-pointer">+ Add Choice</button>
           </div>
-          <div class="mt-3 grid ${gridClass} gap-2.5">
+          ${selectAll ? `<p class="math-doc mt-2 text-[15px] italic text-slate-700">Select all that apply.</p>` : ''}
+          <div class="${selectAll ? 'mt-1.5' : 'mt-3'} grid ${gridClass} gap-2.5">
             ${prob.mcChoices.map((choiceHTML, idx) => {
               const letter = String.fromCharCode(65 + idx);
-              const isCorrect = prob.mcCorrect === idx;
+              const isCorrect = selectAll ? correctList.includes(idx) : prob.mcCorrect === idx;
+              const keyMark = showAnswerKey && isCorrect;
               const highlightClass = showAnswerKey && isCorrect
                 ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400'
                 : 'border-slate-200 bg-white';
               return `
                 <div class="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${highlightClass} transition">
+                  ${selectAll ? `
+                  <button type="button" onclick="toggleMcCorrect('${id}', ${idx})" title="${isCorrect ? 'Unmark' : 'Mark'} ${letter} as a correct answer" class="no-print w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold border transition cursor-pointer shrink-0 ${isCorrect ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-indigo-50'}">
+                    ${letter}
+                  </button>
+                  <span class="hidden print:inline-flex items-center gap-1 shrink-0">
+                    <span class="mc-checkbox w-[15px] h-[15px] border-[1.5px] rounded-[2px] flex items-center justify-center text-[11px] font-bold leading-none ${keyMark ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-800'}">${keyMark ? '✓' : ''}</span>
+                    <span class="text-xs font-bold text-slate-900 w-3">${letter}</span>
+                  </span>` : `
                   <button type="button" onclick="updateProblemProp('${id}', 'mcCorrect', ${idx})" title="Mark ${letter} as Correct Answer" class="no-print w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border transition cursor-pointer shrink-0 ${isCorrect ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-indigo-50'}">
                     ${letter}
                   </button>
-                  <span class="hidden print:inline-flex w-6 h-6 rounded-full items-center justify-center text-xs font-bold border shrink-0 ${showAnswerKey && isCorrect ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-800 text-slate-900'}">
+                  <span class="hidden print:inline-flex w-6 h-6 rounded-full items-center justify-center text-xs font-bold border shrink-0 ${keyMark ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-800 text-slate-900'}">
                     ${letter}
-                  </span>
+                  </span>`}
                   <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="mcChoices" data-sub-idx="${idx}" data-placeholder="Choice ${letter}..." oninput="handleSmartAutoFormat(this, event)" class="math-doc flex-1 min-w-0 text-[16px] text-slate-900 min-h-[26px]">${choiceHTML}</div>
                   ${prob.mcChoices.length > 2 ? `<button type="button" onclick="removeTemplateItem('${id}', 'mc', ${idx})" class="no-print text-slate-400 hover:text-rose-600 text-sm font-bold px-1 cursor-pointer" title="Remove choice">×</button>` : ''}
                 </div>
