@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16a
-*Roadmap Step 3.1 · commit (pending)*
+*Roadmap Step 3.1 · commit 9bb53ed*
 
 **More than one figure in a question.**
 - **+ Figure** adds a figure to a question, and **+ Another figure** adds more. A new figure matches the type of the last one (three regular polygons takes three clicks), with starting settings.
