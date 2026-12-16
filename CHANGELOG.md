@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16q
+*Roadmap Step 6.2 · commit (pending)*
+
+**New figures: Dotplot and Histogram.**
+- Both are on the Statistics toolbar tab, in the figure list, and available as /dotplot and /histogram. Paste data from a spreadsheet or type it.
+- **Dotplot:** repeated values stack, and the dots shrink when a stack gets tall. The axis fits the data, or set it yourself. The editor warns when values fall outside a typed axis.
+- **Histogram:** choose the bin width and bin start (blank means automatic) and a **Frequency** or **Relative frequency** y-axis. Bins are **left-inclusive**, like the TI-84: a value on an edge goes in the bin to its right, so with bins of 10 a 60 counts in 60–70. The editor lists every bin and its count.
+- Bars are light gray with dark outlines, so they copy well in black and white.
+- **Fixed:** when the smallest or largest value sat exactly on a tick, the automatic axis added one extra tick past it. Boxplots from Build 16p were affected; their default data ending at 40 had an axis running to 45.
+
+---
+
 ## Build 2026-12-16p
 *Roadmap Step 6.1 · commit 0814222*
 

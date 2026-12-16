@@ -622,6 +622,9 @@
       }
 
       d[key] = val;
+      // Step 6.2: dotplots and histograms show a live summary (n, bins) under their settings
+      const statLine = document.getElementById(`stat-sum-${figId}`);
+      if (statLine) statLine.innerHTML = statFigureSummaryLine(d);
       if (fullRerender) {
         renderProblem(prob.id);
       } else {

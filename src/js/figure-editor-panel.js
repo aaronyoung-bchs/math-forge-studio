@@ -73,11 +73,13 @@
               </optgroup>
               <optgroup label="Statistics">
                 <option value="boxplot" ${st === 'boxplot' ? 'selected' : ''}>Boxplot (up to 3)</option>
+                <option value="dotplot" ${st === 'dotplot' ? 'selected' : ''}>Dotplot</option>
+                <option value="histogram" ${st === 'histogram' ? 'selected' : ''}>Histogram</option>
               </optgroup>
             </select>
           </div>
           <div class="flex items-center gap-2">
-            ${['table', 'matrix', 'boxplot'].includes(st) ? '' : '<span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>'}
+            ${['table', 'matrix', 'boxplot', 'dotplot', 'histogram'].includes(st) ? '' : '<span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>'}
             <button type="button" onclick="resetDiagramToDefaults('${id}')" class="text-[10px] font-semibold text-slate-500 hover:text-red-600 border border-slate-300 rounded px-1.5 py-0.5 bg-white cursor-pointer" title="Put this figure back to its starting settings (Undo can bring yours back)">Reset figure</button>
           </div>
         </div>
@@ -665,6 +667,35 @@
             ${axisBox('Step', 'bpAxisStep', 'auto')}
             ${axisBox('Axis title', 'bpAxisTitle', 'e.g. Score')}
           </div>
+        `;
+      } else if (st === 'dotplot' || st === 'histogram') {
+        const dp = st === 'dotplot';
+        const box = (label, prop, ph) => `<div><label class="block text-[10px] font-semibold text-slate-500">${label}</label><input data-diag-input="true" value="${escapeXML(String(d[prop] ?? ''))}" placeholder="${ph}" oninput="updateDiagramProp('${id}', '${prop}', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>`;
+        specificControls = `
+          <label class="block text-[10px] font-semibold text-slate-500">Data</label>
+          <textarea data-diag-input="true" rows="3" placeholder="Paste numbers from a spreadsheet, or type them with commas or spaces" oninput="updateDiagramProp('${id}', '${dp ? 'dpData' : 'hgData'}', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs font-mono">${escapeXML(d[dp ? 'dpData' : 'hgData'] || '')}</textarea>
+          <div id="stat-sum-${id}" class="text-[10px] text-slate-600 mb-2">${statFigureSummaryLine(d)}</div>
+          ${dp ? `
+            <div class="grid grid-cols-4 gap-2">
+              ${box('Axis Min', 'dpAxisMin', 'auto')}
+              ${box('Axis Max', 'dpAxisMax', 'auto')}
+              ${box('Step', 'dpAxisStep', 'auto')}
+              ${box('Axis title', 'dpAxisTitle', 'e.g. Pets')}
+            </div>
+          ` : `
+            <div class="text-[10px] text-slate-500 mb-1.5">A value on a bin edge goes in the bin to its <b>right</b> (left-inclusive, like the TI-84): with bins of 10, a 60 counts in 60–70.</div>
+            <div class="grid grid-cols-4 gap-2">
+              ${box('Bin width', 'hgBinWidth', 'auto')}
+              ${box('Bin start', 'hgBinStart', 'auto')}
+              <div><label class="block text-[10px] font-semibold text-slate-500">y-axis</label>
+                <select onchange="updateDiagramProp('${id}', 'hgScale', this.value)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">
+                  <option value="freq" ${d.hgScale !== 'rel' ? 'selected' : ''}>Frequency</option>
+                  <option value="rel" ${d.hgScale === 'rel' ? 'selected' : ''}>Relative frequency</option>
+                </select>
+              </div>
+              ${box('x-axis title', 'hgAxisTitle', 'e.g. Score')}
+            </div>
+          `}
         `;
       } else if (st === 'matrix') {
         const rows = d.matRows || 2, cols = d.matCols || 2;

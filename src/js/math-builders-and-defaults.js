@@ -215,6 +215,18 @@
         bpAxisMax: '',
         bpAxisStep: '',
         bpAxisTitle: '',
+        // Dotplot settings (Step 6.2): pasted data, axis blank = fit the data
+        dpData: '3 4 4 5 5 5 6 6 6 6 7 7 7 8 8 9 9 10 12 15',
+        dpAxisMin: '',
+        dpAxisMax: '',
+        dpAxisStep: '',
+        dpAxisTitle: '',
+        // Histogram settings (Step 6.2): bins are left-inclusive [a, a + w); blank width/start = automatic
+        hgData: '52 55 58 61 63 64 66 67 68 70 71 72 73 75 76 78 80 81 85 92',
+        hgBinWidth: '10',
+        hgBinStart: '50',
+        hgScale: 'freq',      // 'freq' or 'rel' (relative frequency)
+        hgAxisTitle: '',
         // Matrix settings (up to 6x6)
         matRows: 2,
         matCols: 2,

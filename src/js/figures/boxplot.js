@@ -86,8 +86,8 @@
       const typed = (v) => (String(v ?? '').trim() === '' ? NaN : Number(v));
       const tMin = typed(d.bpAxisMin), tMax = typed(d.bpAxisMax), tStep = typed(d.bpAxisStep);
       const step = tStep > 0 ? tStep : niceAxisStep((Number.isFinite(tMax) ? tMax : hi) - (Number.isFinite(tMin) ? tMin : lo));
-      const min = Number.isFinite(tMin) ? tMin : Math.floor(lo / step - 1e-9) * step;
-      const max = Number.isFinite(tMax) ? tMax : Math.ceil(hi / step + 1e-9) * step;
+      const min = Number.isFinite(tMin) ? tMin : Math.floor(lo / step + 1e-9) * step;
+      const max = Number.isFinite(tMax) ? tMax : Math.ceil(hi / step - 1e-9) * step;
       return { min, max: max > min ? max : min + step, step };
     }
 

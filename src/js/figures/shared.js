@@ -191,6 +191,8 @@
       if (t === 'table') return generateTableSVG(d);
       if (t === 'matrix') return generateMatrixSVG(d);
       if (t === 'boxplot') return generateBoxplotSVG(d);
+      if (t === 'dotplot') return generateDotplotSVG(d);
+      if (t === 'histogram') return generateHistogramSVG(d);
       if (t === 'simcong') return generateSimilarityCongruenceSVG(d, probId);
       return generateTriangleSVG(d, probId);
     }
