@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16s
-*Roadmap Step 6.4 · commit (pending)*
+*Roadmap Step 6.4 · commit 51b1578*
 
 **New figure: Normal / t Curve.**
 - On the Statistics toolbar tab (**Normal / t**), in the figure list, and available as /normal and /tcurve.
