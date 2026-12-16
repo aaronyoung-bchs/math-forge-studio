@@ -184,6 +184,9 @@
         tblCols: 2,
         tblHeaderRow: true,
         tblHeaderCol: false,
+        tblTotalRow: false,      // Step 4.3: last row is a bold Total row
+        tblTotalCol: false,      // Step 4.3: last column is a bold Total column
+        tblBlanks: [],           // Step 4.3: cells hidden on the student copy, as 'row,col' (the key shows them)
         tblCells: Array.from({ length: 6 }, (_, r) =>
           Array.from({ length: 6 }, (_, c) => {
             if (r === 0 && c === 0) return 'x';
@@ -201,6 +204,7 @@
         matRows: 2,
         matCols: 2,
         matName: 'A =',
+        matStyle: 'brackets',    // Step 4.3: 'brackets' [ ] or 'det' (determinant bars | |)
         matCells: Array.from({ length: 6 }, (_, r) =>
           Array.from({ length: 6 }, (_, c) => {
             const defaults = [

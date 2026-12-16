@@ -524,19 +524,32 @@
         `;
       } else if (st === 'table') {
         const rows = d.tblRows || 4, cols = d.tblCols || 2;
+        const pickingBlanks = tableBlankPicking.has(id);
+        const blankSet = new Set((d.tblBlanks || []).filter(k => { const [r, c] = k.split(',').map(Number); return r < rows && c < cols; }));
+        const blankCount = blankSet.size;
         specificControls = `
           <div class="flex flex-wrap items-center gap-3 mb-2 text-xs">
             <label class="flex items-center gap-1 font-semibold">Rows: <input type="number" min="1" max="6" value="${rows}" onchange="updateDiagramProp('${id}', 'tblRows', Number(this.value), true)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
             <label class="flex items-center gap-1 font-semibold">Cols: <input type="number" min="1" max="6" value="${cols}" onchange="updateDiagramProp('${id}', 'tblCols', Number(this.value), true)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
             <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.tblHeaderRow ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'tblHeaderRow', this.checked)" class="accent-indigo-600"/> Header Row</label>
             <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.tblHeaderCol ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'tblHeaderCol', this.checked)" class="accent-indigo-600"/> Header Col</label>
+            <label class="flex items-center gap-1 cursor-pointer" title="Make the last row a bold Total row"><input type="checkbox" ${d.tblTotalRow ? 'checked' : ''} onchange="setTableTotal('${id}', 'row', this.checked)" class="accent-indigo-600"/> Total Row</label>
+            <label class="flex items-center gap-1 cursor-pointer" title="Make the last column a bold Total column"><input type="checkbox" ${d.tblTotalCol ? 'checked' : ''} onchange="setTableTotal('${id}', 'col', this.checked)" class="accent-indigo-600"/> Total Col</label>
+            ${d.tblTotalRow || d.tblTotalCol ? `<button type="button" onclick="calculateTableTotals('${id}')" class="px-2 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 font-semibold hover:bg-indigo-100 cursor-pointer" title="Add up the numbers into the Total row and column">Σ Calculate totals</button>` : ''}
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mb-2 text-xs">
+            <button type="button" onclick="toggleTableBlankPicking('${id}')" class="px-2 py-0.5 rounded border font-semibold cursor-pointer ${pickingBlanks ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-amber-700 border-amber-300 hover:bg-amber-50'}">${pickingBlanks ? '✓ Done choosing blanks' : '▢ Choose blank cells'}</button>
+            <span class="text-slate-500">${pickingBlanks ? 'Click cells to hide or show them on the student copy.' : (blankCount ? `${blankCount} blank cell${blankCount === 1 ? '' : 's'}: empty on the student copy, shown in red on the answer key.` : 'Blank cells are empty for students and filled in on the answer key.')}</span>
           </div>
           <div class="space-y-1">
             ${Array.from({ length: rows }, (_, r) => `
               <div class="grid gap-1" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">
-                ${Array.from({ length: cols }, (_, c) => `
-                  <input value="${escapeXML(d.tblCells[r][c] || '')}" oninput="updateTableOrMatrixCell('${id}', 'table', ${r}, ${c}, this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs text-center"/>
-                `).join('')}
+                ${Array.from({ length: cols }, (_, c) => {
+                  const blank = blankSet.has(`${r},${c}`);
+                  return `
+                  <input value="${escapeXML(d.tblCells[r][c] || '')}" ${pickingBlanks ? `readonly onclick="toggleTableBlank('${id}', ${r}, ${c})"` : `oninput="updateTableOrMatrixCell('${id}', 'table', ${r}, ${c}, this.value)"`} ${blank ? 'title="Blank on the student copy"' : ''} class="w-full border rounded px-1.5 py-0.5 text-xs text-center ${blank ? 'bg-amber-100 border-amber-400 text-rose-700 font-semibold' : 'bg-white border-slate-300'} ${pickingBlanks ? 'cursor-pointer hover:ring-2 hover:ring-amber-300' : ''}"/>
+                `;
+                }).join('')}
               </div>
             `).join('')}
           </div>
@@ -546,6 +559,12 @@
         specificControls = `
           <div class="flex flex-wrap items-center gap-2 mb-2 text-xs">
             <label class="flex items-center gap-1 font-semibold">Label: <input value="${escapeXML(d.matName)}" oninput="updateDiagramProp('${id}', 'matName', this.value)" class="w-14 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
+            <label class="flex items-center gap-1 font-semibold">Style:
+              <select onchange="updateDiagramProp('${id}', 'matStyle', this.value)" class="bg-white border border-slate-300 rounded px-1.5 py-0.5 font-medium">
+                <option value="brackets" ${d.matStyle !== 'det' ? 'selected' : ''}>Matrix [ ]</option>
+                <option value="det" ${d.matStyle === 'det' ? 'selected' : ''}>Determinant | |</option>
+              </select>
+            </label>
             <label class="flex items-center gap-1 font-semibold">Rows: <input type="number" min="1" max="6" value="${rows}" onchange="updateDiagramProp('${id}', 'matRows', Number(this.value), true)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
             <label class="flex items-center gap-1 font-semibold">Cols: <input type="number" min="1" max="6" value="${cols}" onchange="updateDiagramProp('${id}', 'matCols', Number(this.value), true)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
           </div>

@@ -578,6 +578,77 @@
       refreshDiagramSVG(figId);
     }
 
+    /*
+     * DATA TABLE TOTALS AND BLANKS (Step 4.3)
+     */
+    const tableBlankPicking = new Set();   // figure ids whose cell boxes are in "choose blank cells" mode (not saved)
+
+    function toggleTableBlankPicking(figId) {
+      if (tableBlankPicking.has(figId)) tableBlankPicking.delete(figId); else tableBlankPicking.add(figId);
+      const ref = findFigure(figId);
+      if (ref) renderProblem(ref.prob.id);
+    }
+
+    function toggleTableBlank(figId, r, c) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const key = `${r},${c}`;
+      const list = new Set(Array.isArray(d.tblBlanks) ? d.tblBlanks : []);
+      if (list.has(key)) list.delete(key); else list.add(key);
+      d.tblBlanks = [...list];
+      renderProblem(ref.prob.id);
+    }
+
+    // Turning a Total row or column on labels it "Total" when its header cell is empty
+    function setTableTotal(figId, which, on) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const rows = d.tblRows || 4, cols = d.tblCols || 2;
+      if (which === 'row') {
+        d.tblTotalRow = !!on;
+        if (on && d.tblHeaderCol && !String(d.tblCells[rows - 1][0] || '').trim()) d.tblCells[rows - 1][0] = 'Total';
+      } else {
+        d.tblTotalCol = !!on;
+        if (on && d.tblHeaderRow && !String(d.tblCells[0][cols - 1] || '').trim()) d.tblCells[0][cols - 1] = 'Total';
+      }
+      renderProblem(ref.prob.id);
+    }
+
+    // Add up the body cells into the Total row and column. A sum is skipped (left as is) when a cell in it isn't a number.
+    function calculateTableTotals(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const rows = d.tblRows || 4, cols = d.tblCols || 2;
+      const r0 = d.tblHeaderRow ? 1 : 0, c0 = d.tblHeaderCol ? 1 : 0;
+      const rEnd = d.tblTotalRow ? rows - 1 : rows, cEnd = d.tblTotalCol ? cols - 1 : cols;
+      const num = s => {
+        const t = String(s || '').trim().replace(/−/g, '-').replace(/,/g, '');
+        if (t === '') return 0;
+        return /^-?\d*\.?\d+$/.test(t) ? Number(t) : NaN;
+      };
+      const fmt = n => String(Math.round(n * 10000) / 10000);
+      let skipped = 0;
+      // Add up a list of cells. Returns null when they're all empty (nothing to total) and NaN when one isn't a number.
+      const total = list => (list.every(v => !String(v || '').trim()) ? null : list.reduce((s, v) => s + num(v), 0));
+      const put = (r, c, sum) => { if (sum === null) return; if (Number.isNaN(sum)) skipped++; else d.tblCells[r][c] = fmt(sum); };
+      commitChange(ref.prob.id, () => {
+        const cells = d.tblCells;
+        const body = [];
+        for (let r = r0; r < rEnd; r++) for (let c = c0; c < cEnd; c++) body.push(cells[r][c]);
+        if (d.tblTotalRow) {
+          for (let c = c0; c < cEnd; c++) put(rows - 1, c, total(cells.slice(r0, rEnd).map(row => row[c])));
+        }
+        if (d.tblTotalCol) {
+          for (let r = r0; r < rEnd; r++) put(r, cols - 1, total(cells[r].slice(c0, cEnd)));
+        }
+        if (d.tblTotalRow && d.tblTotalCol) put(rows - 1, cols - 1, total(body));
+      });
+      showToast(skipped ? `Totals calculated. ${skipped} skipped because a cell isn't a number.` : 'Totals calculated');
+    }
+
     function addIrregularVertex(figId) {
       const ref = findFigure(figId);
       const prob = ref && ref.prob;

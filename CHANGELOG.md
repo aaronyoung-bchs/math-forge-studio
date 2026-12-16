@@ -8,6 +8,17 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16i
+*Roadmap Step 4.3 · commit (pending)*
+
+**Data tables and determinants.**
+- **Total row and Total column:** two new checkboxes in a data table's settings. The last row or column turns bold and is set off by a heavier line, and its header cell is labeled "Total" if it was empty.
+- **Σ Calculate totals** adds up the numbers into the Total row and column (and the corner). Rows or columns with no numbers are left alone, and a sum with a non-number in it is skipped and reported. Undo puts the old values back.
+- **Blank cells:** click **▢ Choose blank cells**, then click any cells to hide them on the student copy. On the answer key they appear in red. Blank cells show amber in the settings, which also tell you how many there are.
+- **Determinant bars:** a matrix's new **Style** setting switches between Matrix [ ] and Determinant | |.
+
+---
+
 ## Build 2026-12-16h
 *Roadmap Step 4.2 · commit 50fbba1*
 
