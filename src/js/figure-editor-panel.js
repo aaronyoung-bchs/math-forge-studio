@@ -533,7 +533,7 @@
           </div>
 
           ${curves.length > 0 ? `
-            <div class="space-y-1.5 max-h-36 overflow-y-auto pr-0.5 mb-2">
+            <div class="space-y-1.5 max-h-72 overflow-y-auto pr-0.5 mb-2">
               ${curves.map((c, idx) => `
                 <div class="flex items-center gap-1.5 text-xs">
                   <input type="color" value="${c.color || '#4f46e5'}" onchange="updateCoordCurve('${id}', ${idx}, 'color', this.value)" class="w-5 h-5 rounded border border-slate-300 cursor-pointer shrink-0" title="Curve Color"/>
@@ -545,6 +545,19 @@
                   <span class="text-slate-500 shrink-0">Domain:</span>
                   <input data-diag-input="true" placeholder="all x, or 1 <= x < 4, or [0, 2]" value="${escapeXML(c.domain || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'domain', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-0.5 font-mono text-[11px]" title="Limit the graph to part of the x-axis. Ends get open (<) or closed (<=) dots."/>
                   <label class="flex items-center gap-1 cursor-pointer shrink-0" title="Draw this equation dashed, e.g. an asymptote"><input type="checkbox" ${c.dashed ? 'checked' : ''} onchange="updateCoordCurve('${id}', ${idx}, 'dashed', this.checked)" class="accent-indigo-600"/> Dashed</label>
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] -mt-0.5 flex-wrap" style="padding-left:1.6rem" title="Gray shading for area under a curve or between two curves. Prints gray on any copier.">
+                  <span class="text-slate-500 shrink-0">Shade:</span>
+                  <select onchange="updateCoordCurve('${id}', ${idx}, 'shade', this.value)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+                    <option value="" ${c.shade === undefined || c.shade === '' ? 'selected' : ''}>none</option>
+                    <option value="axis" ${c.shade === 'axis' ? 'selected' : ''}>to the x-axis</option>
+                    ${curves.map((other, j) => j === idx ? '' : `<option value="${j}" ${c.shade === j ? 'selected' : ''}>between this and ${escapeXML(other.expr || `equation ${j + 1}`)}</option>`).join('')}
+                  </select>
+                  ${c.shade === undefined || c.shade === '' ? '' : `
+                    <span class="text-slate-500">from</span>
+                    <input data-diag-input="true" value="${escapeXML(c.shadeFrom || '')}" placeholder="${Number.isInteger(c.shade) ? 'crossing' : 'start'}" oninput="updateCoordCurve('${id}', ${idx}, 'shadeFrom', this.value)" class="w-14 bg-white border border-slate-300 rounded px-1 py-0.5 font-mono text-[11px]"/>
+                    <span class="text-slate-500">to</span>
+                    <input data-diag-input="true" value="${escapeXML(c.shadeTo || '')}" placeholder="${Number.isInteger(c.shade) ? 'crossing' : 'end'}" oninput="updateCoordCurve('${id}', ${idx}, 'shadeTo', this.value)" class="w-14 bg-white border border-slate-300 rounded px-1 py-0.5 font-mono text-[11px]"/>`}
                 </div>
                 <div id="domain-err-${id}-${idx}" class="${parseDomain(c.domain) ? 'hidden' : ''} text-[10px] text-rose-600 -mt-1" style="padding-left:1.6rem">Can't read this domain. Try 1 <= x < 4, x >= 0, or [1, 4).</div>
                 <div id="curve-err-${id}-${idx}" class="${c.expr && !compileMathRelation(c.expr) ? '' : 'hidden'} text-[10px] text-rose-600 pl-7 -mt-1">Can't read this equation yet. Try a form like y = 2x + 1, y = -x^2 + 4, or x^2 + y^2 = 9.</div>

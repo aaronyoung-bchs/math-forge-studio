@@ -107,6 +107,79 @@
       return Math.hypot(px - ax - t * dx, py - ay - t * dy);
     }
 
+    // Step 5.5: shade the area under a curve (down or up to the x-axis) or between two curves, from a to b.
+    // Always light gray, whatever the curve colors, so it survives a black-and-white copier.
+    // curve.shade: 'axis' or the index of the other curve; curve.shadeFrom / shadeTo: numbers or constants like pi/2.
+    // Blank ends: the curve's domain (or the window); between two curves, blank ends are where they cross.
+    function coordAreaShadeSVG(curves, W, toX, toY) {
+      let out = '';
+      const fnOf = (c) => {
+        const rel = c && compileMathRelation(c.expr);
+        if (!rel || rel.mode !== 'explicitY') return null;
+        return (x) => { try { const v = rel.fnY(x); return Number.isFinite(v) ? v : NaN; } catch (e) { return NaN; } };
+      };
+      const domainOf = (c) => {
+        const dom = parseDomain(c.domain);
+        return dom && !dom.empty ? [Math.max(W.xMin, dom.lo), Math.min(W.xMax, dom.hi)] : [W.xMin, W.xMax];
+      };
+      const yCap = (W.yMax - W.yMin) * 3;
+      const capY = (v) => Math.max(W.yMin - yCap, Math.min(W.yMax + yCap, v));
+      curves.forEach((c) => {
+        if (c.shade === undefined || c.shade === '' || c.shade === null) return;
+        const f = fnOf(c);
+        if (!f) return;
+        const between = Number.isInteger(c.shade) && curves[c.shade] && curves[c.shade] !== c;
+        const g = between ? fnOf(curves[c.shade]) : () => 0;
+        if (!g) return;
+        let [lo, hi] = domainOf(c);
+        if (between) { const [l2, h2] = domainOf(curves[c.shade]); lo = Math.max(lo, l2); hi = Math.min(hi, h2); }
+        const aTyped = String(c.shadeFrom || '').trim() ? evalConstant(c.shadeFrom) : NaN;
+        const bTyped = String(c.shadeTo || '').trim() ? evalConstant(c.shadeTo) : NaN;
+        if (between && (!Number.isFinite(aTyped) || !Number.isFinite(bTyped))) {
+          // Find where the curves cross inside the window: the first and last crossings become the blank ends
+          const crossings = [];
+          const n = 400, step = (hi - lo) / n;
+          let prevX = lo, prev = f(lo) - g(lo);
+          if (Math.abs(prev) < 1e-12) crossings.push(lo);
+          for (let i = 1; i <= n; i++) {
+            const x = lo + i * step, v = f(x) - g(x);
+            if (Number.isFinite(v) && Number.isFinite(prev)) {
+              if (Math.abs(v) < 1e-12) crossings.push(x);
+              else if (prev * v < 0) {
+                let a = prevX, b = x, fa = prev;           // bisection for a clean edge
+                for (let k = 0; k < 40; k++) { const m = (a + b) / 2, fm = f(m) - g(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } }
+                crossings.push((a + b) / 2);
+              }
+            }
+            prevX = x; prev = v;
+          }
+          if (crossings.length >= 2) {
+            if (!Number.isFinite(aTyped)) lo = Math.max(lo, crossings[0]);
+            if (!Number.isFinite(bTyped)) hi = Math.min(hi, crossings[crossings.length - 1]);
+          }
+        }
+        if (Number.isFinite(aTyped)) lo = Math.max(lo, aTyped);
+        if (Number.isFinite(bTyped)) hi = Math.min(hi, bTyped);
+        if (!(hi > lo)) return;
+        // Sample both edges; a gap where either is undefined splits the shading into separate pieces
+        const samples = 240, runs = [];
+        let run = [];
+        for (let i = 0; i <= samples; i++) {
+          const x = i === samples ? hi : lo + (hi - lo) * i / samples;
+          const top = f(x), bot = g(x);
+          if (Number.isFinite(top) && Number.isFinite(bot)) run.push([x, capY(top), capY(bot)]);
+          else if (run.length) { if (run.length > 1) runs.push(run); run = []; }
+        }
+        if (run.length > 1) runs.push(run);
+        runs.forEach((r) => {
+          const pts = r.map(([x, t]) => `${toX(x).toFixed(1)},${toY(t).toFixed(1)}`)
+            .concat(r.slice().reverse().map(([x, , b]) => `${toX(x).toFixed(1)},${toY(b).toFixed(1)}`));
+          out += `<polygon points="${pts.join(' ')}" fill="#64748b" fill-opacity="0.28" stroke="none"/>`;
+        });
+      });
+      return out;
+    }
+
     function generateCoordPlaneSVG(d, probId) {
       const W = getCoordWindow(d);
       const xTitle = String(d.cpXTitle || '').trim();
@@ -168,6 +241,7 @@
 
       // Render Curves, Equations, Conics, and Inequalities inside clipped coordinate region
       const curves = d.cpCurves || [];
+      const areaShadeSVG = ok ? coordAreaShadeSVG(curves, W, toX, toY) : '';
       let curvesSVG = '';
       let curveLabelsSVG = '';
       let curveDotsSVG = '';
@@ -436,6 +510,7 @@
           ${yTitle ? `<text transform="translate(11 ${((yT + yB) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="11" fill="#0f172a">${escapeXML(yTitle)}</text>` : ''}
           ${labelsSVG}
           <g clip-path="url(#${clipId})">
+            ${areaShadeSVG}
             ${midlineSVG}
             ${curvesSVG}
             ${polySVG}

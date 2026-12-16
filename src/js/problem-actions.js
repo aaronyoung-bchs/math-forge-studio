@@ -865,6 +865,12 @@
       const prob = ref && ref.prob;
       if (!ref || !ref.fig.diagram.cpCurves) return;
       ref.fig.diagram.cpCurves.splice(idx, 1);
+      // Shading between two equations follows the other equation's new place; shading against the removed one stops
+      ref.fig.diagram.cpCurves.forEach(c => {
+        if (!Number.isInteger(c.shade)) return;
+        if (c.shade === idx) delete c.shade;
+        else if (c.shade > idx) c.shade -= 1;
+      });
       renderProblem(prob.id);
       persistWorksheetToStorage();
     }
@@ -873,6 +879,15 @@
       const ref = findFigure(figId);
       const prob = ref && ref.prob;
       if (!ref || !ref.fig.diagram.cpCurves || !ref.fig.diagram.cpCurves[idx]) return;
+      if (field === 'shade') {
+        // '' = none, 'axis' = to the x-axis, a number = between this and that equation. The from/to boxes appear, so redraw the editor.
+        const c = ref.fig.diagram.cpCurves[idx];
+        if (val === '' || val === null) delete c.shade;
+        else c.shade = val === 'axis' ? 'axis' : Number(val);
+        renderProblem(prob.id);
+        persistWorksheetToStorage();
+        return;
+      }
       ref.fig.diagram.cpCurves[idx][field] = val;
       if (field === 'expr') {
         const note = document.getElementById(`curve-err-${figId}-${idx}`);

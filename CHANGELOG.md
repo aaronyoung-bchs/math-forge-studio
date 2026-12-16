@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16o
+*Roadmap Step 5.5 · commit (pending)*
+
+**Coordinate plane: shaded area under and between curves.** This finishes Phase 5.
+- Each equation has a new **Shade** setting: *none*, *to the x-axis*, or *between this and* another equation. Set **from** and **to** with numbers or expressions like pi/2.
+- When shading between two curves, leave from and to blank to shade between where the curves cross. For y = x and y = x², that's 0 to 1.
+- Shading is always light gray, whatever the curve colors, so it survives a black-and-white copier. The grid shows through it.
+- Gaps in a curve, like 1/x at 0, split the shading instead of drawing a wall. Removing the other equation turns its shading off.
+- The stress test now covers all of Phase 5 (Q3 and Q8). It ran clean at 11 pages per copy.
+
+---
+
 ## Build 2026-12-16n
 *Roadmap Step 5.4 · commit 9a63f24*
 
