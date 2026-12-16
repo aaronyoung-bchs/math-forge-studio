@@ -229,17 +229,25 @@
       showToast('Worksheet cleared to blank state');
     }
 
-    // "+ Figure" adds a triangle; "✓ Figure" removes the question's figure (Undo brings it back)
-    function toggleDiagramOnProblem(probId) {
+    // "+ Figure" adds a figure to the question (Step 3.1: a question can hold several).
+    // The first is a triangle; later ones match the type of the question's last figure, with starting settings.
+    function addFigureToProblem(probId) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
-      const removing = prob.figures.length > 0;
+      const last = prob.figures[prob.figures.length - 1];
       commitChange(probId, () => {
-        if (removing) prob.figures = [];
-        else prob.figures.push(makeFigure('triangle'));
+        prob.figures.forEach(f => { f.open = false; });   // one open editor per question
+        prob.figures.push(makeFigure(last ? last.diagram.shapeType : 'triangle'));
       });
-      if (removing) showToast('Figure removed. Press Undo to get it back.');
-      else switchPaletteTab('geometry');
+      switchPaletteTab('geometry');
+    }
+
+    // Each figure's own Remove button (Undo brings it back)
+    function removeFigure(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      commitChange(ref.prob.id, () => { ref.prob.figures.splice(ref.index, 1); });
+      showToast('Figure removed. Press Undo to get it back.');
     }
 
     // A figure stores settings for every figure type, so switching types keeps the rest: going back restores what you had.
@@ -263,11 +271,12 @@
       renderProblem(ref.prob.id);
     }
 
-    // Put a figure of this type in the question: changes the question's first figure, or adds one if it has none.
+    // Put a figure of this type in the question: changes the figure being edited (or the first one), or adds one if it has none.
     // Returns the figure so callers can adjust its settings.
     function placeFigureInProblem(targetProb, shapeType) {
+      // Change the figure being edited in that question, or its first figure
+      let fig = targetProb.figures.find(f => f.open) || targetProb.figures[0];
       problems.forEach(p => (p.figures || []).forEach(f => { f.open = false; }));   // keep the worksheet tidy: one open editor
-      let fig = targetProb.figures[0];
       if (fig) fig.diagram = switchDiagramType(fig.diagram, shapeType);
       else targetProb.figures.push(fig = makeFigure(shapeType));
       fig.open = true;

@@ -270,6 +270,9 @@
         margin-bottom: 0.75rem !important;
         break-inside: avoid;
       }
+      .figure-box {
+        break-inside: avoid;
+      }
       .problem-editable-box {
         border: none !important;
         background: transparent !important;

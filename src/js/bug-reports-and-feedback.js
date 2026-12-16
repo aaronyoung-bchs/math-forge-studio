@@ -5,7 +5,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-15k';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-16a';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -49,7 +49,7 @@
     [
       'addProblemBlock', 'duplicateProblem', 'moveProblem', 'deleteProblem', 'changeQuestionType', 'updateProblemProp',
       'addTemplateItem', 'removeTemplateItem', 'toggleProofBlank', 'setMatchAnswer', 'resetToBlankWorksheet', 'undoLastAction',
-      'toggleDiagramOnProblem', 'toggleDiagramControls', 'insertDiagramInProblem', 'insertSimilarityDiagramInProblem',
+      'addFigureToProblem', 'removeFigure', 'toggleDiagramControls', 'insertDiagramInProblem', 'insertSimilarityDiagramInProblem',
       'updateDiagramProp', 'updateTableOrMatrixCell', 'addIrregularVertex', 'removeIrregularVertex', 'adjustParallelLines',
       'adjustTransversals', 'selectParallelIntersection', 'updateParallelIntersectionAngle', 'addCoordPoint', 'updateCoordPoint',
       'removeCoordPoint', 'addCoordCurve', 'removeCoordCurve', 'updateCoordCurve', 'updateGraphScaleProp', 'setWorksheetColumns',

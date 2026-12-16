@@ -8,6 +8,17 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16a
+*Roadmap Step 3.1 · commit (pending)*
+
+**More than one figure in a question.**
+- **+ Figure** adds a figure to a question, and **+ Another figure** adds more. A new figure matches the type of the last one (three regular polygons takes three clicks), with starting settings.
+- Several figures sit **side by side**, shrunk to fit the page, and wrap onto a new row when they don't fit (three across on a 1-column sheet; stacked on a 2-column sheet).
+- Each figure has its own **Edit Figure N**, **Copy PNG** and **Remove** buttons. Remove can be undone. The editor opens below the row and says which figure it's editing.
+- Inserting a figure from the Geometry palette or the / menu changes the figure you're editing in that question (or its first figure).
+- **Printing:** a figure is never split across a page break, and a question keeps its figures together.
+- **Checked:** three polygons in one question on screen and in 2-column mode; remove and undo; palette insert; a real mouse drag on a shrunk figure changed only that figure; a 6-question, 17-figure sheet printed to PDF over 3 pages with nothing split; the figure check page still drew all 61 figures.
+
 ## Build 2026-12-15k
 *Roadmap Step 2.4 · commit 1021a3b*
 
