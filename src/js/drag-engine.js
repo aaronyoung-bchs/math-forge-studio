@@ -229,7 +229,8 @@
 
       // 4. Regular n-gon radius resize handle
       if (d.shapeType === 'ngon' && handleKey === 'ngonR') {
-        const dist = Math.hypot(pt.x - 140, pt.y - 98);
+        const n = Math.max(3, Math.min(20, parseInt(d.ngonSides, 10) || 6));
+        const dist = Math.hypot(pt.x - 140, pt.y - ngonCenterY(n));
         d.ngonR = Math.max(36, Math.min(78, Math.round(dist)));
         refreshDiagramSVG(figId);
         return;

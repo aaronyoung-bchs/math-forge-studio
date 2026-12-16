@@ -8,6 +8,15 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16d
+*Follow-up to Step 3.3 · commit (pending)*
+
+**Regular polygons sit flat side down.**
+- Triangles, pentagons, heptagons and other odd-sided regular polygons now have a flat bottom and a point at the top, the way textbooks draw them (before, they pointed down). They sit slightly lower so they stay centered. Even-sided ones look the same as before. This also changes odd-sided polygons in worksheets you already saved.
+- The apothem, radius and central angle still sit on the bottom side, and dragging the corner handle still resizes from the center.
+- At the largest sizes, the side label no longer runs off the bottom of the figure. Large octagons and other many-sided polygons now stop growing a little sooner to make room for it.
+- **Checked:** 3, 4, 5, 6, 7, 8, 9 and 11 sides at the smallest and largest sizes with every option on all stay inside the figure; a real mouse drag on a triangle resized it correctly; the polygon vocabulary sheet printed flat side down.
+
 ## Build 2026-12-16c
 *Roadmap Step 3.3 · commit ac76085*
 

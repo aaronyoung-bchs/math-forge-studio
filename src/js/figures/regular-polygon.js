@@ -1,7 +1,14 @@
+    // Every regular polygon sits flat side down (Build 2026-12-16d). An odd-sided one has a point at the top and its
+    // center sits a little lower, so the shape stays centered in the box. The drag handle uses the same center.
+    function ngonCenterY(n) {
+      return n % 2 ? 98 + Math.round(34 * (1 - Math.cos(Math.PI / n))) : 98;
+    }
+
     function generateNgonSVG(d, probId) {
       const n = Math.max(3, Math.min(20, parseInt(d.ngonSides, 10) || 6));
-      const cx = 140, cy = 98, r = d.ngonR || 68;
-      const startAngle = -Math.PI / 2 - Math.PI / n;
+      // At the largest sizes the bottom side would push its label out of the box, so the drawing stops growing there
+      const cx = 140, cy = ngonCenterY(n), r = Math.min(d.ngonR || 68, (166 - cy) / Math.cos(Math.PI / n));
+      const startAngle = n % 2 ? -Math.PI / 2 : -Math.PI / 2 - Math.PI / n;
       const pts = [];
       for (let i = 0; i < n; i++) {
         const a = startAngle + (2 * Math.PI * i) / n;
@@ -61,7 +68,7 @@
           <polygon points="${polyStr}" fill="#f8fafc" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
           ${extraSVG}
           <circle cx="${cx}" cy="${cy}" r="2.8" fill="#0f172a"/>
-          <text x="${(bottomMid.x + 14 * Math.cos(Math.atan2(bottomMid.y - cy, bottomMid.x - cx))).toFixed(1)}" y="${(bottomMid.y + 14 * Math.sin(Math.atan2(bottomMid.y - cy, bottomMid.x - cx)) + 5).toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="13" fill="#0f172a">${escapeXML(d.nSideLabel)}</text>
+          <text x="${(bottomMid.x + 14 * Math.cos(Math.atan2(bottomMid.y - cy, bottomMid.x - cx))).toFixed(1)}" y="${clampLabelY(bottomMid.y + 14 * Math.sin(Math.atan2(bottomMid.y - cy, bottomMid.x - cx)) + 5, 13).toFixed(1)}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-size="13" fill="#0f172a">${escapeXML(d.nSideLabel)}</text>
           ${handle}
         </svg>
       `;
