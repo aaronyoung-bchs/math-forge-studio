@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16l
-*Roadmap Step 5.2 · commit (pending)*
+*Roadmap Step 5.2 · commit ad0746f*
 
 **Coordinate plane: open and closed points, dashed equations, domain limits.**
 - **Domain:** each equation has a new Domain box. Type `1 <= x < 4`, `x >= 0`, `-2 < x <= 1`, or interval notation like `[1, 4)` or `(-∞, 3]` (bounds like `pi/2` work too), and the graph is drawn only there. Its ends get dots automatically: closed for `<=` or `[ ]`, open for `<` or `( )`. Leave the box blank for all x. Two equations with domains make a piecewise function.
