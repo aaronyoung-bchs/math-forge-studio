@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-17a
-*Tester feedback, 2026-12-17 (5.1 homework) · commit (pending)*
+*Tester feedback, 2026-12-17 (5.1 homework) · commit ab9b24f*
 
 **Fixed.**
 - **2-column worksheets print in 2 columns.** Before, a 2-column worksheet printed as one column. Questions now run down the left column, then the right. A long question can continue into the next column, but a choice, a matching row, a part or a figure is never split. Multiple-choice choices stack inside a half-page column so they aren't squeezed.
