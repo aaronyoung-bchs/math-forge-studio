@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16x
-*Roadmap Step 7.2 · commit (pending)*
+*Roadmap Step 7.2 · commit 40df35f*
 
 **Riemann sums and trapezoids.**
 - When an equation is shaded **to the x-axis**, a new **as** menu can draw **left rectangles**, **right rectangles**, **midpoint rectangles** or **trapezoids** in place of the smooth gray area.
