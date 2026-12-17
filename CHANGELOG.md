@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16za
-*Roadmap Step 7.5 · commit (pending)*
+*Roadmap Step 7.5 · commit 6d9977d*
 
 **Parametric curves.**
 - Type a parametric curve in any equation box on the coordinate plane: **x = 2cos(t), y = 2sin(t)**, or x(t) = t²; y(t) = t − 1, or just **(2cos t, 2sin t)**.
