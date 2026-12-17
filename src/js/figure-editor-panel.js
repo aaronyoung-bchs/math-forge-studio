@@ -83,7 +83,7 @@
             </select>
           </div>
           <div class="flex items-center gap-2">
-            ${['table', 'matrix', 'boxplot', 'dotplot', 'histogram', 'stemleaf', 'distcurve', 'venn', 'tree'].includes(st) ? '' : '<span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>'}
+            ${['table', 'matrix', 'boxplot', 'dotplot', 'histogram', 'stemleaf', 'distcurve', 'venn', 'tree'].includes(st) || (st === 'numberline' && d.nlMode === 'sign') ? '' : '<span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>'}
             <button type="button" onclick="resetDiagramToDefaults('${id}')" class="text-[10px] font-semibold text-slate-500 hover:text-red-600 border border-slate-300 rounded px-1.5 py-0.5 bg-white cursor-pointer" title="Put this figure back to its starting settings (Undo can bring yours back)">Reset figure</button>
           </div>
         </div>
@@ -496,6 +496,56 @@
           </div>
           ${modeInputs}
         `;
+      } else if (st === 'numberline' && d.nlMode === 'sign') {
+        const { points, intervals } = signChartParts(d);
+        const ivRow = (iv, i) => `
+          <div class="flex items-center gap-1.5 pl-2 text-[11px] text-slate-600">
+            <span class="w-16 text-slate-500">Interval ${i + 1}</span>
+            <select onchange="updateSignChart('${id}', 'interval', ${i}, 'sign', this.value)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-sm font-bold w-14">
+              ${[['+', '+'], ['−', '−'], ['', '(none)']].map(([v, t]) => `<option value="${v}" ${normalizeSign(iv.sign) === v ? 'selected' : ''}>${t}</option>`).join('')}
+            </select>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${iv.blank ? 'checked' : ''} onchange="updateSignChart('${id}', 'interval', ${i}, 'blank', this.checked)" class="accent-amber-500"/> blank for students</label>
+          </div>`;
+        const ptRow = (p, i) => `
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-600">
+            <span class="w-16 font-semibold text-slate-700">x =</span>
+            <input data-diag-input="true" value="${escapeXML(String(p.label || ''))}" placeholder="e.g. −2 or √3" oninput="updateSignChart('${id}', 'point', ${i}, 'label', this.value)" class="w-24 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs"/>
+            <select onchange="updateSignChart('${id}', 'point', ${i}, 'mark', this.value)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]" title="What to write above the tick">
+              <option value="0" ${p.mark === '0' ? 'selected' : ''}>0 above</option>
+              <option value="und" ${p.mark === 'und' ? 'selected' : ''}>und above</option>
+              <option value="" ${p.mark !== '0' && p.mark !== 'und' ? 'selected' : ''}>nothing above</option>
+            </select>
+            <button type="button" onclick="removeSignPoint('${id}', ${i})" class="text-slate-400 hover:text-rose-600 font-bold cursor-pointer px-1" title="Remove this critical value (its two intervals merge)">×</button>
+          </div>`;
+        specificControls = `
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Mode</label>
+              <select onchange="updateDiagramProp('${id}', 'nlMode', this.value, true)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">
+                <option value="inequality">Inequality</option>
+                <option value="points">Points Only</option>
+                <option value="blank">Blank Line</option>
+                <option value="sign" selected>Sign Chart</option>
+              </select>
+            </div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Left label</label><input data-diag-input="true" value="${escapeXML(d.nlSignLabel || '')}" placeholder="f′(x)" oninput="updateDiagramProp('${id}', 'nlSignLabel', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs italic"/></div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Words under the signs</label>
+              <select onchange="updateDiagramProp('${id}', 'nlSignWords', this.value)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">
+                <option value="none" ${!SIGN_WORDS[d.nlSignWords] ? 'selected' : ''}>none</option>
+                <option value="incdec" ${d.nlSignWords === 'incdec' ? 'selected' : ''}>inc / dec</option>
+                <option value="concavity" ${d.nlSignWords === 'concavity' ? 'selected' : ''}>CU / CD</option>
+              </select>
+            </div>
+          </div>
+          <div class="space-y-1">
+            ${intervals.map((iv, i) => ivRow(iv, i) + (i < points.length ? ptRow(points[i], i) : '')).join('')}
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[10px] text-slate-500">
+            <span>You type the signs: nothing is worked out from a function, so a chart can be wrong on purpose. Critical values are evenly spaced, not to scale.</span>
+            ${points.length < 6 ? `<button type="button" onclick="addSignPoint('${id}')" class="px-2 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 font-semibold hover:bg-indigo-100 cursor-pointer text-[11px]">+ Critical value</button>` : ''}
+          </div>
+        `;
       } else if (st === 'numberline') {
         specificControls = `
           <div class="grid grid-cols-4 gap-2 mb-2">
@@ -504,10 +554,11 @@
             <div><label class="block text-[10px] font-semibold text-slate-500">Step</label><input type="number" step="any" min="0.01" value="${d.nlStep}" onchange="updateDiagramProp('${id}', 'nlStep', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
             <div>
               <label class="block text-[10px] font-semibold text-slate-500">Mode</label>
-              <select onchange="updateDiagramProp('${id}', 'nlMode', this.value)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">
+              <select onchange="updateDiagramProp('${id}', 'nlMode', this.value, true)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">
                 <option value="inequality" ${d.nlMode === 'inequality' ? 'selected' : ''}>Inequality</option>
                 <option value="points" ${d.nlMode === 'points' ? 'selected' : ''}>Points Only</option>
                 <option value="blank" ${d.nlMode === 'blank' ? 'selected' : ''}>Blank Line</option>
+                <option value="sign">Sign Chart</option>
               </select>
             </div>
           </div>

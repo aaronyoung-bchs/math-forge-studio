@@ -152,6 +152,11 @@
         nlConnectBetween: false,
         nlPointLabel1: '',
         nlPointLabel2: '',
+        // Sign chart mode (Step 7.1): typed critical values (evenly spaced, not to scale) and typed interval signs
+        nlSignLabel: 'f′(x)',
+        nlSignPoints: [{ label: '−2', mark: '0' }, { label: '1', mark: '0' }],    // mark: '' | '0' | 'und'
+        nlSignIntervals: [{ sign: '+', blank: false }, { sign: '−', blank: false }, { sign: '+', blank: false }],
+        nlSignWords: 'none',   // 'none' | 'incdec' | 'concavity'
         // Coordinate Plane settings
         cpMin: -5,
         cpMax: 5,

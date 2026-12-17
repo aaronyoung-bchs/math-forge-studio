@@ -284,6 +284,7 @@
           <button onmousedown="event.preventDefault(); insertNthDerivative('f', 'n')" title="nth derivative (type f^(n))" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">f<sup>(n)</sup></button>
           <button onmousedown="event.preventDefault(); insertLimit('x', 'a⁺')" title="Right-hand limit (type lim x->a+ then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">lim<sub>x→a⁺</sub></button>
           <button onmousedown="event.preventDefault(); insertLimit('x', 'a⁻')" title="Left-hand limit (type lim x->a- then a space)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold font-serif transition cursor-pointer">lim<sub>x→a⁻</sub></button>
+          <button type="button" onclick="insertSignChartInActiveProblem()" title="Add a sign chart: typed critical values, +/− signs (or blanks), optional inc/dec or CU/CD" class="px-2 py-1 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold cursor-pointer">Sign chart</button>
         </div>
 
         <!-- TAB 4: STATISTICS -->

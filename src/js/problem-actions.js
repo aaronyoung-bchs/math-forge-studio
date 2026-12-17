@@ -1033,6 +1033,63 @@
       persistWorksheetToStorage();
     }
 
+    // Step 7.1: sign chart edits. Typing and ticking refresh only the drawing (keeps focus); add/remove are undoable.
+    function updateSignChart(figId, kind, i, field, val) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const { points, intervals } = signChartParts(d);
+      d.nlSignPoints = points.map(p => Object.assign({}, p));
+      d.nlSignIntervals = intervals.map(iv => Object.assign({}, iv));
+      const list = kind === 'point' ? d.nlSignPoints : d.nlSignIntervals;
+      if (!list[i]) return;
+      list[i][field] = val;
+      refreshDiagramSVG(figId);
+      persistWorksheetToStorage();
+    }
+
+    function addSignPoint(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const { points, intervals } = signChartParts(d);
+      if (points.length >= 6) return;
+      commitChange(ref.prob.id, () => {
+        d.nlSignPoints = [...points, { label: '', mark: '0' }];
+        d.nlSignIntervals = [...intervals, { sign: '', blank: false }];
+      });
+    }
+
+    function removeSignPoint(figId, i) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const { points, intervals } = signChartParts(d);
+      commitChange(ref.prob.id, () => {
+        d.nlSignPoints = points.filter((_, k) => k !== i);
+        d.nlSignIntervals = intervals.filter((_, k) => k !== i + 1);   // the interval to its right merges into the left one
+      });
+    }
+
+    // Step 7.1: /sign and the Sign chart button (Calculus tab): a number line already in sign chart mode
+    function insertSignChartInProblem(probId) {
+      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => { placeFigureInProblem(targetProb, 'numberline', target).diagram.nlMode = 'sign'; });
+      showToast(`Inserted a sign chart in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+    }
+
+    function insertSignChartInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (targetProb) insertSignChartInProblem(targetProb.id);
+    }
+
     function addBoxplot(figId) {
       const ref = findFigure(figId);
       if (!ref) return;

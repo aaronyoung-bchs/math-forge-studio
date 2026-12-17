@@ -8,6 +8,24 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16w
+*Roadmap Step 7.1 · commit (pending)*
+
+**Sign charts.** This is the first step of Phase 7 (calculus and precalculus figures).
+- The Number Line has a new **Sign Chart** mode. Its parts:
+  - a left label like f′(x) or f″(x)
+  - tick marks at the critical values you type (−2, √3, π/2 …), with 0, und or nothing above each one
+  - a + or − over each interval
+- **You type every sign.** Nothing is worked out from a function, so you can make a chart that's wrong on purpose for an error-analysis question.
+- Any interval can be a **blank**: an empty box on the student copy, and the sign in red on the answer key.
+- Optional **inc / dec** or **CU / CD** words go under the signs. A blank interval hides its word too.
+- Critical values are evenly spaced, like a hand-drawn chart (not to scale). Up to 6 critical values; a crowded chart gets wider instead of overlapping.
+- A long label, like (x + 2)(x − 1)(x − 4)² for a polynomial inequality, moves above the line.
+- **+ Critical value** adds one at the end. **×** removes one, and the interval to its right merges into the one on its left. Both can be undone.
+- New **Sign chart** button on the Calculus tab, and /sign.
+
+---
+
 ## Build 2026-12-16v
 *Roadmap Step 6.7 · commit b2565c7*
 

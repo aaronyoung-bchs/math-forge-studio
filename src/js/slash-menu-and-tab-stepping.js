@@ -19,6 +19,7 @@
       { cmd: '/shared', label: 'Shared-Side (Reflexive) Triangles', cat: 'Sim/Cong', run: (id) => insertSimilarityDiagramInProblem(id, 'shared') },
       { cmd: '/similar', label: 'Side-by-Side Similar / Congruent', cat: 'Sim/Cong', run: (id) => insertSimilarityDiagramInProblem(id, 'sidebyside') },
       { cmd: '/nl', label: 'Number Line', cat: 'Graph', run: (id) => insertDiagramInProblem(id, 'numberline') },
+      { cmd: '/sign', label: 'Sign chart (f′, f″ or a polynomial)', cat: 'Graph', run: (id) => insertSignChartInProblem(id) },
       { cmd: '/coord', label: 'Coordinate Plane', cat: 'Graph', run: (id) => insertDiagramInProblem(id, 'coordplane') },
       { cmd: '/table', label: 'Data Table (up to 6×6)', cat: 'Array', run: (id) => insertDiagramInProblem(id, 'table') },
       { cmd: '/boxplot', label: 'Boxplot (up to 3 on one axis)', cat: 'Stats', run: (id) => insertDiagramInProblem(id, 'boxplot') },
