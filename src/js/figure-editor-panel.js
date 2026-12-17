@@ -637,6 +637,14 @@
                     <input data-diag-input="true" value="${escapeXML(c.shadeFrom || '')}" placeholder="${Number.isInteger(c.shade) ? 'crossing' : 'start'}" oninput="updateCoordCurve('${id}', ${idx}, 'shadeFrom', this.value)" class="w-14 bg-white border border-slate-300 rounded px-1 py-0.5 font-mono text-[11px]"/>
                     <span class="text-slate-500">to</span>
                     <input data-diag-input="true" value="${escapeXML(c.shadeTo || '')}" placeholder="${Number.isInteger(c.shade) ? 'crossing' : 'end'}" oninput="updateCoordCurve('${id}', ${idx}, 'shadeTo', this.value)" class="w-14 bg-white border border-slate-300 rounded px-1 py-0.5 font-mono text-[11px]"/>`}
+                  ${c.shade === 'axis' ? `
+                    <span class="text-slate-500 ml-1" title="Step 7.2: Riemann sums and trapezoids instead of smooth shading">as</span>
+                    <select onchange="updateCoordCurve('${id}', ${idx}, 'riemann', this.value)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+                      <option value="" ${!RIEMANN_METHODS[c.riemann] ? 'selected' : ''}>smooth area</option>
+                      ${Object.entries(RIEMANN_METHODS).map(([k, t]) => `<option value="${k}" ${c.riemann === k ? 'selected' : ''}>${t}</option>`).join('')}
+                    </select>
+                    <span class="text-slate-500">n =</span>
+                    <input data-diag-input="true" type="number" min="1" max="50" value="${riemannN(c)}" oninput="updateCoordCurve('${id}', ${idx}, 'riemannN', this.value)" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]" title="Number of subintervals (1 to 50)"/>` : ''}
                 </div>
                 <div id="domain-err-${id}-${idx}" class="${parseDomain(c.domain) ? 'hidden' : ''} text-[10px] text-rose-600 -mt-1" style="padding-left:1.6rem">Can't read this domain. Try 1 <= x < 4, x >= 0, or [1, 4).</div>
                 <div id="curve-err-${id}-${idx}" class="${c.expr && !compileMathRelation(c.expr) ? '' : 'hidden'} text-[10px] text-rose-600 pl-7 -mt-1">Can't read this equation yet. Try a form like y = 2x + 1, y = -x^2 + 4, or x^2 + y^2 = 9.</div>

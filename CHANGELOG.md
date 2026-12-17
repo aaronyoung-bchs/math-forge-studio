@@ -8,6 +8,20 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16x
+*Roadmap Step 7.2 · commit (pending)*
+
+**Riemann sums and trapezoids.**
+- When an equation is shaded **to the x-axis**, a new **as** menu can draw **left rectangles**, **right rectangles**, **midpoint rectangles** or **trapezoids** in place of the smooth gray area.
+- **n =** sets the number of subintervals, from 1 to 50.
+- The shapes cover the same from/to interval as the shading.
+- Where the curve is below the x-axis, a rectangle hangs down from the axis.
+- Each rectangle has a dot where it meets the curve: at the left end, the right end or the midpoint of its subinterval.
+- Shapes are light gray with dark outlines, so they survive a black-and-white copier.
+- The app doesn't print the sum. Students work it out.
+
+---
+
 ## Build 2026-12-16w
 *Roadmap Step 7.1 · commit f2d4da3*
 

@@ -172,6 +172,9 @@
     // Always light gray, whatever the curve colors, so it survives a black-and-white copier.
     // curve.shade: 'axis' or the index of the other curve; curve.shadeFrom / shadeTo: numbers or constants like pi/2.
     // Blank ends: the curve's domain (or the window); between two curves, blank ends are where they cross.
+    const RIEMANN_METHODS = { left: 'left rectangles', right: 'right rectangles', mid: 'midpoint rectangles', trap: 'trapezoids' };
+    const riemannN = (c) => Math.max(1, Math.min(50, Math.round(Number(c.riemannN) || 4)));
+
     function coordAreaShadeSVG(curves, W, toX, toY) {
       let out = '';
       const fnOf = (c) => {
@@ -222,6 +225,30 @@
         if (Number.isFinite(aTyped)) lo = Math.max(lo, aTyped);
         if (Number.isFinite(bTyped)) hi = Math.min(hi, bTyped);
         if (!(hi > lo)) return;
+        // Step 7.2: Riemann sums and trapezoids replace the smooth shading (to the x-axis only). Each shape runs from
+        // y = 0 to the curve, so where the curve is below the axis the rectangle hangs down. The sample point is dotted.
+        const method = !between && RIEMANN_METHODS[c.riemann] ? c.riemann : '';
+        if (method) {
+          const n = riemannN(c);
+          const dx = (hi - lo) / n;
+          const y0 = toY(0);
+          for (let i = 0; i < n; i++) {
+            const a = lo + i * dx, b = a + dx;
+            if (method === 'trap') {
+              const fa = f(a), fb = f(b);
+              if (!Number.isFinite(fa) || !Number.isFinite(fb)) continue;
+              out += `<polygon points="${toX(a).toFixed(1)},${y0.toFixed(1)} ${toX(a).toFixed(1)},${toY(capY(fa)).toFixed(1)} ${toX(b).toFixed(1)},${toY(capY(fb)).toFixed(1)} ${toX(b).toFixed(1)},${y0.toFixed(1)}" fill="#94a3b8" fill-opacity="0.35" stroke="#0f172a" stroke-width="1.1" stroke-linejoin="round"/>`;
+              continue;
+            }
+            const xs = method === 'left' ? a : method === 'right' ? b : (a + b) / 2;
+            const h = f(xs);
+            if (!Number.isFinite(h)) continue;
+            const yTop = toY(capY(h));
+            out += `<rect x="${toX(a).toFixed(1)}" y="${Math.min(yTop, y0).toFixed(1)}" width="${(toX(b) - toX(a)).toFixed(1)}" height="${Math.abs(yTop - y0).toFixed(1)}" fill="#94a3b8" fill-opacity="0.35" stroke="#0f172a" stroke-width="1.1"/>`;
+            out += `<circle cx="${toX(xs).toFixed(1)}" cy="${yTop.toFixed(1)}" r="2.3" fill="#0f172a"/>`;
+          }
+          return;
+        }
         // Sample both edges; a gap where either is undefined splits the shading into separate pieces
         const samples = 240, runs = [];
         let run = [];
