@@ -19,6 +19,8 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 - The settings list the image's coordinates, like A′(1, 1), B′(1, 4), C′(4, 2), ready to copy into the answer.
 - New **Transformation (A′B′C′)** in Geometry → Graphing, and /transform. It starts as a triangle reflected over y = x.
 
+**Fixed (Phase 8 stress test).** On a Rays from a Point figure, a label in a narrow angle could run into a ray's letter. It now stays inside the dots on the rays and gets slightly smaller if it needs to.
+
 ---
 
 ## Build 2026-12-16zd

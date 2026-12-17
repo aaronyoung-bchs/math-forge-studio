@@ -6358,11 +6358,14 @@
         }
         if (text) {
           // Far enough out that the label's half-width fits between the two rays (narrow angles push it out)
-          const hw = text.length * 3.1 + 4;
+          // Stays inside the dots on the rays (66 px) so it never reaches the ray letters; if it still doesn't fit
+          // between the rays there, the text shrinks a little (to 9.5 at the smallest) (Phase 8 stress test)
           const half = (Math.min(g.size, 180) * Math.PI) / 360;
-          const lr = Math.max(39, Math.min(74, hw / Math.max(Math.sin(half), 0.05)));
+          const hwAt = (size) => text.length * 3.1 * (size / 12) + 3;
+          const lr = Math.max(39, Math.min(60, hwAt(12) / Math.max(Math.sin(half), 0.05)));
+          const size = Math.max(9.5, Math.min(12, 12 * (lr * Math.sin(half) - 3) / (hwAt(12) - 3)));
           const [lx, ly] = P(g.start + g.size / 2, lr);
-          svg += `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" ${font} font-size="12" fill="#1e293b">${escapeXML(text)}</text>`;
+          svg += `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" ${font} font-size="${Number(size.toFixed(1))}" fill="#1e293b">${escapeXML(text)}</text>`;
         }
       });
       // Points on each ray and their letters, the vertex and its letter
