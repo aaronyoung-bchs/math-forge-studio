@@ -38,6 +38,8 @@
       // Every stem from the lowest to the highest, including empty ones in between
       const all = [...R.rows.values(), ...Lf.rows.values()].map(r => stemOrder(r.stem, r.neg));
       const lo = Math.min(...all), hi = Math.max(...all);
+      // A typo like 1000000000 among two-digit data would need millions of empty stems (and freeze the page)
+      if (hi - lo + 1 > 60) return { error: `These numbers need ${(hi - lo + 1).toLocaleString()} stems. Check for a typo, or use a bigger leaf unit (like 10).` };
       const wanted = [];
       for (let o = lo; o <= hi; o += 1) wanted.push(stemFromOrder(o));
       const leavesOf = (map, s) => {

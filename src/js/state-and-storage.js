@@ -25,7 +25,7 @@
       }
       const prev = JSON.parse(undoStack.pop());
       problems = normalizeProblems(prev.problems);
-      worksheetColumns = prev.columns || 1;
+      worksheetColumns = prev.columns === 2 ? 2 : 1;
       const titleEl = document.getElementById('worksheet-title-input');
       if (titleEl) titleEl.value = prev.title || 'Untitled Worksheet';
       applyWorksheetColumnsUI();
@@ -87,9 +87,9 @@
         if (parsed && Array.isArray(parsed.problems) && parsed.problems.length > 0) {
           problems = normalizeProblems(parsed.problems);
           if (problems.length === 0) problems = createBlankProblems();
-          worksheetColumns = parsed.columns || 1;
+          worksheetColumns = parsed.columns === 2 ? 2 : 1;
           const titleEl = document.getElementById('worksheet-title-input');
-          if (titleEl && parsed.title) titleEl.value = parsed.title;
+          if (titleEl && typeof parsed.title === 'string' && parsed.title) titleEl.value = parsed.title;
           return true;
         }
       } catch (e) {

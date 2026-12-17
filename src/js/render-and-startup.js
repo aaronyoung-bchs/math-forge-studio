@@ -52,7 +52,7 @@
           ${selectAll ? `<p class="math-doc mt-2 text-[15px] italic text-slate-700">Select all that apply.</p>` : ''}
           <div class="${selectAll ? 'mt-1.5' : 'mt-3'} grid ${gridClass} gap-2.5">
             ${prob.mcChoices.map((choiceHTML, idx) => {
-              const letter = String.fromCharCode(65 + idx);
+              const letter = seqLetter(idx);
               const isCorrect = selectAll ? correctList.includes(idx) : prob.mcCorrect === idx;
               const keyMark = showAnswerKey && isCorrect;
               const highlightClass = showAnswerKey && isCorrect
@@ -102,7 +102,7 @@
           </div>
           <div class="mt-3 space-y-2">
             ${prob.matchPairs.map((pair, idx) => {
-              const letter = String.fromCharCode(65 + idx);
+              const letter = seqLetter(idx);
               const ansVal = showAnswerKey ? escapeXML(pair.answerLetter || '') : '';
               // Step 3.3: a small figure beside an item's text, on either side
               const sideFigs = side => pair[side + 'Figures'] || [];
@@ -248,7 +248,7 @@
           </div>
           <div class="mt-3 space-y-3 pl-2 border-l-2 border-indigo-200">
             ${prob.multiParts.map((part, idx) => {
-              const partLetter = String.fromCharCode(97 + idx);
+              const partLetter = seqLetter(idx).toLowerCase();
               const partFigs = part.figures || [];
               return `
                 <div class="mp-part space-y-1.5">
@@ -338,7 +338,7 @@
       const container = document.getElementById('problems-list');
       if (!container) return;
 
-      container.innerHTML = problems.map((prob, index) => renderProblemCardHTML(prob, index)).join('');
+      container.innerHTML = problems.map((prob, index) => safeProblemCardHTML(prob, index)).join('');
 
       // Every state change ends in a re-render, so saving here guarantees nothing is lost on refresh
       persistWorksheetToStorage();
@@ -350,7 +350,7 @@
       const card = document.querySelector(`[data-card-prob-id="${probId}"]`);
       if (index === -1 || !card) { renderProblems(); return; }
       const holder = document.createElement('div');
-      holder.innerHTML = renderProblemCardHTML(problems[index], index).trim();
+      holder.innerHTML = safeProblemCardHTML(problems[index], index).trim();
       card.replaceWith(holder.firstElementChild);
       persistWorksheetToStorage();
     }
@@ -382,6 +382,16 @@
 
     // A list of figures (a question's own, or one part's): one figure with its editor beside it,
     // or several side by side (Step 3.1). Used by question cards and multi-part parts (Step 3.2).
+    // Step 8.5: settings that can't be shown give a note and a Reset button, instead of stopping the whole worksheet from drawing
+    function safeDiagramControlsHTML(prob, fig) {
+      try {
+        return renderDiagramControlsHTML(prob, fig);
+      } catch (err) {
+        recordError('figure settings', (err && err.message) || String(err), (fig.diagram && fig.diagram.shapeType) || '');
+        return `<div class="no-print w-full rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">This figure's settings couldn't be shown. <button type="button" onclick="resetDiagramToDefaults('${fig.id}')" class="ml-1 font-semibold underline">Reset figure</button> (Undo brings the old settings back.)</div>`;
+      }
+    }
+
     function renderFigureListHTML(prob, figs) {
       const many = figs.length > 1;
       const figureBoxHTML = (fig, i) => renderFigureBoxHTML(fig, { highlight: many && fig.open, editLabel: many ? `Edit Figure ${i + 1}` : 'Edit Figure' });
@@ -392,7 +402,7 @@
         diagramSection = `
         <div class="mt-3 flex flex-col ${worksheetColumns === 2 ? '' : 'md:flex-row'} items-start gap-3" data-figure-id="${fig.id}">
           ${figureBoxHTML(fig, 0)}
-          ${fig.open ? renderDiagramControlsHTML(prob, fig) : ''}
+          ${fig.open ? safeDiagramControlsHTML(prob, fig) : ''}
         </div>`;
       } else if (many) {
         // Several figures (Step 3.1): side by side, shrunk to fit, wrapping onto new rows when they don't fit.
@@ -404,10 +414,20 @@
         ${figs.map((fig, i) => fig.open ? `
         <div class="no-print mt-2">
           <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-1">Editing figure ${i + 1} of ${figs.length}</div>
-          ${renderDiagramControlsHTML(prob, fig)}
+          ${safeDiagramControlsHTML(prob, fig)}
         </div>` : '').join('')}`;
       }
       return diagramSection;
+    }
+
+    // Step 8.5: one question that can't be shown gets a note; the rest of the worksheet still draws
+    function safeProblemCardHTML(prob, index) {
+      try {
+        return renderProblemCardHTML(prob, index);
+      } catch (err) {
+        recordError('question', (err && err.message) || String(err), `question ${index + 1}`);
+        return `<div data-card-prob-id="${escapeXML(String(prob && prob.id))}" class="problem-card no-print rounded-xl border border-rose-200 bg-rose-50 p-4 my-3 text-sm text-rose-800">Question ${index + 1} couldn't be shown. Press Undo, or <button type="button" onclick="deleteProblem('${escapeXML(String(prob && prob.id))}')" class="font-semibold underline">delete this question</button>.</div>`;
+      }
     }
 
     function renderProblemCardHTML(prob, index) {

@@ -8,6 +8,22 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16zf
+*Roadmap Step 8.5 · commit (pending)*
+
+**Break-it test.** Every feature from the first eight phases was tested with empty, huge and nonsense input, extreme numbers, damaged files, and long random runs of clicks and undo. These are the problems it found, all fixed:
+- **One broken figure no longer blanks the whole worksheet.** If a figure can't be drawn, it shows a short note with a **Reset figure** button, and the rest of the worksheet works.
+- **Data table and matrix:** typing 7 or more Rows or Columns used to blank the worksheet, even after a reload. It now stops at 6.
+- **Data table:** a long header like "Hours Studied" used to spill into the next cell. Columns now widen to fit their text.
+- **Stem-and-leaf:** a typo like 1000000000 in the data used to freeze the tab. It now shows a note asking you to check the data or use a bigger leaf unit.
+- **Unit circle:** a huge angle in a saved file used to freeze the tab.
+- **Shared files are safer.** A worksheet file can no longer run hidden code in your browser when you open it. Formatting is kept.
+- **Typing shortcuts:** sqrt((x+1)/2) and other square roots, absolute values and logs with brackets inside now convert as a whole, not at the first ")".
+- **Multi-part questions** past part (z) are labeled (aa), (ab)… instead of odd symbols.
+- Files with odd or damaged values load and are repaired instead of showing a blank page.
+
+---
+
 ## Build 2026-12-16ze
 *Roadmap Step 8.4 · commit 7a4bb5c*
 

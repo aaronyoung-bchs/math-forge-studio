@@ -129,7 +129,7 @@
     // Select-all questions: each letter button turns that choice on or off in the answer key
     function toggleMcCorrect(probId, idx) {
       const prob = problems.find(p => p.id === probId);
-      if (!prob) return;
+      if (!prob || !Number.isInteger(idx) || idx < 0 || idx >= (prob.mcChoices || []).length) return;
       const list = new Set(prob.mcCorrectList || []);
       if (list.has(idx)) list.delete(idx); else list.add(idx);
       prob.mcCorrectList = [...list].sort((a, b) => a - b);

@@ -27,9 +27,15 @@
       return String(Number(((deg * Math.PI) / 180).toFixed(3)));
     }
 
+    // The angle in degrees, kept to ±3 turns like the editor box (a file could hold anything; a huge angle would draw millions of arc points)
+    function ucDeg(d) {
+      const v = Number(d.ucAngle);
+      return Number.isFinite(v) ? Math.max(-1080, Math.min(1080, v)) : 0;
+    }
+
     function ucAngleText(d) {
       if (String(d.ucAngleText || '').trim()) return String(d.ucAngleText).trim();
-      const deg = Number(d.ucAngle) || 0;
+      const deg = ucDeg(d);
       return d.ucUnits === 'rad' ? ucRadianText(deg) : `${Number(deg.toFixed(2))}°`;
     }
 
@@ -43,14 +49,14 @@
     }
     function ucPointText(d) {
       if (String(d.ucPointText || '').trim()) return String(d.ucPointText).trim();
-      const a = ((Number(d.ucAngle) || 0) * Math.PI) / 180;
+      const a = (ucDeg(d) * Math.PI) / 180;
       return `(${ucExact(Math.cos(a))}, ${ucExact(Math.sin(a))})`;
     }
 
     function generateUnitCircleSVG(d, probId) {
       const { cx, cy, r } = UC;
       const font = 'font-family="STIX Two Text, Georgia, serif"';
-      const deg = Number(d.ucAngle) || 0;
+      const deg = ucDeg(d);
       const a = (deg * Math.PI) / 180;
       const P = { x: cx + r * Math.cos(a), y: cy - r * Math.sin(a) };
       const red = '#be123c';

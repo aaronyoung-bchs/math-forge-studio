@@ -12,6 +12,13 @@
      */
 
     // D1: the one place a new question is made
+    // Step 8.5: A…Z, then AA, AB… (letters past Z used to come out as [ \ ] and so on)
+    function seqLetter(i) {
+      let n = Math.max(0, Math.floor(Number(i) || 0)), s = '';
+      do { s = String.fromCharCode(65 + (n % 26)) + s; n = Math.floor(n / 26) - 1; } while (n >= 0);
+      return s;
+    }
+
     function createProblem(id) {
       return {
         id,
@@ -62,13 +69,13 @@
       const lists = [{ list: prob.figures || [], label: '', part: null, partIndex: -1 }];
       (prob.multiParts || []).forEach((part, i) => {
         if (!Array.isArray(part.figures)) part.figures = [];
-        lists.push({ list: part.figures, label: `(${String.fromCharCode(97 + i)})`, part, partIndex: i });
+        lists.push({ list: part.figures, label: `(${seqLetter(i).toLowerCase()})`, part, partIndex: i });
       });
       (prob.matchPairs || []).forEach((pair, i) => {
         ['left', 'right'].forEach(side => {
           const key = side + 'Figures';
           if (!Array.isArray(pair[key])) pair[key] = [];
-          lists.push({ list: pair[key], label: side === 'left' ? `item ${i + 1}` : `choice ${String.fromCharCode(65 + i)}`, part: null, partIndex: -1, pair, side });
+          lists.push({ list: pair[key], label: side === 'left' ? `item ${i + 1}` : `choice ${seqLetter(i)}`, part: null, partIndex: -1, pair, side });
         });
       });
       return lists;
@@ -109,8 +116,61 @@
     }
 
     function expandDiagram(d) {
-      return switchDiagramType(d && typeof d === 'object' ? d : null, (d && d.shapeType) || 'triangle');
+      return repairDiagram(switchDiagramType(d && typeof d === 'object' ? d : null, (d && d.shapeType) || 'triangle'));
     }
+
+    // Step 8.5: a damaged or hand-edited file can hold a setting of the wrong kind: text where a list of points belongs,
+    // null where a point belongs, an object where a label belongs. One such setting used to stop the whole worksheet
+    // from drawing, on every visit (the app reopens the last worksheet). Each setting must be the same kind as its
+    // starting value, or it goes back to it. Typed text in a number box (even blank) is kept: the app reads it as typed.
+    const isPlainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+    const OBJECT_LISTS = new Set(['cpPoints', 'cpCurves', 'bpPlots', 'nlSignPoints', 'irrVertices', 'quadPts']);
+    function repairDiagram(d) {
+      const def = getDefaultDiagramState(d.shapeType);
+      for (const k of Object.keys(def)) {
+        const dv = def[k], v = d[k];
+        if (v === undefined) continue;
+        if (Array.isArray(dv)) {
+          if (!Array.isArray(v)) { d[k] = structuredClone(dv); continue; }
+          if (/Blanks$/.test(k)) d[k] = v.filter(x => typeof x === 'string');   // blank-cell keys like "1,2"
+          else if (dv.some(isPlainObj) || OBJECT_LISTS.has(k) || (!dv.length && v.some(isPlainObj))) {
+            // Lists of points, curves, plots. A point (anything with x and y, or any entry of a point list) needs numbers for both.
+            const isPt = o => k === 'cpPoints' || /(Pts|Vertices)$/.test(k) || 'x' in o || 'y' in o;
+            let list = v.filter(o => isPlainObj(o) && (!isPt(o) || (Number.isFinite(Number(o.x)) && Number.isFinite(Number(o.y)))));
+            // Shapes with a set number of corners (a quadrilateral's 4) or a minimum (a polygon's 3) need that many
+            if (dv.length && dv.every(o => isPlainObj(o) && isPt(o)) && list.length < Math.min(dv.length, 3 + (dv.length === 4 ? 1 : 0))) list = structuredClone(dv);
+            d[k] = list;
+          } else if (!dv.length) d[k] = v.filter(x => typeof x === 'string');   // empty to start: lists of text, like blank-cell keys
+          else if (dv.every(x => typeof x === 'number')) d[k] = Array.from({ length: Math.max(v.length, dv.length) }, (_, i) => { const x = v[i]; return x !== null && x !== undefined && x !== '' && Number.isFinite(Number(x)) ? Number(x) : (dv[i] ?? 0); });
+          else if (dv.every(x => typeof x === 'string')) d[k] = v.map(x => (x === null || x === undefined || typeof x === 'object' ? '' : String(x)));
+        } else if (isPlainObj(dv)) {
+          if (!isPlainObj(v)) { d[k] = structuredClone(dv); continue; }
+          for (const pk of Object.keys(dv)) {
+            const dp = dv[pk];
+            if (isPlainObj(dp) && 'x' in dp && 'y' in dp) {   // a named point such as triPts.A
+              const p = v[pk];
+              if (!isPlainObj(p) || !Number.isFinite(Number(p.x)) || !Number.isFinite(Number(p.y))) v[pk] = { ...dp };
+            }
+          }
+        } else if (typeof dv === 'number') {
+          if (typeof v === 'number' ? !Number.isFinite(v) : (typeof v !== 'string' || (v.trim() !== '' && !Number.isFinite(Number(v))))) d[k] = dv;
+        } else if (typeof dv === 'string') {
+          if (typeof v === 'number' || typeof v === 'boolean') d[k] = String(v);
+          else if (typeof v !== 'string') d[k] = dv;
+        } else if (typeof dv === 'boolean') {
+          if (v !== null && typeof v === 'object') d[k] = dv;
+        }
+      }
+      // Counts the editor only offers in a small range: anything else (from a file) goes back into range
+      for (const [k, lo, hi] of DIAGRAM_COUNT_RANGES) {
+        if (d[k] === undefined || d[k] === '') continue;
+        const n = Math.round(Number(d[k]));
+        d[k] = Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def[k];
+      }
+      return d;
+    }
+    const DIAGRAM_COUNT_RANGES = [['ngonSides', 3, 20], ['plCount', 2, 4], ['trCount', 1, 3], ['saPointCount', 3, 4], ['aaRayCount', 3, 4],
+      ['tblRows', 1, 6], ['tblCols', 1, 6], ['matRows', 1, 6], ['matCols', 1, 6], ['trStages', 2, 3], ['trBranches1', 2, 3], ['trBranches2', 2, 3], ['trBranches3', 2, 3]];
 
     function compactProblems(list) {
       const compactFigs = figs => (figs || []).map(f => ({ ...f, diagram: compactDiagram(f.diagram) }));
@@ -136,9 +196,42 @@
     }
 
     // Upgrade older saves and fill in every setting. Safe to run on worksheets that are already current.
+    // Step 8.5: question text is kept as HTML (for the math formatting), so a shared .mathforge file could carry HTML
+    // that runs code when the worksheet opens. Loading removes anything that can run: script-like elements, every
+    // on… event attribute and javascript: links. Formatting is kept, and clean text comes back exactly as it was.
+    const UNSAFE_TAGS = new Set(['SCRIPT', 'IFRAME', 'FRAME', 'FRAMESET', 'OBJECT', 'EMBED', 'LINK', 'META', 'BASE', 'STYLE', 'FORM', 'NOSCRIPT', 'TEMPLATE', 'ANIMATE', 'SET', 'ANIMATEMOTION', 'ANIMATETRANSFORM', 'HANDLER']);
+    function sanitizeRichHTML(html) {
+      if (typeof html !== 'string' || !/[<&]/.test(html)) return html;
+      const doc = new DOMParser().parseFromString('<body>' + html, 'text/html');   // (no closing body tag here: the build looks for the page's own)
+      let changed = false;
+      doc.body.querySelectorAll('*').forEach(el => {
+        if (UNSAFE_TAGS.has(el.tagName.toUpperCase())) { el.remove(); changed = true; return; }
+        [...el.attributes].forEach(at => {
+          const name = at.name.toLowerCase();
+          const val = at.value.replace(/[\s\u0000-\u001f]+/g, '').toLowerCase();
+          if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction' ||
+              (/(^|:)(href|src|action|data)$/.test(name) && /^(javascript|vbscript|data:text\/html)/.test(val))) {
+            el.removeAttribute(at.name); changed = true;
+          }
+        });
+      });
+      return changed ? doc.body.innerHTML : html;
+    }
+    function sanitizeProblemText(prob) {
+      for (const k of ['questionHTML', 'answerHTML', 'proofGiven', 'proofProve']) prob[k] = sanitizeRichHTML(prob[k]);
+      prob.mcChoices = prob.mcChoices.map(sanitizeRichHTML);
+      for (const k of ['matchPairs', 'multiParts', 'proofRows']) {
+        prob[k].forEach(row => Object.keys(row).forEach(f => { if (typeof row[f] === 'string') row[f] = sanitizeRichHTML(row[f]); }));
+      }
+    }
+
     function normalizeProblems(list) {
-      return (list || []).filter(p => p && typeof p === 'object').map((p, i) => {
+      const usedIds = new Set();
+      return (Array.isArray(list) ? list : []).filter(p => p && typeof p === 'object' && !Array.isArray(p)).map((p, i) => {
         const prob = { ...createProblem(p.id || ('prob-' + Date.now() + '-' + i)), ...p };
+        // Step 8.5: every question needs its own text id (the page finds a question's card by it)
+        if (typeof prob.id !== 'string' || !prob.id || usedIds.has(prob.id)) prob.id = 'prob-' + Date.now().toString(36) + '-' + i + Math.random().toString(36).slice(2, 6);
+        usedIds.add(prob.id);
         // Decide from the saved question itself, before the defaults above filled in an empty list
         if (!Array.isArray(p.figures)) {
           prob.figures = (p.hasDiagram && p.diagram)
@@ -148,6 +241,18 @@
         delete prob.hasDiagram;
         delete prob.diagram;
         delete prob.diagramOpen;
+        // Step 8.5: a damaged or hand-edited file can hold the wrong kind of list here, which used to stop the whole
+        // worksheet from drawing. Wrong lists go back to the starting ones; empty entries are dropped.
+        const fresh = createProblem(prob.id);
+        if (!['open', 'mc', 'matching', 'graphing', 'multipart', 'proof'].includes(prob.qType)) prob.qType = 'open';
+        for (const k of ['mcChoices', 'matchPairs', 'multiParts', 'proofRows']) if (!Array.isArray(prob[k])) prob[k] = fresh[k];
+        prob.mcChoices = prob.mcChoices.map(c => (c === null || c === undefined || typeof c === 'object' ? '' : String(c)));
+        for (const k of ['matchPairs', 'multiParts', 'proofRows']) {
+          prob[k] = prob[k].filter(x => x && typeof x === 'object' && !Array.isArray(x));
+          if (!prob[k].length && k !== 'multiParts') prob[k] = fresh[k];
+        }
+        for (const k of ['questionHTML', 'answerHTML', 'proofGiven', 'proofProve']) if (typeof prob[k] !== 'string') prob[k] = prob[k] == null || typeof prob[k] === 'object' ? '' : String(prob[k]);
+        sanitizeProblemText(prob);
         const seen = new Set();
         const cleanFigs = figs => (Array.isArray(figs) ? figs : []).filter(f => f && typeof f === 'object').map(f => {
           let id = f.id;

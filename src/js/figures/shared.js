@@ -163,8 +163,14 @@
     const coordPlaneSVGCache = new Map();   // probId → { key, svg }
 
     // Every figure is drawn through here, so label marks (x̄, p̂, v⃗) are added in one place
+    // Step 8.5: a figure that can't be drawn shows a note instead of stopping the whole worksheet from drawing
     function generateGeometrySVG(d, probId = '') {
-      return drawLabelMarks(generateFigureSVG(d, probId));
+      try {
+        return drawLabelMarks(generateFigureSVG(d, probId));
+      } catch (err) {
+        if (typeof recordError === 'function') recordError('figure', (err && err.message) || String(err), (d && d.shapeType) || '');
+        return `<svg viewBox="0 0 280 80" width="280" height="80" xmlns="http://www.w3.org/2000/svg" class="max-w-full h-auto select-none"><rect width="280" height="80" fill="#ffffff" stroke="#e2e8f0"/><text x="140" y="36" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#be123c">This figure couldn't be drawn.</text><text x="140" y="52" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" fill="#64748b">Open its settings and click Reset figure.</text></svg>`;
+      }
     }
 
     function generateFigureSVG(d, probId = '') {

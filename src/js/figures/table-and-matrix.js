@@ -70,7 +70,15 @@
       const cols = Math.max(1, Math.min(6, Number(d.tblCols) || 2));
       const cellW = Math.min(62, Math.floor(252 / cols));
       const cellH = 26;
-      const totalW = cellW * cols;
+      // Step 8.5: a column widens to fit its longest entry (a header like "Hours Studied" used to spill into the next
+      // cell). If the table would be wider than the figure, the columns share the room and long entries get a smaller font.
+      const cellText = (r, c) => String((d.tblCells && d.tblCells[r] && d.tblCells[r][c]) || '');
+      const textW = (t, bold) => t.length * (bold ? 7.0 : 6.6);
+      const colW = Array.from({ length: cols }, (_, c) => Math.max(cellW, ...Array.from({ length: rows }, (_, r) => textW(cellText(r, c), true) + 12)));
+      const fitScale = Math.min(1, 268 / colW.reduce((a, b) => a + b, 0));
+      for (let c = 0; c < cols; c++) colW[c] = Math.max(cellW * fitScale, colW[c] * fitScale);
+      const colX = colW.reduce((xs, w) => (xs.push(xs[xs.length - 1] + w), xs), [0]);
+      const totalW = colX[cols];
       const totalH = cellH * rows;
       const startX = (280 - totalW) / 2;
       const startY = 14;   // the figure grows to fit the rows, so start at the top (a centered start cut off the last row)
@@ -83,7 +91,7 @@
       let cellsSVG = '';
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const x = startX + c * cellW;
+          const x = startX + colX[c], w = colW[c];
           const y = startY + r * cellH;
           const isHeader = (d.tblHeaderRow && r === 0) || (d.tblHeaderCol && c === 0);
           const isTotal = (totalRow && r === rows - 1) || (totalCol && c === cols - 1);
@@ -91,9 +99,11 @@
           const isBlank = blanks.has(`${r},${c}`);
           const shown = isBlank && !showAnswerKey ? '' : val;
           const color = isBlank ? '#be123c' : '#0f172a';
+          const need = textW(val, isHeader || isTotal) + 8;
+          const fs = need > w ? Math.max(8, Math.floor(13 * w / need * 10) / 10) : 13;
           cellsSVG += `
-            <rect x="${x}" y="${y}" width="${cellW}" height="${cellH}" fill="${isHeader ? '#f1f5f9' : '#ffffff'}" stroke="#0f172a" stroke-width="1.3"/>
-            <text x="${x + cellW / 2}" y="${y + cellH / 2 + 4.5}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-weight="${isHeader || isTotal ? 'bold' : 'normal'}" font-size="13" fill="${color}">${escapeXML(shown)}</text>
+            <rect x="${x}" y="${y}" width="${w}" height="${cellH}" fill="${isHeader ? '#f1f5f9' : '#ffffff'}" stroke="#0f172a" stroke-width="1.3"/>
+            <text x="${x + w / 2}" y="${y + cellH / 2 + 4.5}" text-anchor="middle" font-family="STIX Two Text, Georgia, serif" font-weight="${isHeader || isTotal ? 'bold' : 'normal'}" font-size="${fs}" fill="${color}">${escapeXML(shown)}</text>
           `;
         }
       }
@@ -102,7 +112,7 @@
         cellsSVG += `<line x1="${startX}" y1="${y}" x2="${startX + totalW}" y2="${y}" stroke="#0f172a" stroke-width="2.6"/>`;
       }
       if (totalCol) {
-        const x = startX + (cols - 1) * cellW;
+        const x = startX + colX[cols - 1];
         cellsSVG += `<line x1="${x}" y1="${startY}" x2="${x}" y2="${startY + totalH}" stroke="#0f172a" stroke-width="2.6"/>`;
       }
 

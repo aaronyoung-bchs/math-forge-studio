@@ -53,6 +53,23 @@
       { regex: /\b([Aa]ngle|[Tt]ri)\s?([A-Z]{1,3})\s$/, rep: (m) => `${m[1].toLowerCase() === 'angle' ? '∠' : '△'}${m[2]} `, label: (m) => `${m[1]} ${m[2]}` }
     ];
 
+    // Step 8.5: sqrt(…), cbrt(…), abs(…) and log_b(…) end at the ")" that matches their own "(", so sqrt((x+1)/2)
+    // waits for its last ")" and sqrt(sqrt(x)) formats the inner root first. Before, the first ")" ended the outer one.
+    function balancedCallAtEnd(before, headRe) {
+      if (!before.endsWith(')')) return null;
+      let depth = 0;
+      for (let i = before.length - 1; i >= 0; i--) {
+        const ch = before[i];
+        if (ch === ')') depth++;
+        else if (ch === '(' && --depth === 0) {
+          const head = before.slice(0, i).match(headRe);
+          const arg = before.slice(i + 1, -1);
+          return head && arg.trim() ? { head, arg, len: before.length - i + head[0].length } : null;
+        }
+      }
+      return null;
+    }
+
     function applyLabelShortcuts(inp) {
       if (!document.getElementById('toggle-autoreplace')?.checked) return;
       const caret = inp.selectionStart;
@@ -217,31 +234,31 @@
         replaceTextWithHTML(nthMatch[0].length, createRootHTML(nthMatch[1].trim(), nthMatch[2].trim()), 'Formatted nth root');
         return;
       }
-      const ordRootMatch = before.match(/(\d+)(?:st|nd|rd|th)\s*root\(([^)]+)\)$/i);
+      const ordRootMatch = balancedCallAtEnd(before, /(\d+)(?:st|nd|rd|th)\s*root$/i);
       if (ordRootMatch) {
-        replaceTextWithHTML(ordRootMatch[0].length, createRootHTML(ordRootMatch[1], ordRootMatch[2].trim()), `Formatted ${ordRootMatch[1]}th root`);
+        replaceTextWithHTML(ordRootMatch.len, createRootHTML(ordRootMatch.head[1], ordRootMatch.arg.trim()), `Formatted ${ordRootMatch.head[1]}th root`);
         return;
       }
-      const cbrtMatch = before.match(/cbrt\(([^)]+)\)$/i);
+      const cbrtMatch = balancedCallAtEnd(before, /cbrt$/i);
       if (cbrtMatch) {
-        replaceTextWithHTML(cbrtMatch[0].length, createRootHTML('3', cbrtMatch[1].trim()), 'Formatted cube root');
+        replaceTextWithHTML(cbrtMatch.len, createRootHTML('3', cbrtMatch.arg.trim()), 'Formatted cube root');
         return;
       }
-      const sqrtMatch = before.match(/sqrt\(([^)]+)\)$/i);
+      const sqrtMatch = balancedCallAtEnd(before, /sqrt$/i);
       if (sqrtMatch) {
-        replaceTextWithHTML(sqrtMatch[0].length, createRootHTML('', sqrtMatch[1].trim()), 'Formatted square root');
+        replaceTextWithHTML(sqrtMatch.len, createRootHTML('', sqrtMatch.arg.trim()), 'Formatted square root');
         return;
       }
 
       // 3. Absolute Value & Logs: abs(x), log_2(x)
-      const absMatch = before.match(/abs\(([^)]+)\)$/i);
+      const absMatch = balancedCallAtEnd(before, /abs$/i);
       if (absMatch) {
-        replaceTextWithHTML(absMatch[0].length, createAbsHTML(absMatch[1].trim()), 'Formatted absolute value');
+        replaceTextWithHTML(absMatch.len, createAbsHTML(absMatch.arg.trim()), 'Formatted absolute value');
         return;
       }
-      const logMatch = before.match(/log_([A-Za-z0-9]+)\(([^)]+)\)$/i);
+      const logMatch = balancedCallAtEnd(before, /log_([A-Za-z0-9]+)$/i);
       if (logMatch) {
-        replaceTextWithHTML(logMatch[0].length, createLogHTML(logMatch[1], logMatch[2]), `Formatted log base ${logMatch[1]}`);
+        replaceTextWithHTML(logMatch.len, createLogHTML(logMatch.head[1], logMatch.arg), `Formatted log base ${logMatch.head[1]}`);
         return;
       }
 
