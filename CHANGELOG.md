@@ -8,6 +8,22 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16y
+*Roadmap Step 7.3 · commit (pending)*
+
+**Slope fields.**
+- The coordinate plane has a new **Slope field** section. Type dy/dx as any expression in x and y, like x − y, x/y, 2xy or y(1 − y). "dy/dx =" in front is fine.
+- A short segment is drawn at each grid point, or at every half step if you choose that.
+- **Undefined slopes** (dividing by zero, like x/y where y = 0) draw a vertical segment.
+- Where the slope doesn't exist at all (like √y below the axis), nothing is drawn.
+- **Solution curve:** type a starting point like (0, 1) and the app draws the solution through it, in both directions, to the edges of the window.
+- Tick **curve on the answer key only** and students see just the starting dot to sketch from. The key shows the curve in red.
+- New **Slope field** button on the Calculus tab, and /slopefield. It starts with dy/dx = x − y on a −3 to 3 grid.
+
+**Fixed:** a graph's saved drawing is now redrawn when you switch between the student copy and the answer key. Before, a key-only curve could show up on the student copy.
+
+---
+
 ## Build 2026-12-16x
 *Roadmap Step 7.2 · commit 40df35f*
 

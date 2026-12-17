@@ -180,7 +180,8 @@
       if (t === 'numberline') return generateNumberLineSVG(d, probId);
       if (t === 'coordplane' && probId) {
         // Graphing equations is the slowest drawing in the app, so reuse the last picture when nothing in the graph changed
-        const key = JSON.stringify(d);
+        // The answer key is part of the key: a key-only slope-field curve (Step 7.3) draws differently on each copy
+        const key = (showAnswerKey ? 'K' : 'S') + JSON.stringify(d);
         const cached = coordPlaneSVGCache.get(probId);
         if (cached && cached.key === key) return cached.svg;
         const svg = generateCoordPlaneSVG(d, probId);

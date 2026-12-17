@@ -51,6 +51,92 @@
       return { min: Number(min.toFixed(9)), max: Number(max.toFixed(9)), step };
     }
 
+    /*
+     * Step 7.3: slope fields. dy/dx is any expression in x and y (typed with or without "dy/dx ="). A segment is
+     * drawn at each grid point (or each half step); an undefined slope (dividing by zero) is a vertical segment.
+     * An optional solution curve runs through a typed starting point both ways (RK4), and can be key-only.
+     */
+    function compileSlopeExpr(raw) {
+      const t = String(raw || '').trim().replace(/^(dy\s*\/\s*dx|y\s*['′]|f\s*['′]\s*\(\s*x\s*\))\s*=\s*/i, '');
+      if (!t || /[=<>]/.test(t)) return null;
+      const rel = compileMathRelation('0 = ' + t);
+      if (!rel) return null;
+      const raw2 = rel.mode === 'implicit' ? (x, y) => -rel.fnXY(x, y) : (x) => -rel.fnY(x);
+      return (x, y) => { try { return raw2(x, y); } catch (e) { return NaN; } };
+    }
+
+    // The slope at (x, y), or Infinity when it is undefined there (vertical), or NaN when there is nothing to draw
+    function slopeAt(f, x, y) {
+      const m = f(x, y);
+      if (Number.isFinite(m)) return Math.abs(m) > 1e6 ? Infinity : m;
+      if (m === Infinity || m === -Infinity) return Infinity;
+      // 0/0 or similar: look just beside the point; a huge slope nearby means the field is vertical here
+      const near = [f(x + 1e-7, y), f(x, y + 1e-7), f(x - 1e-7, y), f(x, y - 1e-7)];
+      return near.some(v => !Number.isFinite(v) ? v === Infinity || v === -Infinity : Math.abs(v) > 1e5) ? Infinity : NaN;
+    }
+
+    function slopeFieldSVG(d, W, toX, toY) {
+      const f = compileSlopeExpr(d.cpSlopeField);
+      if (!f) return { field: '', curve: '' };
+      const half = d.cpSlopeDensity === 'half';
+      const lattice = (lo, hi, step) => {
+        let s = half ? step / 2 : step;
+        let start = Math.ceil(lo / s - 1e-9), end = Math.floor(hi / s + 1e-9);
+        while (end - start > 30) { s *= 2; start = Math.ceil(lo / s - 1e-9); end = Math.floor(hi / s + 1e-9); }
+        const out = [];
+        for (let k = start; k <= end; k++) out.push(Number((k * s).toFixed(9)));
+        return { pts: out, px: Math.abs(toX(s) - toX(0)) || Math.abs(toY(s) - toY(0)) };
+      };
+      const gx = lattice(W.xMin, W.xMax, W.xStep), gy = lattice(W.yMin, W.yMax, W.yStep);
+      const cellX = Math.abs(toX(W.xMin + (gx.pts[1] - gx.pts[0] || W.xStep)) - toX(W.xMin));
+      const cellY = Math.abs(toY(W.yMin + (gy.pts[1] - gy.pts[0] || W.yStep)) - toY(W.yMin));
+      const halfLen = Math.max(3, Math.min(11, 0.36 * Math.min(cellX, cellY)));
+      const pxPerX = (toX(1) - toX(0)), pxPerY = (toY(0) - toY(1));
+      let field = '';
+      gx.pts.forEach((x) => gy.pts.forEach((y) => {
+        const m = slopeAt(f, x, y);
+        if (Number.isNaN(m)) return;
+        let vx, vy;
+        if (m === Infinity) { vx = 0; vy = 1; } else { vx = pxPerX; vy = m * pxPerY; }
+        const len = Math.hypot(vx, vy) || 1;
+        const ux = (vx / len) * halfLen, uy = (vy / len) * halfLen;
+        const cx = toX(x), cy = toY(y);
+        field += `<line x1="${(cx - ux).toFixed(2)}" y1="${(cy + uy).toFixed(2)}" x2="${(cx + ux).toFixed(2)}" y2="${(cy - uy).toFixed(2)}" stroke="#334155" stroke-width="1.3" stroke-linecap="round"/>`;
+      }));
+      // Solution curve through the starting point, integrated forward and backward until it leaves the window
+      let curve = '';
+      const start = parseXYData(d.cpSlopeStart).pairs[0];
+      if (start) {
+        const keyOnly = !!d.cpSlopeCurveKey;
+        const sx = toX(start.x).toFixed(2), sy = toY(start.y).toFixed(2);
+        if (keyOnly && !showAnswerKey) {
+          curve = `<circle cx="${sx}" cy="${sy}" r="3.2" fill="#0f172a"/>`;
+        } else {
+          const color = keyOnly ? '#be123c' : '#0f172a';
+          const h = (W.xMax - W.xMin) / 500;
+          const yPad = (W.yMax - W.yMin) * 0.5;
+          const run = (dir) => {
+            const pts = [];
+            let x = start.x, y = start.y;
+            for (let i = 0; i < 1200; i++) {
+              const s = dir * h;
+              const k1 = f(x, y), k2 = f(x + s / 2, y + s * k1 / 2), k3 = f(x + s / 2, y + s * k2 / 2), k4 = f(x + s, y + s * k3);
+              const ny = y + (s / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+              if (![k1, k2, k3, k4, ny].every(Number.isFinite)) break;
+              x += s; y = ny;
+              if (x < W.xMin - h || x > W.xMax + h || y < W.yMin - yPad || y > W.yMax + yPad) { pts.push([x, y]); break; }
+              pts.push([x, y]);
+            }
+            return pts;
+          };
+          const all = run(-1).reverse().concat([[start.x, start.y]], run(1));
+          if (all.length > 1) curve += `<polyline points="${all.map(([x, y]) => `${toX(x).toFixed(1)},${toY(y).toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+          curve += `<circle cx="${sx}" cy="${sy}" r="3.2" fill="${color}"/>`;
+        }
+      }
+      return { field, curve };
+    }
+
     // Step 6.7: line 1 as a function of x, or null when it isn't a y = ... equation
     function coordLine1Fn(d) {
       const c = (d.cpCurves || [])[0];
@@ -542,6 +628,9 @@
         dataSVG += pairs.map(p => `<circle cx="${toX(p.x).toFixed(2)}" cy="${toY(p.y).toFixed(2)}" r="${r}" fill="#0f172a"/>`).join('');
       }
 
+      // Step 7.3: slope field (outside the clip, so edge segments aren't cut in half) and its solution curve (inside)
+      const slope = ok && String(d.cpSlopeField || '').trim() ? slopeFieldSVG(d, W, toX, toY) : { field: '', curve: '' };
+
       const pts = d.cpPoints || [];
       let polySVG = '';
       if (d.cpConnectPoly && pts.length >= 2) {
@@ -621,7 +710,9 @@
             ${curvesSVG}
             ${polySVG}
             ${dataSVG}
+            ${slope.curve}
           </g>
+          ${slope.field}
           ${curveDotsSVG}
           ${curveLabelsSVG}
           ${ptsSVG}

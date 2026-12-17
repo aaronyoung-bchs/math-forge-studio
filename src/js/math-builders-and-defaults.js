@@ -175,7 +175,11 @@
         cpPoints: [],
         cpData: '',           // Step 6.6: pasted x, y pairs drawn as small dots (separate from the lettered points)
         cpDataSize: 'small',
-        cpResiduals: false,   // Step 6.7: residual segments from each data dot to line 1
+        cpResiduals: false,
+        cpSlopeField: '',     // Step 7.3: dy/dx in x and y (blank = no slope field)
+        cpSlopeDensity: 'grid',   // 'grid' (each grid point) | 'half' (each half step)
+        cpSlopeStart: '',     // a starting point like (0, 1) for a solution curve; blank = none
+        cpSlopeCurveKey: false,   // draw the solution curve on the answer key only (students see the starting dot)   // Step 6.7: residual segments from each data dot to line 1
         cpCurves: [],
         // Segment Addition Postulate settings (3 or 4 collinear points with stacked dimension spans)
         saPointCount: 3,

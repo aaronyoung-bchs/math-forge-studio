@@ -1033,6 +1033,43 @@
       persistWorksheetToStorage();
     }
 
+    // Step 7.3: slope field inputs refresh only the drawing, so typing keeps its place
+    function updateSlopeField(figId, key, val) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      ref.fig.diagram[key] = val;
+      if (key === 'cpSlopeField') {
+        const note = document.getElementById(`slope-err-${figId}`);
+        if (note) note.classList.toggle('hidden', !String(val).trim() || !!compileSlopeExpr(val));
+      }
+      refreshDiagramSVG(figId);
+      persistWorksheetToStorage();
+    }
+
+    // Step 7.3: /slopefield and the Slope field button: dy/dx = x − y on a −3 to 3 grid, ready to edit
+    function insertSlopeFieldInProblem(probId) {
+      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => {
+        const d = placeFigureInProblem(targetProb, 'coordplane', target).diagram;
+        if (!String(d.cpSlopeField || '').trim()) {
+          Object.assign(d, { cpSlopeField: 'x - y', cpSlopeStart: '', cpCurves: [], cpPoints: [], cpXPi: 0, cpMin: -3, cpMax: 3, cpStep: 1, cpSeparateY: false, cpShowNumbers: true });
+        }
+      });
+      showToast(`Inserted a slope field in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+    }
+
+    function insertSlopeFieldInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (targetProb) insertSlopeFieldInProblem(targetProb.id);
+    }
+
     // Step 7.1: sign chart edits. Typing and ticking refresh only the drawing (keeps focus); add/remove are undoable.
     function updateSignChart(figId, kind, i, field, val) {
       const ref = findFigure(figId);

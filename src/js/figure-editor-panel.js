@@ -600,6 +600,26 @@
             </div>
           </details>
 
+          <details class="mb-2 border border-slate-200 rounded bg-white/60" ${String(d.cpSlopeField || '').trim() ? 'open' : ''}>
+            <summary class="cursor-pointer select-none px-2 py-1 text-[11px] font-semibold text-slate-600">Slope field <span class="font-normal text-slate-400">dy/dx in x and y, with an optional solution curve</span></summary>
+            <div class="px-2 pb-2 space-y-1 text-[11px] text-slate-600">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-semibold text-slate-700">dy/dx =</span>
+                <input data-diag-input="true" value="${escapeXML(d.cpSlopeField || '')}" placeholder="e.g. x - y, or x/y, or 0.5y" oninput="updateSlopeField('${id}', 'cpSlopeField', this.value)" class="flex-1 min-w-[8rem] bg-white border border-slate-300 rounded px-1.5 py-0.5 font-mono text-xs"/>
+                <select onchange="updateSlopeField('${id}', 'cpSlopeDensity', this.value)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]" title="Where segments are drawn">
+                  <option value="grid" ${d.cpSlopeDensity !== 'half' ? 'selected' : ''}>at each grid point</option>
+                  <option value="half" ${d.cpSlopeDensity === 'half' ? 'selected' : ''}>every half step</option>
+                </select>
+              </div>
+              <div id="slope-err-${id}" class="${String(d.cpSlopeField || '').trim() && !compileSlopeExpr(d.cpSlopeField) ? '' : 'hidden'} text-[10px] text-rose-600">Can't read this slope yet. Use x and y, like x - y, x/y, 2xy or y(1 - y).</div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span>Solution curve through</span>
+                <input data-diag-input="true" value="${escapeXML(d.cpSlopeStart || '')}" placeholder="(0, 1) or blank" oninput="updateSlopeField('${id}', 'cpSlopeStart', this.value)" class="w-24 bg-white border border-slate-300 rounded px-1.5 py-0.5 font-mono text-xs"/>
+                <label class="flex items-center gap-1 cursor-pointer" title="Students see only the starting dot and sketch the curve themselves"><input type="checkbox" ${d.cpSlopeCurveKey ? 'checked' : ''} onchange="updateSlopeField('${id}', 'cpSlopeCurveKey', this.checked)" class="accent-amber-500"/> curve on the answer key only</label>
+              </div>
+            </div>
+          </details>
+
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-200 text-[11px] text-slate-700">
             <div class="flex items-center gap-3">
               <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.cpConnectPoly ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'cpConnectPoly', this.checked)" class="accent-indigo-600"/> Connect Points</label>
