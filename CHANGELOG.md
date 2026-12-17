@@ -18,6 +18,8 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 - Dashed and labels work as they do for other equations.
 - New **Parametric** button on the Calculus tab, and /parametric. It starts with a circle of radius 2 drawn counterclockwise.
 
+**Stress test fix (end of Phase 7):** on a polar graph, a point's letter could print on top of the r numbers. Letters now sit outward from the pole.
+
 **Also:** a function with a one-term argument and no parentheses now reads everywhere: **sin x**, 2cos 2x, ln x, sqrt 2, 2 + 2sin θ. Before, these showed "Can't read this equation yet." Anything longer, like sin x^2, still asks for parentheses rather than guessing.
 
 ---

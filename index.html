@@ -6410,7 +6410,13 @@
       const ptsSVG = parsePolarPoints(d.cpPolarPoints).map((p) => {
         const [px, py] = P(p.r, p.th);
         return `<circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="4" fill="#4f46e5"/>` +
-          (p.label ? `<text x="${(px + 6).toFixed(1)}" y="${(py - 6).toFixed(1)}" ${font} font-weight="bold" font-size="11" fill="#1e293b">${escapeXML(p.label)}</text>` : '');
+          (p.label ? (() => {
+            // The letter goes outward from the pole, so it clears the r numbers on the polar axis (stress test, Phase 7)
+            const far = Math.hypot(px - cx, py - cy) > 2;
+            const ang = far ? Math.atan2(cy - py, px - cx) : Math.PI / 4;
+            const c = Math.cos(ang), anchor = c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle';
+            return `<text x="${(px + 8 * c).toFixed(1)}" y="${(py - 8 * Math.sin(ang) + 4).toFixed(1)}" text-anchor="${anchor}" ${font} font-weight="bold" font-size="11" fill="#1e293b">${escapeXML(p.label)}</text>`;
+          })() : '');
       }).join('');
       return `
         <svg viewBox="0 0 280 252" width="280" height="252" xmlns="http://www.w3.org/2000/svg" class="max-w-full h-auto select-none">
