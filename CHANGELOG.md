@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16y
-*Roadmap Step 7.3 · commit (pending)*
+*Roadmap Step 7.3 · commit 1ff70da*
 
 **Slope fields.**
 - The coordinate plane has a new **Slope field** section. Type dy/dx as any expression in x and y, like x − y, x/y, 2xy or y(1 − y). "dy/dx =" in front is fine.
