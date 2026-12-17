@@ -8,6 +8,20 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16za
+*Roadmap Step 7.5 · commit (pending)*
+
+**Parametric curves.**
+- Type a parametric curve in any equation box on the coordinate plane: **x = 2cos(t), y = 2sin(t)**, or x(t) = t²; y(t) = t − 1, or just **(2cos t, 2sin t)**.
+- The Domain box becomes the **t range**, like 0 ≤ t ≤ 2π or [−2, 2]. Blank means 0 to 2π.
+- **Direction arrows** show which way t moves: choose none, 1, 2 (the default) or 3. They're spaced evenly along the part of the curve you can see, and set slightly off even spacing so they don't land on the axes.
+- Dashed and labels work as they do for other equations.
+- New **Parametric** button on the Calculus tab, and /parametric. It starts with a circle of radius 2 drawn counterclockwise.
+
+**Also:** a function with a one-term argument and no parentheses now reads everywhere: **sin x**, 2cos 2x, ln x, sqrt 2, 2 + 2sin θ. Before, these showed "Can't read this equation yet." Anything longer, like sin x^2, still asks for parentheses rather than guessing.
+
+---
+
 ## Build 2026-12-16z
 *Roadmap Step 7.4 · commit 579e448*
 

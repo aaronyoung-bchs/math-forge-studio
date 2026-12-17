@@ -543,6 +543,55 @@
       if (ok && curves.length > 0) {
         curves.forEach((curve) => {
           const color = curve.color || '#4f46e5';
+          // Step 7.5: parametric (x(t), y(t)) for t in the curve's domain box (blank = 0 to 2π), with direction arrows
+          const par = compileParametric(curve.expr);
+          if (par) {
+            const pd = parseDomain(curve.domain);
+            const tLo = pd && !pd.empty && Number.isFinite(pd.lo) ? pd.lo : 0;
+            const tHi = pd && !pd.empty && Number.isFinite(pd.hi) ? pd.hi : 2 * Math.PI;
+            if (!(tHi > tLo)) return;
+            const n = 800, far = Math.max(xSpan, ySpan) * 3;
+            const segs = [];
+            let seg = [];
+            for (let i = 0; i <= n; i++) {
+              const t = tLo + ((tHi - tLo) * i) / n;
+              const gx = par.fx(t), gy = par.fy(t);
+              if (Number.isFinite(gx) && Number.isFinite(gy) && Math.abs(gx - (W.xMin + W.xMax) / 2) < far && Math.abs(gy - (W.yMin + W.yMax) / 2) < far) {
+                seg.push({ px: toX(gx), py: toY(gy), inside: gx >= W.xMin && gx <= W.xMax && gy >= W.yMin && gy <= W.yMax });
+              } else if (seg.length) { if (seg.length > 1) segs.push(seg); seg = []; }
+            }
+            if (seg.length > 1) segs.push(seg);
+            const dash = curve.dashed ? 'stroke-dasharray="5,4"' : '';
+            segs.forEach((sg) => { curvesSVG += `<polyline points="${sg.map(p => `${p.px.toFixed(1)},${p.py.toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" ${dash}/>`; });
+            // Arrows spaced evenly by length along the visible curve (pitfall: 2 or 3 is plenty)
+            const nArrows = curve.arrows === undefined ? 2 : Math.max(0, Math.min(3, Number(curve.arrows) || 0));
+            const visible = [];
+            segs.forEach((sg) => { for (let i = 1; i < sg.length; i++) if (sg[i].inside && sg[i - 1].inside) visible.push([sg[i - 1], sg[i]]); });
+            const total = visible.reduce((acc, [p, q]) => acc + Math.hypot(q.px - p.px, q.py - p.py), 0);
+            if (nArrows && total > 20) {
+              // 0.38 rather than 0.5: symmetric curves (circles, parabolas) would otherwise put arrows on the axes
+              const marks = Array.from({ length: nArrows }, (_, k) => (total * (k + 0.38)) / nArrows);
+              let run = 0, mi = 0;
+              for (const [p, q] of visible) {
+                const len = Math.hypot(q.px - p.px, q.py - p.py);
+                while (mi < marks.length && run + len >= marks[mi]) {
+                  const f = len ? (marks[mi] - run) / len : 0;
+                  const ax = p.px + (q.px - p.px) * f, ay = p.py + (q.py - p.py) * f;
+                  const ux = len ? (q.px - p.px) / len : 1, uy = len ? (q.py - p.py) / len : 0;
+                  const L = 8, Wd = 4.2;   // head length and half-width in px
+                  const tipX = ax + ux * L / 2, tipY = ay + uy * L / 2, bx = ax - ux * L / 2, by = ay - uy * L / 2;
+                  curveDotsSVG += `<polygon points="${tipX.toFixed(2)},${tipY.toFixed(2)} ${(bx - uy * Wd).toFixed(2)},${(by + ux * Wd).toFixed(2)} ${(bx + uy * Wd).toFixed(2)},${(by - ux * Wd).toFixed(2)}" fill="${color}"/>`;
+                  mi++;
+                }
+                run += len;
+              }
+            }
+            if (curve.label) {
+              const lastIn = [].concat(...segs).filter(p => p.inside).pop();
+              if (lastIn) curveLabelsSVG += `<text x="${(lastIn.px + 6).toFixed(1)}" y="${(lastIn.py - 6).toFixed(1)}" font-family="STIX Two Text, Georgia, serif" font-style="italic" font-size="11" fill="${color}">${escapeXML(curve.label)}</text>`;
+            }
+            return;
+          }
           const rel = compileMathRelation(curve.expr);
           if (!rel) return;
 

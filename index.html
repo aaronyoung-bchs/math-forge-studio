@@ -634,6 +634,7 @@
           <button type="button" onclick="insertSignChartInActiveProblem()" title="Add a sign chart: typed critical values, +/− signs (or blanks), optional inc/dec or CU/CD" class="px-2 py-1 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold cursor-pointer">Sign chart</button>
           <button type="button" onclick="insertSlopeFieldInActiveProblem()" title="Add a slope field for dy/dx in x and y, with an optional solution curve" class="px-2 py-1 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold cursor-pointer">Slope field</button>
           <button type="button" onclick="insertPolarGraphInActiveProblem()" title="Add a polar grid with r = f(θ) curves and (r, θ) points" class="px-2 py-1 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold cursor-pointer">Polar graph</button>
+          <button type="button" onclick="insertParametricInActiveProblem()" title="Add a parametric curve x(t), y(t) with direction arrows" class="px-2 py-1 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold cursor-pointer">Parametric</button>
         </div>
 
         <!-- TAB 4: STATISTICS -->
@@ -1009,7 +1010,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-16z';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-16za';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -1995,6 +1996,7 @@
       { cmd: '/shared', label: 'Shared-Side (Reflexive) Triangles', cat: 'Sim/Cong', run: (id) => insertSimilarityDiagramInProblem(id, 'shared') },
       { cmd: '/similar', label: 'Side-by-Side Similar / Congruent', cat: 'Sim/Cong', run: (id) => insertSimilarityDiagramInProblem(id, 'sidebyside') },
       { cmd: '/nl', label: 'Number Line', cat: 'Graph', run: (id) => insertDiagramInProblem(id, 'numberline') },
+      { cmd: '/parametric', label: 'Parametric curve (x(t), y(t))', cat: 'Graph', run: (id) => insertParametricInProblem(id) },
       { cmd: '/polar', label: 'Polar graph (r = f(θ))', cat: 'Graph', run: (id) => insertPolarGraphInProblem(id) },
       { cmd: '/slopefield', label: 'Slope field (dy/dx)', cat: 'Graph', run: (id) => insertSlopeFieldInProblem(id) },
       { cmd: '/sign', label: 'Sign chart (f′, f″ or a polynomial)', cat: 'Graph', run: (id) => insertSignChartInProblem(id) },
@@ -3769,6 +3771,30 @@
       persistWorksheetToStorage();
     }
 
+    // Step 7.5: /parametric and the Parametric button: a circle of radius 2 drawn counterclockwise
+    function insertParametricInProblem(probId) {
+      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => {
+        const d = placeFigureInProblem(targetProb, 'coordplane', target).diagram;
+        if (!(d.cpCurves || []).some(c => compileParametric(c.expr))) {
+          Object.assign(d, { cpGridType: 'rect', cpMin: -3, cpMax: 3, cpStep: 1, cpXPi: 0, cpSeparateY: false, cpShowNumbers: true, cpPoints: [], cpCurves: [{ expr: 'x = 2cos(t), y = 2sin(t)', domain: '0 <= t <= 2π', color: '#4f46e5', label: '', arrows: 2 }] });
+        }
+      });
+      showToast(`Inserted a parametric curve in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+    }
+
+    function insertParametricInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (targetProb) insertParametricInProblem(targetProb.id);
+    }
+
     // Step 7.4: /polar and the Polar graph button: r = 3cos(2θ) on a polar grid, ready to edit
     function insertPolarGraphInProblem(probId) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
@@ -3920,7 +3946,9 @@
       ref.fig.diagram.cpCurves[idx][field] = val;
       if (field === 'expr') {
         const note = document.getElementById(`curve-err-${figId}-${idx}`);
-        if (note) note.classList.toggle('hidden', !val.trim() || !!compileMathRelation(val));
+        if (note) note.classList.toggle('hidden', !val.trim() || !!compileMathRelation(val) || !!compileParametric(val));
+        const arrows = document.getElementById(`par-arrows-${figId}-${idx}`);
+        if (arrows) arrows.classList.toggle('hidden', !compileParametric(val));
       }
       if (field === 'domain') {
         const note = document.getElementById(`domain-err-${figId}-${idx}`);
@@ -4116,6 +4144,8 @@
       let s = String(raw || '').trim();
       if (!s) return { empty: true };
       s = s.replace(/−/g, '-').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/∞/g, 'inf').replace(/\s+/g, '');
+      // Step 7.5: a t (parametric) or θ range reads the same way as an x domain
+      s = s.replace(/theta|θ/gi, 'x').replace(/(^|[^a-z])t(?![a-z])/gi, '$1x');
       const val = (t) => {
         if (/^\+?inf(inity)?$/i.test(t)) return Infinity;
         if (/^-inf(inity)?$/i.test(t)) return -Infinity;
@@ -4145,6 +4175,40 @@
       return null;
     }
 
+    /*
+     * Step 7.5: parametric curves. "x = 2cos(t), y = 2sin(t)", "x(t) = …; y(t) = …" or "(2cos t, 2sin t)".
+     * Returns { fx, fy } (functions of t), or null when it isn't a parametric pair.
+     */
+    function compileParametric(rawInput) {
+      let s = String(rawInput || '').trim();
+      if (!s || !/(^|[^a-z])t(?![a-z])/i.test(s)) return null;
+      // Split at the comma or semicolon that isn't inside parentheses
+      const splitTop = (str) => {
+        let depth = 0;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          if (ch === '(') depth++;
+          else if (ch === ')') depth--;
+          else if ((ch === ',' || ch === ';') && depth === 0) return [str.slice(0, i), str.slice(i + 1)];
+        }
+        return null;
+      };
+      let parts = splitTop(s);
+      if (!parts && /^\(.*\)$/.test(s)) parts = splitTop(s.slice(1, -1));
+      if (!parts) return null;
+      let [a, b] = parts.map(p => p.trim());
+      const ma = a.match(/^x\s*(\(\s*t\s*\))?\s*=\s*(.+)$/i), mb = b.match(/^y\s*(\(\s*t\s*\))?\s*=\s*(.+)$/i);
+      if (ma && mb) { a = ma[2]; b = mb[2]; } else if (ma || mb || /=/.test(a + b)) return null;
+      const one = (expr) => {
+        if (/[xy]/i.test(expr.replace(/exp/gi, ''))) return null;
+        const rel = compileMathRelation('y = ' + expr.replace(/(^|[^a-z])t(?![a-z])/gi, '$1x'));
+        if (!rel || rel.mode !== 'explicitY') return null;
+        return (t) => { try { return rel.fnY(t); } catch (e) { return NaN; } };
+      };
+      const fx = one(a), fy = one(b);
+      return fx && fy ? { fx, fy } : null;
+    }
+
     function compileMathRelation(rawInput) {
       if (!rawInput || typeof rawInput !== 'string') return null;
       let str = rawInput.trim();
@@ -4159,6 +4223,10 @@
         .replace(/≥/g, '>=')
         .replace(/π/g, 'pi')
         .replace(/√/g, 'sqrt');
+      // Step 7.5: a bare one-term argument gets its parentheses: sin x → sin(x), 2cos t → 2cos(t), sqrt 2 → sqrt(2).
+      // Anything longer (sin x^2, sin 2x + 1 is fine, sin x y) is left alone so it isn't guessed.
+      str = str.replace(/(sqrt|sin|cos|tan|abs|log|exp|ln)\s*((?:\d+\.?\d*|\.\d+)?\s*(?:pi)?\s*[xyt]?)(?![a-z(\d.^])/gi,
+        (m, f, arg) => (arg.trim() ? `${f}(${arg.trim()})` : m));
 
       // Detect comparison operator (=, <=, >=, <, >)
       let op = '=';
@@ -6428,6 +6496,55 @@
       if (ok && curves.length > 0) {
         curves.forEach((curve) => {
           const color = curve.color || '#4f46e5';
+          // Step 7.5: parametric (x(t), y(t)) for t in the curve's domain box (blank = 0 to 2π), with direction arrows
+          const par = compileParametric(curve.expr);
+          if (par) {
+            const pd = parseDomain(curve.domain);
+            const tLo = pd && !pd.empty && Number.isFinite(pd.lo) ? pd.lo : 0;
+            const tHi = pd && !pd.empty && Number.isFinite(pd.hi) ? pd.hi : 2 * Math.PI;
+            if (!(tHi > tLo)) return;
+            const n = 800, far = Math.max(xSpan, ySpan) * 3;
+            const segs = [];
+            let seg = [];
+            for (let i = 0; i <= n; i++) {
+              const t = tLo + ((tHi - tLo) * i) / n;
+              const gx = par.fx(t), gy = par.fy(t);
+              if (Number.isFinite(gx) && Number.isFinite(gy) && Math.abs(gx - (W.xMin + W.xMax) / 2) < far && Math.abs(gy - (W.yMin + W.yMax) / 2) < far) {
+                seg.push({ px: toX(gx), py: toY(gy), inside: gx >= W.xMin && gx <= W.xMax && gy >= W.yMin && gy <= W.yMax });
+              } else if (seg.length) { if (seg.length > 1) segs.push(seg); seg = []; }
+            }
+            if (seg.length > 1) segs.push(seg);
+            const dash = curve.dashed ? 'stroke-dasharray="5,4"' : '';
+            segs.forEach((sg) => { curvesSVG += `<polyline points="${sg.map(p => `${p.px.toFixed(1)},${p.py.toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" ${dash}/>`; });
+            // Arrows spaced evenly by length along the visible curve (pitfall: 2 or 3 is plenty)
+            const nArrows = curve.arrows === undefined ? 2 : Math.max(0, Math.min(3, Number(curve.arrows) || 0));
+            const visible = [];
+            segs.forEach((sg) => { for (let i = 1; i < sg.length; i++) if (sg[i].inside && sg[i - 1].inside) visible.push([sg[i - 1], sg[i]]); });
+            const total = visible.reduce((acc, [p, q]) => acc + Math.hypot(q.px - p.px, q.py - p.py), 0);
+            if (nArrows && total > 20) {
+              // 0.38 rather than 0.5: symmetric curves (circles, parabolas) would otherwise put arrows on the axes
+              const marks = Array.from({ length: nArrows }, (_, k) => (total * (k + 0.38)) / nArrows);
+              let run = 0, mi = 0;
+              for (const [p, q] of visible) {
+                const len = Math.hypot(q.px - p.px, q.py - p.py);
+                while (mi < marks.length && run + len >= marks[mi]) {
+                  const f = len ? (marks[mi] - run) / len : 0;
+                  const ax = p.px + (q.px - p.px) * f, ay = p.py + (q.py - p.py) * f;
+                  const ux = len ? (q.px - p.px) / len : 1, uy = len ? (q.py - p.py) / len : 0;
+                  const L = 8, Wd = 4.2;   // head length and half-width in px
+                  const tipX = ax + ux * L / 2, tipY = ay + uy * L / 2, bx = ax - ux * L / 2, by = ay - uy * L / 2;
+                  curveDotsSVG += `<polygon points="${tipX.toFixed(2)},${tipY.toFixed(2)} ${(bx - uy * Wd).toFixed(2)},${(by + ux * Wd).toFixed(2)} ${(bx + uy * Wd).toFixed(2)},${(by - ux * Wd).toFixed(2)}" fill="${color}"/>`;
+                  mi++;
+                }
+                run += len;
+              }
+            }
+            if (curve.label) {
+              const lastIn = [].concat(...segs).filter(p => p.inside).pop();
+              if (lastIn) curveLabelsSVG += `<text x="${(lastIn.px + 6).toFixed(1)}" y="${(lastIn.py - 6).toFixed(1)}" font-family="STIX Two Text, Georgia, serif" font-style="italic" font-size="11" fill="${color}">${escapeXML(curve.label)}</text>`;
+            }
+            return;
+          }
           const rel = compileMathRelation(curve.expr);
           if (!rel) return;
 
@@ -8538,14 +8655,18 @@
               ${curves.map((c, idx) => `
                 <div class="flex items-center gap-1.5 text-xs">
                   <input type="color" value="${c.color || '#4f46e5'}" onchange="updateCoordCurve('${id}', ${idx}, 'color', this.value)" class="w-5 h-5 rounded border border-slate-300 cursor-pointer shrink-0" title="Curve Color"/>
-                  <input data-diag-input="true" placeholder="e.g. f(x) = x + 2, x^2 + y^2 = 9, y <= 2x - 1" value="${escapeXML(c.expr || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'expr', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-1 font-mono text-[11px]"/>
+                  <input data-diag-input="true" placeholder="e.g. y = 2x + 1, x^2 + y^2 = 9, or x = 2cos(t), y = 2sin(t)" value="${escapeXML(c.expr || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'expr', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-1 font-mono text-[11px]"/>
                   <input data-diag-input="true" placeholder="Label" value="${escapeXML(c.label || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'label', this.value)" class="w-14 bg-white border border-slate-300 rounded px-1.5 py-1 text-[11px]" title="Optional Graph Label"/>
                   <button type="button" onclick="removeCoordCurve('${id}', ${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1 cursor-pointer" title="Remove">×</button>
                 </div>
                 <div class="flex items-center gap-1.5 text-[11px] pl-6.5 -mt-0.5" style="padding-left:1.6rem">
                   <span class="text-slate-500 shrink-0">Domain:</span>
-                  <input data-diag-input="true" placeholder="all x, or 1 <= x < 4, or [0, 2]" value="${escapeXML(c.domain || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'domain', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-0.5 font-mono text-[11px]" title="Limit the graph to part of the x-axis. Ends get open (<) or closed (<=) dots."/>
+                  <input data-diag-input="true" placeholder="all x, or 1 <= x < 4; parametric: 0 <= t <= 2π" value="${escapeXML(c.domain || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'domain', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-0.5 font-mono text-[11px]" title="Limit the graph to part of the x-axis. Ends get open (<) or closed (<=) dots. For a parametric curve this is the t range (blank = 0 to 2π)."/>
                   <label class="flex items-center gap-1 cursor-pointer shrink-0" title="Draw this equation dashed, e.g. an asymptote"><input type="checkbox" ${c.dashed ? 'checked' : ''} onchange="updateCoordCurve('${id}', ${idx}, 'dashed', this.checked)" class="accent-indigo-600"/> Dashed</label>
+                  <label id="par-arrows-${id}-${idx}" class="${compileParametric(c.expr) ? '' : 'hidden'} flex items-center gap-1 shrink-0" title="Arrows showing the direction t moves. Two or three is plenty.">Arrows
+                    <select onchange="updateCoordCurve('${id}', ${idx}, 'arrows', Number(this.value))" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+                      ${[0, 1, 2, 3].map(k => `<option value="${k}" ${(c.arrows === undefined ? 2 : Number(c.arrows)) === k ? 'selected' : ''}>${k === 0 ? 'none' : k}</option>`).join('')}
+                    </select></label>
                 </div>
                 <div class="flex items-center gap-1.5 text-[11px] -mt-0.5 flex-wrap" style="padding-left:1.6rem" title="Gray shading for area under a curve or between two curves. Prints gray on any copier.">
                   <span class="text-slate-500 shrink-0">Shade:</span>
@@ -8569,7 +8690,7 @@
                     <input data-diag-input="true" type="number" min="1" max="50" value="${riemannN(c)}" oninput="updateCoordCurve('${id}', ${idx}, 'riemannN', this.value)" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]" title="Number of subintervals (1 to 50)"/>` : ''}
                 </div>
                 <div id="domain-err-${id}-${idx}" class="${parseDomain(c.domain) ? 'hidden' : ''} text-[10px] text-rose-600 -mt-1" style="padding-left:1.6rem">Can't read this domain. Try 1 <= x < 4, x >= 0, or [1, 4).</div>
-                <div id="curve-err-${id}-${idx}" class="${c.expr && !compileMathRelation(c.expr) ? '' : 'hidden'} text-[10px] text-rose-600 pl-7 -mt-1">Can't read this equation yet. Try a form like y = 2x + 1, y = -x^2 + 4, or x^2 + y^2 = 9.</div>
+                <div id="curve-err-${id}-${idx}" class="${c.expr && !compileMathRelation(c.expr) && !compileParametric(c.expr) ? '' : 'hidden'} text-[10px] text-rose-600 pl-7 -mt-1">Can't read this equation yet. Try a form like y = 2x + 1, y = -x^2 + 4, x^2 + y^2 = 9, or x = 2cos(t), y = 2sin(t).</div>
               `).join('')}
             </div>
           ` : ''}

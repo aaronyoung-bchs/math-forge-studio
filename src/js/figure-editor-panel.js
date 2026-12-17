@@ -688,14 +688,18 @@
               ${curves.map((c, idx) => `
                 <div class="flex items-center gap-1.5 text-xs">
                   <input type="color" value="${c.color || '#4f46e5'}" onchange="updateCoordCurve('${id}', ${idx}, 'color', this.value)" class="w-5 h-5 rounded border border-slate-300 cursor-pointer shrink-0" title="Curve Color"/>
-                  <input data-diag-input="true" placeholder="e.g. f(x) = x + 2, x^2 + y^2 = 9, y <= 2x - 1" value="${escapeXML(c.expr || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'expr', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-1 font-mono text-[11px]"/>
+                  <input data-diag-input="true" placeholder="e.g. y = 2x + 1, x^2 + y^2 = 9, or x = 2cos(t), y = 2sin(t)" value="${escapeXML(c.expr || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'expr', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-1 font-mono text-[11px]"/>
                   <input data-diag-input="true" placeholder="Label" value="${escapeXML(c.label || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'label', this.value)" class="w-14 bg-white border border-slate-300 rounded px-1.5 py-1 text-[11px]" title="Optional Graph Label"/>
                   <button type="button" onclick="removeCoordCurve('${id}', ${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1 cursor-pointer" title="Remove">×</button>
                 </div>
                 <div class="flex items-center gap-1.5 text-[11px] pl-6.5 -mt-0.5" style="padding-left:1.6rem">
                   <span class="text-slate-500 shrink-0">Domain:</span>
-                  <input data-diag-input="true" placeholder="all x, or 1 <= x < 4, or [0, 2]" value="${escapeXML(c.domain || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'domain', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-0.5 font-mono text-[11px]" title="Limit the graph to part of the x-axis. Ends get open (<) or closed (<=) dots."/>
+                  <input data-diag-input="true" placeholder="all x, or 1 <= x < 4; parametric: 0 <= t <= 2π" value="${escapeXML(c.domain || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'domain', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-0.5 font-mono text-[11px]" title="Limit the graph to part of the x-axis. Ends get open (<) or closed (<=) dots. For a parametric curve this is the t range (blank = 0 to 2π)."/>
                   <label class="flex items-center gap-1 cursor-pointer shrink-0" title="Draw this equation dashed, e.g. an asymptote"><input type="checkbox" ${c.dashed ? 'checked' : ''} onchange="updateCoordCurve('${id}', ${idx}, 'dashed', this.checked)" class="accent-indigo-600"/> Dashed</label>
+                  <label id="par-arrows-${id}-${idx}" class="${compileParametric(c.expr) ? '' : 'hidden'} flex items-center gap-1 shrink-0" title="Arrows showing the direction t moves. Two or three is plenty.">Arrows
+                    <select onchange="updateCoordCurve('${id}', ${idx}, 'arrows', Number(this.value))" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+                      ${[0, 1, 2, 3].map(k => `<option value="${k}" ${(c.arrows === undefined ? 2 : Number(c.arrows)) === k ? 'selected' : ''}>${k === 0 ? 'none' : k}</option>`).join('')}
+                    </select></label>
                 </div>
                 <div class="flex items-center gap-1.5 text-[11px] -mt-0.5 flex-wrap" style="padding-left:1.6rem" title="Gray shading for area under a curve or between two curves. Prints gray on any copier.">
                   <span class="text-slate-500 shrink-0">Shade:</span>
@@ -719,7 +723,7 @@
                     <input data-diag-input="true" type="number" min="1" max="50" value="${riemannN(c)}" oninput="updateCoordCurve('${id}', ${idx}, 'riemannN', this.value)" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]" title="Number of subintervals (1 to 50)"/>` : ''}
                 </div>
                 <div id="domain-err-${id}-${idx}" class="${parseDomain(c.domain) ? 'hidden' : ''} text-[10px] text-rose-600 -mt-1" style="padding-left:1.6rem">Can't read this domain. Try 1 <= x < 4, x >= 0, or [1, 4).</div>
-                <div id="curve-err-${id}-${idx}" class="${c.expr && !compileMathRelation(c.expr) ? '' : 'hidden'} text-[10px] text-rose-600 pl-7 -mt-1">Can't read this equation yet. Try a form like y = 2x + 1, y = -x^2 + 4, or x^2 + y^2 = 9.</div>
+                <div id="curve-err-${id}-${idx}" class="${c.expr && !compileMathRelation(c.expr) && !compileParametric(c.expr) ? '' : 'hidden'} text-[10px] text-rose-600 pl-7 -mt-1">Can't read this equation yet. Try a form like y = 2x + 1, y = -x^2 + 4, x^2 + y^2 = 9, or x = 2cos(t), y = 2sin(t).</div>
               `).join('')}
             </div>
           ` : ''}

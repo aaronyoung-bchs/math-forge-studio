@@ -1046,6 +1046,30 @@
       persistWorksheetToStorage();
     }
 
+    // Step 7.5: /parametric and the Parametric button: a circle of radius 2 drawn counterclockwise
+    function insertParametricInProblem(probId) {
+      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => {
+        const d = placeFigureInProblem(targetProb, 'coordplane', target).diagram;
+        if (!(d.cpCurves || []).some(c => compileParametric(c.expr))) {
+          Object.assign(d, { cpGridType: 'rect', cpMin: -3, cpMax: 3, cpStep: 1, cpXPi: 0, cpSeparateY: false, cpShowNumbers: true, cpPoints: [], cpCurves: [{ expr: 'x = 2cos(t), y = 2sin(t)', domain: '0 <= t <= 2π', color: '#4f46e5', label: '', arrows: 2 }] });
+        }
+      });
+      showToast(`Inserted a parametric curve in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+    }
+
+    function insertParametricInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (targetProb) insertParametricInProblem(targetProb.id);
+    }
+
     // Step 7.4: /polar and the Polar graph button: r = 3cos(2θ) on a polar grid, ready to edit
     function insertPolarGraphInProblem(probId) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
@@ -1197,7 +1221,9 @@
       ref.fig.diagram.cpCurves[idx][field] = val;
       if (field === 'expr') {
         const note = document.getElementById(`curve-err-${figId}-${idx}`);
-        if (note) note.classList.toggle('hidden', !val.trim() || !!compileMathRelation(val));
+        if (note) note.classList.toggle('hidden', !val.trim() || !!compileMathRelation(val) || !!compileParametric(val));
+        const arrows = document.getElementById(`par-arrows-${figId}-${idx}`);
+        if (arrows) arrows.classList.toggle('hidden', !compileParametric(val));
       }
       if (field === 'domain') {
         const note = document.getElementById(`domain-err-${figId}-${idx}`);

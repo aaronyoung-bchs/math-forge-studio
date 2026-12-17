@@ -26,6 +26,8 @@
       let s = String(raw || '').trim();
       if (!s) return { empty: true };
       s = s.replace(/−/g, '-').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/∞/g, 'inf').replace(/\s+/g, '');
+      // Step 7.5: a t (parametric) or θ range reads the same way as an x domain
+      s = s.replace(/theta|θ/gi, 'x').replace(/(^|[^a-z])t(?![a-z])/gi, '$1x');
       const val = (t) => {
         if (/^\+?inf(inity)?$/i.test(t)) return Infinity;
         if (/^-inf(inity)?$/i.test(t)) return -Infinity;
@@ -55,6 +57,40 @@
       return null;
     }
 
+    /*
+     * Step 7.5: parametric curves. "x = 2cos(t), y = 2sin(t)", "x(t) = …; y(t) = …" or "(2cos t, 2sin t)".
+     * Returns { fx, fy } (functions of t), or null when it isn't a parametric pair.
+     */
+    function compileParametric(rawInput) {
+      let s = String(rawInput || '').trim();
+      if (!s || !/(^|[^a-z])t(?![a-z])/i.test(s)) return null;
+      // Split at the comma or semicolon that isn't inside parentheses
+      const splitTop = (str) => {
+        let depth = 0;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          if (ch === '(') depth++;
+          else if (ch === ')') depth--;
+          else if ((ch === ',' || ch === ';') && depth === 0) return [str.slice(0, i), str.slice(i + 1)];
+        }
+        return null;
+      };
+      let parts = splitTop(s);
+      if (!parts && /^\(.*\)$/.test(s)) parts = splitTop(s.slice(1, -1));
+      if (!parts) return null;
+      let [a, b] = parts.map(p => p.trim());
+      const ma = a.match(/^x\s*(\(\s*t\s*\))?\s*=\s*(.+)$/i), mb = b.match(/^y\s*(\(\s*t\s*\))?\s*=\s*(.+)$/i);
+      if (ma && mb) { a = ma[2]; b = mb[2]; } else if (ma || mb || /=/.test(a + b)) return null;
+      const one = (expr) => {
+        if (/[xy]/i.test(expr.replace(/exp/gi, ''))) return null;
+        const rel = compileMathRelation('y = ' + expr.replace(/(^|[^a-z])t(?![a-z])/gi, '$1x'));
+        if (!rel || rel.mode !== 'explicitY') return null;
+        return (t) => { try { return rel.fnY(t); } catch (e) { return NaN; } };
+      };
+      const fx = one(a), fy = one(b);
+      return fx && fy ? { fx, fy } : null;
+    }
+
     function compileMathRelation(rawInput) {
       if (!rawInput || typeof rawInput !== 'string') return null;
       let str = rawInput.trim();
@@ -69,6 +105,10 @@
         .replace(/≥/g, '>=')
         .replace(/π/g, 'pi')
         .replace(/√/g, 'sqrt');
+      // Step 7.5: a bare one-term argument gets its parentheses: sin x → sin(x), 2cos t → 2cos(t), sqrt 2 → sqrt(2).
+      // Anything longer (sin x^2, sin 2x + 1 is fine, sin x y) is left alone so it isn't guessed.
+      str = str.replace(/(sqrt|sin|cos|tan|abs|log|exp|ln)\s*((?:\d+\.?\d*|\.\d+)?\s*(?:pi)?\s*[xyt]?)(?![a-z(\d.^])/gi,
+        (m, f, arg) => (arg.trim() ? `${f}(${arg.trim()})` : m));
 
       // Detect comparison operator (=, <=, >=, <, >)
       let op = '=';
