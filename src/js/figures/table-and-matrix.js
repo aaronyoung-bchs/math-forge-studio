@@ -16,9 +16,10 @@
       });
       const summary = [['S', 'S', d.tblRegS], ['RSq', 'R-Sq', d.tblRegRSq], ['RSqAdj', 'R-Sq(adj)', d.tblRegRSqAdj]]
         .filter(([key, , v]) => String(v || '').trim() || blanks.has(key));
-      const sumChars = summary.reduce((n, [, label, v]) => n + label.length + 3 + Math.max(6, String(v || '').length) + 3, 0);
+      // label = value, two spaces between items (wider spacing made the figure shrink when it shares a row)
+      const sumChars = summary.reduce((n, [, label, v]) => n + label.length + 3 + Math.max(5, String(v || '').length) + 2, 0) - 2;
       const tableW = widths.reduce((a, b) => a + b, 0);
-      const W = Math.max(280, Math.ceil(Math.max(tableW, sumChars * CW) + 28));
+      const W = Math.max(280, Math.ceil(Math.max(tableW, sumChars * CW) + 20));
       const x0 = (W - Math.max(tableW, summary.length ? sumChars * CW : 0)) / 2;
       const font = `font-family="Consolas, 'Courier New', monospace" font-size="${FS}"`;
       // A blank: a dark write-on line for students, the typed value in red on the key
@@ -50,9 +51,9 @@
           const val = String(v || '');
           out += `<text x="${x.toFixed(1)}" y="${y}" ${font} fill="#0f172a">${label} = </text>`;
           x += (label.length + 3) * CW;
-          const vw = Math.max(6, val.length) * CW;
+          const vw = Math.max(5, val.length) * CW;
           out += textOrBlank(x, y, 'start', val, blanks.has(key), vw);
-          x += vw + 3 * CW;
+          x += vw + 2 * CW;
         });
       }
       const H = y + 14;

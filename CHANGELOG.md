@@ -19,6 +19,8 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 - **You type every number.** The app never runs the regression, so you can write output with a mistake in it for "what's wrong with this output?" questions.
 - Any value cell can be a blank, and so can S, R-Sq and R-Sq(adj). Students get a write-on line, and the key shows the value in red.
 
+**End of Phase 6 stress test:** all seven statistics features are now in the stress-test worksheet. One fix came out of it: regression output beside a scatterplot no longer shrinks extra, since its S / R-Sq line is spaced more tightly.
+
 ---
 
 ## Build 2026-12-16u
