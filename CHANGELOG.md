@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16t
-*Roadmap Step 6.5 · commit (pending)*
+*Roadmap Step 6.5 · commit 1e05440*
 
 **New figure: Venn Diagram (2 sets).**
 - On the Statistics toolbar tab (**Venn**), in the figure list, and available as /venn.
