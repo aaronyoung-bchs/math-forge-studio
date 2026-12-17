@@ -530,6 +530,24 @@
             <div><label class="block text-[10px] font-semibold text-slate-500">y-axis title (optional)</label><input data-diag-input="true" value="${escapeXML(d.cpYTitle || '')}" placeholder="e.g. Population" oninput="updateDiagramProp('${id}', 'cpYTitle', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
           </div>
 
+          <details class="mb-2 border border-slate-200 rounded bg-white/60" ${String(d.cpData || '').trim() ? 'open' : ''}>
+            <summary class="cursor-pointer select-none px-2 py-1 text-[11px] font-semibold text-slate-600">Scatterplot data <span class="font-normal text-slate-400">paste x, y pairs: two columns from a spreadsheet, or one pair per line</span></summary>
+            <div class="px-2 pb-2">
+              <textarea data-diag-input="true" rows="4" placeholder="Hours&#9;Score&#10;1&#9;62&#10;2&#9;70&#10;or 3, 75 on each line" oninput="updateDiagramProp('${id}', 'cpData', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs font-mono">${escapeXML(d.cpData || '')}</textarea>
+              <div class="flex flex-wrap items-center justify-between gap-2 mt-0.5">
+                <div id="cp-data-sum-${id}" class="text-[10px] text-slate-600">${coordDataSummary(d)}</div>
+                <div class="flex items-center gap-2 text-[11px]">
+                  <label class="flex items-center gap-1 text-slate-600">Dots
+                    <select onchange="updateDiagramProp('${id}', 'cpDataSize', this.value)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+                      <option value="small" ${d.cpDataSize !== 'large' ? 'selected' : ''}>small</option>
+                      <option value="large" ${d.cpDataSize === 'large' ? 'selected' : ''}>large</option>
+                    </select></label>
+                  <button type="button" onclick="fitCoordWindowToData('${id}')" class="px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold cursor-pointer" title="Set the x and y windows to fit these points (Undo puts them back)">Fit window to data</button>
+                </div>
+              </div>
+            </div>
+          </details>
+
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-200 text-[11px] text-slate-700">
             <div class="flex items-center gap-3">
               <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.cpConnectPoly ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'cpConnectPoly', this.checked)" class="accent-indigo-600"/> Connect Points</label>

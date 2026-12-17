@@ -168,6 +168,8 @@
         cpShowGrid: true,
         cpConnectPoly: false,
         cpPoints: [],
+        cpData: '',           // Step 6.6: pasted x, y pairs drawn as small dots (separate from the lettered points)
+        cpDataSize: 'small',
         cpCurves: [],
         // Segment Addition Postulate settings (3 or 4 collinear points with stacked dimension spans)
         saPointCount: 3,

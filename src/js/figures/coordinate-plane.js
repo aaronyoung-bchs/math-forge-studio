@@ -11,6 +11,58 @@
       return { xMin, xMax, xStep, xPi, yMin: numOr(d.cpYMin, xMin), yMax: numOr(d.cpYMax, xMax), yStep: fixStep(d.cpYStep, xPi ? 1 : xStep) };
     }
 
+    /*
+     * Scatterplot data (Step 6.6): x, y pairs pasted from a spreadsheet (tab between columns) or typed with commas
+     * or spaces, one pair per line. A first line that isn't two numbers is a header and names the axes.
+     * These dots are kept apart from the lettered, draggable points (cpPoints).
+     */
+    function parseXYData(raw) {
+      const pairs = [];
+      let header = null, skipped = 0;
+      String(raw || '').replace(/−/g, '-').split(/\r?\n/).forEach((line) => {
+        const clean = line.trim().replace(/^\(|\)$/g, '');
+        if (!clean) return;
+        // Tabs mean spreadsheet columns, where a comma can be part of a number (1,200); otherwise commas separate
+        const cells = clean.includes('\t')
+          ? clean.split('\t').map(c => c.trim().replace(/,/g, '')).filter(c => c !== '')
+          : clean.split(/[\s,;]+/).filter(Boolean);
+        const nums = cells.map(Number);
+        if (cells.length >= 2 && Number.isFinite(nums[0]) && Number.isFinite(nums[1])) {
+          pairs.push({ x: nums[0], y: nums[1] });   // extra columns are ignored: the first two are x and y
+        } else if (!pairs.length && !header && cells.some(c => !Number.isFinite(Number(c)))) {
+          header = clean.includes('\t') ? clean.split('\t').map(c => c.trim()) : cells;
+        } else {
+          skipped += 1;
+        }
+      });
+      return { pairs, header, skipped };
+    }
+
+    // A window that fits the data with a little room, ticks at friendly steps, starting at 0 when the data is near 0
+    function fitAxisToData(lo, hi) {
+      if (lo === hi) { lo -= 1; hi += 1; }
+      let step = niceAxisStep(hi - lo);
+      if (step === 2.5 && Number.isInteger(lo) && Number.isInteger(hi)) step = 2;   // whole-number data: no 7.5 labels
+      let min = Math.floor(lo / step + 1e-9) * step, max = Math.ceil(hi / step - 1e-9) * step;
+      if (lo - min < step * 0.15) min -= step;          // keep dots off the edge
+      if (max - hi < step * 0.15) max += step;
+      if (lo >= 0 && min < 0) min = 0;
+      if (lo >= 0 && min > 0 && min <= 2 * step) min = 0;   // close to 0: show the origin
+      return { min: Number(min.toFixed(9)), max: Number(max.toFixed(9)), step };
+    }
+
+    function coordDataSummary(d) {
+      const { pairs, header, skipped } = parseXYData(d.cpData);
+      if (!pairs.length) return String(d.cpData || '').trim() ? '<span class="text-rose-600">No x, y pairs found. Put one pair per line, like 3, 12 or two columns from a spreadsheet.</span>' : '';
+      const W = getCoordWindow(d);
+      const out = pairs.filter(p => p.x < W.xMin || p.x > W.xMax || p.y < W.yMin || p.y > W.yMax).length;
+      let s = `${pairs.length} point${pairs.length === 1 ? '' : 's'}`;
+      if (header) s += ` · header skipped (${escapeXML(header.slice(0, 2).join(', '))})`;
+      if (skipped) s += ` · <span class="text-amber-700">${skipped} line${skipped === 1 ? '' : 's'} that aren't x, y pairs skipped</span>`;
+      if (out) s += ` · <span class="text-amber-700">${out} outside the window: click Fit window to data</span>`;
+      return s;
+    }
+
     // How finely a dragged point snaps: whole numbers, or a tenth of a big step, or the step itself when it's under 1
     function coordSnapUnit(step) {
       if (step < 1) return step;
@@ -223,7 +275,8 @@
         xTicks.forEach((v) => {
           const px = toX(v);
           if (d.cpShowGrid !== false) gridSVG += `<line x1="${px.toFixed(1)}" y1="${yT}" x2="${px.toFixed(1)}" y2="${yB}" stroke="#e2e8f0" stroke-width="1"/>`;
-          if (!d.cpShowNumbers || Math.abs(v) < 1e-9) return;
+          // 0 is left unlabeled only at a real origin (a scatterplot window like y 50–100 still needs its x = 0 label)
+          if (!d.cpShowNumbers || (Math.abs(v) < 1e-9 && W.yMin <= 0 && W.yMax >= 0)) return;
           let text = fmtNum(v);
           if (W.xPi) {
             const k = Math.round(v / W.xStep);
@@ -235,7 +288,7 @@
         ticks(W.yMin, W.yMax, W.yStep).forEach((v) => {
           const py = toY(v);
           if (d.cpShowGrid !== false) gridSVG += `<line x1="${xL}" y1="${py.toFixed(1)}" x2="${xR}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
-          if (d.cpShowNumbers && v !== 0) labelsSVG += `<text x="${Math.max(xL - 4, ox - 5).toFixed(1)}" y="${(py + 3).toFixed(1)}" text-anchor="end" font-family="STIX Two Text, Georgia, serif" font-size="9.5" fill="#475569">${fmtNum(v)}</text>`;
+          if (d.cpShowNumbers && (v !== 0 || W.xMin > 0 || W.xMax < 0)) labelsSVG += `<text x="${Math.max(xL - 4, ox - 5).toFixed(1)}" y="${(py + 3).toFixed(1)}" text-anchor="end" font-family="STIX Two Text, Georgia, serif" font-size="9.5" fill="#475569">${fmtNum(v)}</text>`;
         });
       }
 
@@ -436,6 +489,13 @@
         midlineSVG = `<line x1="${xL}" y1="${my}" x2="${xR}" y2="${my}" stroke="#475569" stroke-width="1.4" stroke-dasharray="6,4"/>`;
       }
 
+      // Step 6.6: pasted data dots, small and black, under the lettered points
+      let dataSVG = '';
+      if (ok && String(d.cpData || '').trim()) {
+        const r = d.cpDataSize === 'large' ? 3.6 : 2.7;
+        dataSVG = parseXYData(d.cpData).pairs.map(p => `<circle cx="${toX(p.x).toFixed(2)}" cy="${toY(p.y).toFixed(2)}" r="${r}" fill="#0f172a"/>`).join('');
+      }
+
       const pts = d.cpPoints || [];
       let polySVG = '';
       if (d.cpConnectPoly && pts.length >= 2) {
@@ -514,6 +574,7 @@
             ${midlineSVG}
             ${curvesSVG}
             ${polySVG}
+            ${dataSVG}
           </g>
           ${curveDotsSVG}
           ${curveLabelsSVG}

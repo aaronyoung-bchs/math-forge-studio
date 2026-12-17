@@ -8,6 +8,22 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16u
+*Roadmap Step 6.6 · commit (pending)*
+
+**Scatterplots from pasted data.**
+- The coordinate plane has a new **Scatterplot data** box. Paste two columns straight from Google Sheets or Excel, or type one x, y pair per line with commas or spaces.
+- A header row like "Hours Studied, Test Score" is skipped. So are lines that aren't pairs, and the editor says how many it skipped.
+- Numbers like 1,200 from a spreadsheet are read correctly.
+- The points are drawn as small black dots (or large ones). They're separate from the lettered, draggable points, so 20 data points don't add 20 rows of settings.
+- **Fit window to data** sets both axes to friendly steps around the points, and uses the header row as the axis titles if you haven't typed any. Undo puts your old window back.
+- The editor warns when some points fall outside the window.
+- New **Scatter** button on the Statistics tab, and /scatter, add a coordinate plane ready for data.
+
+**Also:** a graph whose window doesn't include the origin (like y from 50 to 100) now labels 0 on the other axis. It used to skip it.
+
+---
+
 ## Build 2026-12-16t
 *Roadmap Step 6.5 · commit 1e05440*
 

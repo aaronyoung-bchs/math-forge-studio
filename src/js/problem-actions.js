@@ -194,6 +194,29 @@
       renderProblem(ref.prob.id);
     }
 
+    // Step 6.6: set the x and y windows to fit the pasted data (undoable), and name the axes from a header row
+    function fitCoordWindowToData(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const { pairs, header } = parseXYData(d.cpData);
+      if (!pairs.length) { showToast('Paste some x, y pairs first'); return; }
+      commitChange(ref.prob.id, () => {
+        const fx = fitAxisToData(Math.min(...pairs.map(p => p.x)), Math.max(...pairs.map(p => p.x)));
+        const fy = fitAxisToData(Math.min(...pairs.map(p => p.y)), Math.max(...pairs.map(p => p.y)));
+        d.cpXPi = 0;
+        d.cpMin = fx.min; d.cpMax = fx.max; d.cpStep = fx.step;
+        d.cpSeparateY = true;
+        d.cpYMin = fy.min; d.cpYMax = fy.max; d.cpYStep = fy.step;
+        d.cpShowNumbers = true;
+        if (header && header.length >= 2) {
+          if (!String(d.cpXTitle || '').trim()) d.cpXTitle = header[0];
+          if (!String(d.cpYTitle || '').trim()) d.cpYTitle = header[1];
+        }
+      });
+      showToast('Window fits the data (Undo puts it back)');
+    }
+
     function addTemplateItem(probId, kind) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
@@ -482,6 +505,36 @@
       insertDiagramInProblem(targetProb.id, shapeType);
     }
 
+    // Step 6.6: /scatter and the Scatter button: a coordinate plane in the first quadrant with its data box open
+    function insertScatterInProblem(probId) {
+      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => {
+        const diag = placeFigureInProblem(targetProb, 'coordplane', target).diagram;
+        if (!String(diag.cpData || '').trim()) {
+          diag.cpData = 'x\ty\n1\t2\n2\t3\n3\t5\n4\t4\n5\t6\n6\t8';
+          diag.cpCurves = [];
+          diag.cpPoints = [];
+          diag.cpXPi = 0;
+          diag.cpMin = 0; diag.cpMax = 8; diag.cpStep = 1;
+          diag.cpSeparateY = true; diag.cpYMin = 0; diag.cpYMax = 10; diag.cpYStep = 1;
+          diag.cpShowNumbers = true;
+        }
+      });
+      showToast(`Inserted a scatterplot in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}: paste your data in its Scatterplot data box`);
+    }
+
+    function insertScatterInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (targetProb) insertScatterInProblem(targetProb.id);
+    }
+
     // Step 6.4: /tcurve is the Normal / t Curve figure set to a t curve (df 10, right of 2.228)
     function insertTCurveInProblem(probId) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];
@@ -640,6 +693,9 @@
       // Step 6.2: dotplots and histograms show a live summary (n, bins) under their settings
       const statLine = document.getElementById(`stat-sum-${figId}`);
       if (statLine) statLine.innerHTML = statFigureSummaryLine(d);
+      // Step 6.6: scatterplot data count under the paste box
+      const dataLine = key === 'cpData' ? document.getElementById(`cp-data-sum-${figId}`) : null;
+      if (dataLine) dataLine.innerHTML = coordDataSummary(d);
       // Step 6.3: keep the stem-and-leaf Key box's hint in step with the automatic key
       const slKeyBox = d.shapeType === 'stemleaf' ? document.getElementById(`sl-key-${figId}`) : null;
       if (slKeyBox) { const L = stemLeafLayout(d); slKeyBox.placeholder = L.error ? 'Key: 7 | 4 = 74' : stemLeafAutoKey(L); }
