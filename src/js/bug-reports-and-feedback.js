@@ -5,7 +5,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-16y';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-16z';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors

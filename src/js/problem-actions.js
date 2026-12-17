@@ -1046,6 +1046,30 @@
       persistWorksheetToStorage();
     }
 
+    // Step 7.4: /polar and the Polar graph button: r = 3cos(2θ) on a polar grid, ready to edit
+    function insertPolarGraphInProblem(probId) {
+      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => {
+        const d = placeFigureInProblem(targetProb, 'coordplane', target).diagram;
+        if (d.cpGridType !== 'polar') {
+          Object.assign(d, { cpGridType: 'polar', cpPolarRMax: 4, cpPolarRStep: 1, cpPolarSpokes: 6, cpPolarPoints: '', cpShowNumbers: true, cpPoints: [], cpCurves: [{ expr: 'r = 3cos(2θ)', color: '#4f46e5', label: '' }] });
+        }
+      });
+      showToast(`Inserted a polar graph in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+    }
+
+    function insertPolarGraphInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (targetProb) insertPolarGraphInProblem(targetProb.id);
+    }
+
     // Step 7.3: /slopefield and the Slope field button: dy/dx = x − y on a −3 to 3 grid, ready to edit
     function insertSlopeFieldInProblem(probId) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];

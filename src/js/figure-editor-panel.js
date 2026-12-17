@@ -1,3 +1,14 @@
+    // Step 7.4: rectangular or polar grid
+    function coordGridTypeRowHTML(d, id) {
+      return `<div class="flex items-center gap-1.5 mb-2 text-[11px] text-slate-700">
+            <label class="font-semibold text-slate-500">Grid</label>
+            <select onchange="updateDiagramProp('${id}', 'cpGridType', this.value, true)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+              <option value="rect" ${d.cpGridType !== 'polar' ? 'selected' : ''}>Rectangular (x, y)</option>
+              <option value="polar" ${d.cpGridType === 'polar' ? 'selected' : ''}>Polar (r, θ)</option>
+            </select>
+          </div>`;
+    }
+
     /**
      * ============================================================================
      * DIAGRAM EDITOR PANEL HTML GENERATOR
@@ -567,9 +578,50 @@
             <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.nlShowNumbers ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'nlShowNumbers', this.checked)" class="accent-indigo-600"/> Show Numbers</label>
           </div>
         `;
+      } else if (st === 'coordplane' && d.cpGridType === 'polar') {
+        // Step 7.4: polar grid settings, polar points and r = f(θ) curves
+        const curves = d.cpCurves || [];
+        specificControls = `
+          ${coordGridTypeRowHTML(d, id)}
+          <div class="grid grid-cols-3 gap-2 mb-2 text-[11px]">
+            <div><label class="block text-[10px] font-semibold text-slate-500">Outer circle r =</label><input data-diag-input="true" type="number" min="0.5" step="any" value="${escapeXML(String(d.cpPolarRMax ?? 4))}" oninput="updateDiagramProp('${id}', 'cpPolarRMax', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Circles every</label><input data-diag-input="true" type="number" min="0.1" step="any" value="${escapeXML(String(d.cpPolarRStep ?? 1))}" oninput="updateDiagramProp('${id}', 'cpPolarRStep', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Spokes every</label>
+              <select onchange="updateDiagramProp('${id}', 'cpPolarSpokes', Number(this.value))" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">
+                <option value="6" ${Number(d.cpPolarSpokes) !== 4 ? 'selected' : ''}>π/6 (30°)</option>
+                <option value="4" ${Number(d.cpPolarSpokes) === 4 ? 'selected' : ''}>π/4 (45°)</option>
+              </select></div>
+          </div>
+          <div class="mb-2 text-[11px]">
+            <label class="block text-[10px] font-semibold text-slate-500">Points (r, θ), one per line <span class="font-normal text-slate-400">like A(2, π/3) or (−1, 3π/4)</span></label>
+            <textarea data-diag-input="true" rows="2" placeholder="A(2, π/3)" oninput="updateDiagramProp('${id}', 'cpPolarPoints', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs font-mono">${escapeXML(d.cpPolarPoints || '')}</textarea>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-200 text-[11px] text-slate-700">
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.cpShowNumbers !== false ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'cpShowNumbers', this.checked)" class="accent-indigo-600"/> r numbers</label>
+            <button type="button" onclick="addCoordCurve('${id}')" class="text-teal-700 font-semibold hover:underline cursor-pointer">+ Add Curve</button>
+          </div>
+          ${curves.length > 0 ? `
+            <div class="space-y-1.5 max-h-72 overflow-y-auto pr-0.5 mb-2">
+              ${curves.map((c, idx) => `
+                <div class="flex items-center gap-1.5 text-xs">
+                  <input type="color" value="${c.color || '#4f46e5'}" onchange="updateCoordCurve('${id}', ${idx}, 'color', this.value)" class="w-5 h-5 rounded border border-slate-300 cursor-pointer shrink-0" title="Curve Color"/>
+                  <input data-diag-input="true" placeholder="r = 3cos(2θ), r = 2 + 2sin θ, θ = π/3" value="${escapeXML(c.expr || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'expr', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-1 font-mono text-[11px]"/>
+                  <input data-diag-input="true" placeholder="Label" value="${escapeXML(c.label || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'label', this.value)" class="w-14 bg-white border border-slate-300 rounded px-1.5 py-1 text-[11px]"/>
+                  <button type="button" onclick="removeCoordCurve('${id}', ${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1 cursor-pointer" title="Remove">×</button>
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] -mt-0.5" style="padding-left:1.6rem">
+                  <span class="text-slate-500 shrink-0">θ from:</span>
+                  <input data-diag-input="true" placeholder="0 <= θ <= 2π (blank)" value="${escapeXML(c.domain || '')}" oninput="updateCoordCurve('${id}', ${idx}, 'domain', this.value)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-2 py-0.5 font-mono text-[11px]" title="Blank draws θ from 0 to 2π. Type a range like 0 <= θ <= π or [0, 4π] for part of a curve or one that needs more turns."/>
+                  <label class="flex items-center gap-1 cursor-pointer shrink-0"><input type="checkbox" ${c.dashed ? 'checked' : ''} onchange="updateCoordCurve('${id}', ${idx}, 'dashed', this.checked)" class="accent-indigo-600"/> Dashed</label>
+                </div>
+                ${String(c.expr || '').trim() && !compilePolarExpr(c.expr) ? `<div class="text-[10px] text-rose-600" style="padding-left:1.6rem">Can't read this yet. Use θ (or theta), like r = 3cos(2θ) or θ = π/4.</div>` : ''}
+              `).join('')}
+            </div>` : ''}
+        `;
       } else if (st === 'coordplane') {
         const curves = d.cpCurves || [];
         specificControls = `
+          ${coordGridTypeRowHTML(d, id)}
           ${coordWindowControlsHTML(d, `updateCoordWindow('${id}', `)}
           <div class="flex items-center gap-1.5 mb-2 text-[11px] text-slate-700">
             <label class="font-semibold text-slate-500" title="A dashed horizontal line, e.g. the midline of a sine graph">Midline y =</label>

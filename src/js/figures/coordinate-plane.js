@@ -354,7 +354,126 @@
       return out;
     }
 
+    /*
+     * Step 7.4: polar grid. Concentric circles every r step out to r max, spokes every π/6 or π/4 labeled in
+     * radians, curves r = f(θ) (θ from 0 to 2π unless a θ domain is typed), lines θ = c, and typed (r, θ) points.
+     */
+    const POLAR = { cx: 140, cy: 126, R: 94 };
+    // "r = 3cos(2θ)" → a function of θ; "θ = π/3" → { theta }; null when it can't be read
+    function compilePolarExpr(raw) {
+      let t = String(raw || '').trim().replace(/theta/gi, 'θ');
+      const line = t.match(/^θ\s*=\s*(.+)$/);
+      if (line) { const v = evalConstant(line[1]); return Number.isFinite(v) ? { theta: v } : null; }
+      t = t.replace(/^r\s*(\(\s*θ\s*\))?\s*=\s*/i, '');
+      if (!t || /[=<>xy]/i.test(t.replace(/exp/gi, ''))) return null;
+      const rel = compileMathRelation('y = ' + t.replace(/θ/g, 'x'));
+      if (!rel || rel.mode !== 'explicitY') return null;
+      return { fn: (th) => { try { return rel.fnY(th); } catch (e) { return NaN; } } };
+    }
+    function parsePolarDomain(raw) {
+      const dom = parseDomain(String(raw || '').replace(/theta/gi, 'x').replace(/θ/g, 'x'));
+      return dom && !dom.empty && Number.isFinite(dom.lo) && Number.isFinite(dom.hi) ? dom : { lo: 0, hi: 2 * Math.PI };
+    }
+    // "A(2, π/3)" lines (or separated by ;) → [{ label, r, th }]
+    function parsePolarPoints(raw) {
+      return String(raw || '').split(/[\n;]+/).map((line) => {
+        const m = line.trim().match(/^([A-Za-z][A-Za-z0-9'′]*)?\s*\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)$/);
+        if (!m) return null;
+        const r = evalConstant(m[2]), th = evalConstant(m[3]);
+        return Number.isFinite(r) && Number.isFinite(th) ? { label: m[1] || '', r, th } : null;
+      }).filter(Boolean);
+    }
+    function polarRMax(d) { const v = Number(d.cpPolarRMax); return Number.isFinite(v) && v > 0 ? v : 4; }
+    function polarRStep(d) { const v = Number(d.cpPolarRStep); const m = polarRMax(d); return Number.isFinite(v) && v > 0 && m / v <= 20 ? v : m / 4; }
+
+    function generatePolarSVG(d, probId) {
+      const { cx, cy, R } = POLAR;
+      const rMax = polarRMax(d), rStep = polarRStep(d);
+      const den = Number(d.cpPolarSpokes) === 4 ? 4 : 6;
+      const s = R / rMax;
+      const P = (r, th) => [cx + r * Math.cos(th) * s, cy - r * Math.sin(th) * s];
+      const clipId = `pg-clip-${probId || 'preview'}-${Math.random().toString(36).slice(2, 7)}`;
+      const font = 'font-family="STIX Two Text, Georgia, serif"';
+      let grid = '', labels = '';
+      // r numbers sit just inside each circle below the polar axis; close circles get every other number
+      const every = rStep * s < 17 ? 2 : 1;
+      for (let k = 1; k * rStep <= rMax + 1e-9; k++) {
+        const rr = k * rStep;
+        const outer = Math.abs(rr - rMax) < 1e-9;
+        grid += `<circle cx="${cx}" cy="${cy}" r="${(rr * s).toFixed(2)}" fill="none" stroke="${outer ? '#94a3b8' : '#e2e8f0'}" stroke-width="1"/>`;
+        if (d.cpShowNumbers !== false && k % every === 0) labels += `<text x="${(cx + rr * s - 2).toFixed(1)}" y="${cy + 10}" text-anchor="end" ${font} font-size="8.5" fill="#475569">${String(Number(rr.toFixed(6)))}</text>`;
+      }
+      if (Math.abs(Math.round(rMax / rStep) * rStep - rMax) > 1e-9) grid += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#94a3b8" stroke-width="1"/>`;
+      for (let k = 0; k < 2 * den; k++) {
+        const th = (k * Math.PI) / den;
+        const [x2, y2] = P(rMax, th);
+        const axis = k % den === 0 || (2 * k) % den === 0;
+        if (!axis) grid += `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        const lx = cx + (R + 12) * Math.cos(th), ly = cy - (R + 12) * Math.sin(th) + 3.5;
+        const c = Math.cos(th);
+        const anchor = c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle';
+        labels += `<text x="${(lx + (anchor === 'start' ? -3 : anchor === 'end' ? 3 : 0)).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" ${font} font-size="9.5" fill="#475569">${formatPiMultiple(k, den)}</text>`;
+      }
+      // The polar axis and the line θ = π/2, a little darker than the other spokes
+      grid += `<line x1="${cx - R}" y1="${cy}" x2="${cx + R}" y2="${cy}" stroke="#64748b" stroke-width="1.2"/>`;
+      grid += `<line x1="${cx}" y1="${cy - R}" x2="${cx}" y2="${cy + R}" stroke="#94a3b8" stroke-width="1"/>`;
+
+      let curvesSVG = '', curveLabels = '';
+      (d.cpCurves || []).forEach((curve) => {
+        const color = curve.color || '#4f46e5';
+        const c = compilePolarExpr(curve.expr);
+        if (!c) return;
+        const dash = curve.dashed ? 'stroke-dasharray="5,4"' : '';
+        if (c.theta !== undefined) {
+          const [a1, b1] = P(rMax * 1.05, c.theta), [a2, b2] = P(-rMax * 1.05, c.theta);
+          curvesSVG += `<line x1="${a1.toFixed(2)}" y1="${b1.toFixed(2)}" x2="${a2.toFixed(2)}" y2="${b2.toFixed(2)}" stroke="${color}" stroke-width="2.2" ${dash}/>`;
+          if (curve.label) curveLabels += `<text x="${(a1 + 4).toFixed(1)}" y="${(b1 - 4).toFixed(1)}" ${font} font-style="italic" font-size="11" fill="${color}">${escapeXML(curve.label)}</text>`;
+          return;
+        }
+        const dom = parsePolarDomain(curve.domain);
+        const n = Math.max(360, Math.min(2000, Math.round(((dom.hi - dom.lo) / (2 * Math.PI)) * 720)));
+        const segs = [];
+        let seg = [], best = null, far = null;
+        for (let i = 0; i <= n; i++) {
+          const th = dom.lo + ((dom.hi - dom.lo) * i) / n;
+          const r = c.fn(th);
+          if (Number.isFinite(r) && Math.abs(r) <= rMax * 3) {
+            const [px, py] = P(r, th);
+            seg.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+            // The label goes at the farthest point that stays well inside the grid (the rim is where the θ labels are)
+            const ar = Math.abs(r);
+            if (ar <= rMax * 0.8 && (!best || ar > best.r)) best = { r: ar, px, py };
+            if (ar <= rMax && (!far || ar > far.r)) far = { r: ar, px, py };
+          } else if (seg.length) { if (seg.length > 1) segs.push(seg); seg = []; }
+        }
+        if (seg.length > 1) segs.push(seg);
+        segs.forEach((sg) => { curvesSVG += `<polyline points="${sg.join(' ')}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" ${dash}/>`; });
+        if (!best || (far && best.r < far.r * 0.4)) best = far;
+        if (curve.label && best) {
+          const ang = Math.atan2(cy - best.py, best.px - cx);
+          curveLabels += `<text x="${(best.px + 9 * Math.cos(ang)).toFixed(1)}" y="${(best.py - 9 * Math.sin(ang) + 4).toFixed(1)}" text-anchor="${Math.cos(ang) < -0.3 ? 'end' : Math.cos(ang) > 0.3 ? 'start' : 'middle'}" ${font} font-style="italic" font-size="11" fill="${color}">${escapeXML(curve.label)}</text>`;
+        }
+      });
+      const ptsSVG = parsePolarPoints(d.cpPolarPoints).map((p) => {
+        const [px, py] = P(p.r, p.th);
+        return `<circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="4" fill="#4f46e5"/>` +
+          (p.label ? `<text x="${(px + 6).toFixed(1)}" y="${(py - 6).toFixed(1)}" ${font} font-weight="bold" font-size="11" fill="#1e293b">${escapeXML(p.label)}</text>` : '');
+      }).join('');
+      return `
+        <svg viewBox="0 0 280 252" width="280" height="252" xmlns="http://www.w3.org/2000/svg" class="max-w-full h-auto select-none">
+          <defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${R + 1.5}"/></clipPath></defs>
+          <circle cx="${cx}" cy="${cy}" r="${R}" fill="#ffffff"/>
+          ${grid}
+          ${labels}
+          <g clip-path="url(#${clipId})">${curvesSVG}</g>
+          ${curveLabels}
+          ${ptsSVG}
+        </svg>
+      `;
+    }
+
     function generateCoordPlaneSVG(d, probId) {
+      if (d.cpGridType === 'polar') return generatePolarSVG(d, probId);
       const W = getCoordWindow(d);
       const xTitle = String(d.cpXTitle || '').trim();
       const yTitle = String(d.cpYTitle || '').trim();

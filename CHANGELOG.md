@@ -8,6 +8,19 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16z
+*Roadmap Step 7.4 · commit (pending)*
+
+**Polar graphs.**
+- The coordinate plane has a new **Grid** choice: Rectangular (x, y) or **Polar (r, θ)**.
+- The polar grid has concentric circles (choose the outer r and the spacing) and spokes labeled in radians, **every π/6 or every π/4** (one or the other, so the grid stays clean).
+- Curves: type **r = 3cos(2θ)**, r = 2 + 2sin θ, r = θ/4 and so on. Type θ or "theta". A θ range like 0 ≤ θ ≤ π draws part of a curve or more turns (a spiral to 4π); blank means 0 to 2π.
+- **θ = π/3** draws the line through the pole at that angle.
+- Points: type them as (r, θ), one per line, like A(2, π/3). A negative r plots on the opposite side, as it should.
+- New **Polar graph** button on the Calculus tab, and /polar. It starts with r = 3cos(2θ).
+
+---
+
 ## Build 2026-12-16y
 *Roadmap Step 7.3 · commit 1ff70da*
 

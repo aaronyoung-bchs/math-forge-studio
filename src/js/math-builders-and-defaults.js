@@ -176,6 +176,11 @@
         cpData: '',           // Step 6.6: pasted x, y pairs drawn as small dots (separate from the lettered points)
         cpDataSize: 'small',
         cpResiduals: false,
+        cpGridType: 'rect',   // Step 7.4: 'rect' | 'polar'
+        cpPolarRMax: 4,       // polar: outer circle
+        cpPolarRStep: 1,      // polar: circle spacing
+        cpPolarSpokes: 6,     // polar: spokes every π/6 (6) or π/4 (4)
+        cpPolarPoints: '',    // polar: typed points like A(2, π/3), one per line
         cpSlopeField: '',     // Step 7.3: dy/dx in x and y (blank = no slope field)
         cpSlopeDensity: 'grid',   // 'grid' (each grid point) | 'half' (each half step)
         cpSlopeStart: '',     // a starting point like (0, 1) for a solution curve; blank = none

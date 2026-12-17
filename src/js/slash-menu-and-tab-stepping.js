@@ -19,6 +19,7 @@
       { cmd: '/shared', label: 'Shared-Side (Reflexive) Triangles', cat: 'Sim/Cong', run: (id) => insertSimilarityDiagramInProblem(id, 'shared') },
       { cmd: '/similar', label: 'Side-by-Side Similar / Congruent', cat: 'Sim/Cong', run: (id) => insertSimilarityDiagramInProblem(id, 'sidebyside') },
       { cmd: '/nl', label: 'Number Line', cat: 'Graph', run: (id) => insertDiagramInProblem(id, 'numberline') },
+      { cmd: '/polar', label: 'Polar graph (r = f(θ))', cat: 'Graph', run: (id) => insertPolarGraphInProblem(id) },
       { cmd: '/slopefield', label: 'Slope field (dy/dx)', cat: 'Graph', run: (id) => insertSlopeFieldInProblem(id) },
       { cmd: '/sign', label: 'Sign chart (f′, f″ or a polynomial)', cat: 'Graph', run: (id) => insertSignChartInProblem(id) },
       { cmd: '/coord', label: 'Coordinate Plane', cat: 'Graph', run: (id) => insertDiagramInProblem(id, 'coordplane') },
