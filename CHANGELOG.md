@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16v
-*Roadmap Step 6.7 · commit (pending)*
+*Roadmap Step 6.7 · commit b2565c7*
 
 **Residuals and regression output.** This is the last step of Phase 6.
 - The scatterplot data box has a **Residuals to line 1** checkbox. It draws a segment from each data dot straight up or down to Equation 1, the line you typed. The app doesn't fit a line; it uses yours.
