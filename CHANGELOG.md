@@ -8,6 +8,19 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16v
+*Roadmap Step 6.7 · commit (pending)*
+
+**Residuals and regression output.** This is the last step of Phase 6.
+- The scatterplot data box has a **Residuals to line 1** checkbox. It draws a segment from each data dot straight up or down to Equation 1, the line you typed. The app doesn't fit a line; it uses yours.
+- If line 1 isn't a y = ... equation, the editor says so and draws no segments.
+- Data Tables have a new **Style: Regression output** look, like computer output on the AP exam: fixed-width text, a rule under the header, numbers lined up on the right, no cell borders, and an S / R-Sq / R-Sq(adj) line underneath.
+- **Regression output preset** fills in Predictor, Coef, SE Coef, T, P with example numbers to type over. /regout adds a table already set up this way.
+- **You type every number.** The app never runs the regression, so you can write output with a mistake in it for "what's wrong with this output?" questions.
+- Any value cell can be a blank, and so can S, R-Sq and R-Sq(adj). Students get a write-on line, and the key shows the value in red.
+
+---
+
 ## Build 2026-12-16u
 *Roadmap Step 6.6 · commit 5bbc60e*
 

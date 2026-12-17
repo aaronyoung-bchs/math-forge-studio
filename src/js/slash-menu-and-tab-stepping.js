@@ -28,6 +28,7 @@
       { cmd: '/normal', label: 'Normal Curve (shaded)', cat: 'Stats', run: (id) => insertDiagramInProblem(id, 'distcurve') },
       { cmd: '/tcurve', label: 't Curve (shaded)', cat: 'Stats', run: (id) => insertTCurveInProblem(id) },
       { cmd: '/scatter', label: 'Scatterplot (paste x, y data)', cat: 'Stats', run: (id) => insertScatterInProblem(id) },
+      { cmd: '/regout', label: 'Regression output table (typed)', cat: 'Stats', run: (id) => insertRegressionTableInProblem(id) },
       { cmd: '/venn', label: 'Venn Diagram (2 sets)', cat: 'Stats', run: (id) => insertDiagramInProblem(id, 'venn') },
       { cmd: '/tree', label: 'Probability Tree', cat: 'Stats', run: (id) => insertDiagramInProblem(id, 'tree') },
       { cmd: '/matrix', label: 'Matrix [ ] (up to 6×6)', cat: 'Array', run: (id) => insertDiagramInProblem(id, 'matrix') },

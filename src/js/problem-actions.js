@@ -765,6 +765,46 @@
       renderProblem(ref.prob.id);
     }
 
+    // Step 6.7: blanks for the S / R-Sq / R-Sq(adj) line of regression output
+    function toggleTableBlankKey(figId, key) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const list = new Set(Array.isArray(d.tblBlanks) ? d.tblBlanks : []);
+      if (list.has(key)) list.delete(key); else list.add(key);
+      d.tblBlanks = [...list];
+      renderProblem(ref.prob.id);
+    }
+
+    // Step 6.7: the computer-output layout with example numbers for the teacher to type over (nothing is computed)
+    function applyRegressionTablePreset(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      commitChange(ref.prob.id, () => fillRegressionPreset(ref.fig.diagram));
+      showToast('Regression output: type your own numbers over the examples (Undo puts your table back)');
+    }
+
+    function fillRegressionPreset(d) {
+      {
+        const ex = [['Predictor', 'Coef', 'SE Coef', 'T', 'P'], ['Constant', '56.21', '1.832', '30.68', '0.000'], ['Hours', '4.907', '0.4105', '11.95', '0.000']];
+        d.tblCells = Array.from({ length: 6 }, (_, r) => Array.from({ length: 6 }, (_, c) => (ex[r] && ex[r][c]) || ''));
+        d.tblRows = 3; d.tblCols = 5;
+        d.tblStyle = 'regression';
+        d.tblHeaderRow = true; d.tblHeaderCol = false; d.tblTotalRow = false; d.tblTotalCol = false;
+        d.tblBlanks = [];
+        d.tblRegS = '3.124'; d.tblRegRSq = '88.8%'; d.tblRegRSqAdj = '88.2%';
+      }
+    }
+
+    // Step 6.7: /regout and /regression: a table in the regression output style
+    function insertRegressionTableInProblem(probId) {
+      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => fillRegressionPreset(placeFigureInProblem(targetProb, 'table', target).diagram));
+      showToast(`Inserted regression output in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}: type your own numbers over the examples`);
+    }
+
     // Turning a Total row or column on labels it "Total" when its header cell is empty
     function setTableTotal(figId, which, on) {
       const ref = findFigure(figId);

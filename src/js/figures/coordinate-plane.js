@@ -51,6 +51,14 @@
       return { min: Number(min.toFixed(9)), max: Number(max.toFixed(9)), step };
     }
 
+    // Step 6.7: line 1 as a function of x, or null when it isn't a y = ... equation
+    function coordLine1Fn(d) {
+      const c = (d.cpCurves || [])[0];
+      const rel = c && compileMathRelation(c.expr);
+      if (!rel || rel.mode !== 'explicitY') return null;
+      return (x) => { try { const v = rel.fnY(x); return Number.isFinite(v) ? v : NaN; } catch (e) { return NaN; } };
+    }
+
     function coordDataSummary(d) {
       const { pairs, header, skipped } = parseXYData(d.cpData);
       if (!pairs.length) return String(d.cpData || '').trim() ? '<span class="text-rose-600">No x, y pairs found. Put one pair per line, like 3, 12 or two columns from a spreadsheet.</span>' : '';
@@ -60,6 +68,7 @@
       if (header) s += ` · header skipped (${escapeXML(header.slice(0, 2).join(', '))})`;
       if (skipped) s += ` · <span class="text-amber-700">${skipped} line${skipped === 1 ? '' : 's'} that aren't x, y pairs skipped</span>`;
       if (out) s += ` · <span class="text-amber-700">${out} outside the window: click Fit window to data</span>`;
+      if (d.cpResiduals && !coordLine1Fn(d)) s += ` · <span class="text-amber-700">residuals need line 1: click + Add Equation and type a line like y = 4.9x + 56</span>`;
       return s;
     }
 
@@ -493,7 +502,17 @@
       let dataSVG = '';
       if (ok && String(d.cpData || '').trim()) {
         const r = d.cpDataSize === 'large' ? 3.6 : 2.7;
-        dataSVG = parseXYData(d.cpData).pairs.map(p => `<circle cx="${toX(p.x).toFixed(2)}" cy="${toY(p.y).toFixed(2)}" r="${r}" fill="#0f172a"/>`).join('');
+        const pairs = parseXYData(d.cpData).pairs;
+        // Step 6.7: residual segments (solid: short dashes vanish), straight up or down from each dot to line 1 (the teacher's typed line; nothing is fitted here)
+        const line1 = d.cpResiduals ? coordLine1Fn(d) : null;
+        if (line1) {
+          dataSVG += pairs.map((p) => {
+            const yHat = line1(p.x);
+            if (!Number.isFinite(yHat)) return '';
+            return `<line x1="${toX(p.x).toFixed(2)}" y1="${toY(p.y).toFixed(2)}" x2="${toX(p.x).toFixed(2)}" y2="${toY(yHat).toFixed(2)}" stroke="#334155" stroke-width="1.6"/>`;
+          }).join('');
+        }
+        dataSVG += pairs.map(p => `<circle cx="${toX(p.x).toFixed(2)}" cy="${toY(p.y).toFixed(2)}" r="${r}" fill="#0f172a"/>`).join('');
       }
 
       const pts = d.cpPoints || [];

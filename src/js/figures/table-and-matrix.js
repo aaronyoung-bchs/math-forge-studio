@@ -1,4 +1,70 @@
+    /*
+     * Step 6.7: computer regression output (the look on AP Statistics exams): fixed-width text, a rule under the
+     * header, no cell borders, then a line with S, R-Sq and R-Sq(adj). Every value is typed by the teacher; the app
+     * never computes a regression, so "what's wrong with this output?" questions stay possible.
+     */
+    function generateRegressionTableSVG(d) {
+      const rows = Math.max(1, Math.min(6, Number(d.tblRows) || 3));
+      const cols = Math.max(1, Math.min(6, Number(d.tblCols) || 5));
+      const blanks = new Set(Array.isArray(d.tblBlanks) ? d.tblBlanks : []);
+      const FS = 12, CW = FS * 0.55, PAD = 16, LH = 19;
+      const cell = (r, c) => String((d.tblCells && d.tblCells[r] && d.tblCells[r][c]) || '');
+      const widths = Array.from({ length: cols }, (_, c) => {
+        let n = 4;
+        for (let r = 0; r < rows; r++) n = Math.max(n, cell(r, c).length);
+        return n * CW + (c === 0 ? 0 : PAD);
+      });
+      const summary = [['S', 'S', d.tblRegS], ['RSq', 'R-Sq', d.tblRegRSq], ['RSqAdj', 'R-Sq(adj)', d.tblRegRSqAdj]]
+        .filter(([key, , v]) => String(v || '').trim() || blanks.has(key));
+      const sumChars = summary.reduce((n, [, label, v]) => n + label.length + 3 + Math.max(6, String(v || '').length) + 3, 0);
+      const tableW = widths.reduce((a, b) => a + b, 0);
+      const W = Math.max(280, Math.ceil(Math.max(tableW, sumChars * CW) + 28));
+      const x0 = (W - Math.max(tableW, summary.length ? sumChars * CW : 0)) / 2;
+      const font = `font-family="Consolas, 'Courier New', monospace" font-size="${FS}"`;
+      // A blank: a dark write-on line for students, the typed value in red on the key
+      const textOrBlank = (x, y, anchor, val, isBlank, width) => {
+        if (!isBlank) return `<text x="${x.toFixed(1)}" y="${y}" text-anchor="${anchor}" ${font} fill="#0f172a">${escapeXML(val)}</text>`;
+        if (showAnswerKey) return `<text x="${x.toFixed(1)}" y="${y}" text-anchor="${anchor}" ${font} font-weight="bold" fill="#be123c">${escapeXML(val)}</text>`;
+        const w = Math.max(34, width);
+        const lx = anchor === 'end' ? x - w : x;
+        return `<line x1="${lx.toFixed(1)}" y1="${y + 2}" x2="${(lx + w).toFixed(1)}" y2="${y + 2}" stroke="#475569" stroke-width="1.2"/>`;
+      };
+      let out = '';
+      let y = 22;
+      for (let r = 0; r < rows; r++) {
+        let x = x0;
+        for (let c = 0; c < cols; c++) {
+          const isBlank = blanks.has(`${r},${c}`) && r > 0;
+          const val = cell(r, c);
+          if (c === 0) out += textOrBlank(x, y, 'start', val, isBlank, widths[0]);
+          else out += textOrBlank(x + widths[c], y, 'end', val, isBlank, widths[c] - PAD);
+          x += widths[c];
+        }
+        if (r === 0) out += `<line x1="${x0.toFixed(1)}" y1="${y + 6}" x2="${(x0 + tableW).toFixed(1)}" y2="${y + 6}" stroke="#0f172a" stroke-width="1"/>`;
+        y += r === 0 ? LH + 3 : LH;
+      }
+      if (summary.length) {
+        y += 8;
+        let x = x0;
+        summary.forEach(([key, label, v]) => {
+          const val = String(v || '');
+          out += `<text x="${x.toFixed(1)}" y="${y}" ${font} fill="#0f172a">${label} = </text>`;
+          x += (label.length + 3) * CW;
+          const vw = Math.max(6, val.length) * CW;
+          out += textOrBlank(x, y, 'start', val, blanks.has(key), vw);
+          x += vw + 3 * CW;
+        });
+      }
+      const H = y + 14;
+      return `
+        <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" class="max-w-full h-auto select-none">
+          ${out}
+        </svg>
+      `;
+    }
+
     function generateTableSVG(d) {
+      if (d.tblStyle === 'regression') return generateRegressionTableSVG(d);
       const rows = Math.max(1, Math.min(6, Number(d.tblRows) || 4));
       const cols = Math.max(1, Math.min(6, Number(d.tblCols) || 2));
       const cellW = Math.min(62, Math.floor(252 / cols));

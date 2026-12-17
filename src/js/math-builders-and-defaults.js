@@ -170,6 +170,7 @@
         cpPoints: [],
         cpData: '',           // Step 6.6: pasted x, y pairs drawn as small dots (separate from the lettered points)
         cpDataSize: 'small',
+        cpResiduals: false,   // Step 6.7: residual segments from each data dot to line 1
         cpCurves: [],
         // Segment Addition Postulate settings (3 or 4 collinear points with stacked dimension spans)
         saPointCount: 3,
@@ -196,7 +197,11 @@
         tblHeaderCol: false,
         tblTotalRow: false,      // Step 4.3: last row is a bold Total row
         tblTotalCol: false,      // Step 4.3: last column is a bold Total column
-        tblBlanks: [],           // Step 4.3: cells hidden on the student copy, as 'row,col' (the key shows them)
+        tblBlanks: [],           // Step 4.3: cells hidden on the student copy, as 'row,col' (the key shows them); also 'S', 'RSq', 'RSqAdj'
+        tblStyle: 'grid',        // Step 6.7: 'grid' or 'regression' (computer output look; every number is typed by the teacher)
+        tblRegS: '',
+        tblRegRSq: '',
+        tblRegRSqAdj: '',
         tblCells: Array.from({ length: 6 }, (_, r) =>
           Array.from({ length: 6 }, (_, c) => {
             if (r === 0 && c === 0) return 'x';

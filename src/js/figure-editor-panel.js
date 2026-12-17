@@ -537,6 +537,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2 mt-0.5">
                 <div id="cp-data-sum-${id}" class="text-[10px] text-slate-600">${coordDataSummary(d)}</div>
                 <div class="flex items-center gap-2 text-[11px]">
+                  <label class="flex items-center gap-1 text-slate-600 cursor-pointer" title="Segments from each dot straight up or down to line 1 (Equation 1)"><input type="checkbox" ${d.cpResiduals ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'cpResiduals', this.checked, true)" class="accent-indigo-600"/> Residuals to line 1</label>
                   <label class="flex items-center gap-1 text-slate-600">Dots
                     <select onchange="updateDiagramProp('${id}', 'cpDataSize', this.value)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
                       <option value="small" ${d.cpDataSize !== 'large' ? 'selected' : ''}>small</option>
@@ -627,7 +628,13 @@
           <div class="flex flex-wrap items-center gap-3 mb-2 text-xs">
             <label class="flex items-center gap-1 font-semibold">Rows: <input type="number" min="1" max="6" value="${rows}" onchange="updateDiagramProp('${id}', 'tblRows', Number(this.value), true)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
             <label class="flex items-center gap-1 font-semibold">Cols: <input type="number" min="1" max="6" value="${cols}" onchange="updateDiagramProp('${id}', 'tblCols', Number(this.value), true)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-0.5"/></label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.tblHeaderRow ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'tblHeaderRow', this.checked)" class="accent-indigo-600"/> Header Row</label>
+            <label class="flex items-center gap-1 font-semibold">Style:
+              <select onchange="updateDiagramProp('${id}', 'tblStyle', this.value, true)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-xs font-normal">
+                <option value="grid" ${d.tblStyle !== 'regression' ? 'selected' : ''}>Grid</option>
+                <option value="regression" ${d.tblStyle === 'regression' ? 'selected' : ''}>Regression output</option>
+              </select></label>
+            <button type="button" onclick="applyRegressionTablePreset('${id}')" class="px-2 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 font-semibold hover:bg-indigo-100 cursor-pointer" title="Fill in the Predictor / Coef / SE Coef / T / P layout with example numbers to type over (Undo puts your table back)">Regression output preset</button>
+            ${d.tblStyle === 'regression' ? '' : `<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.tblHeaderRow ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'tblHeaderRow', this.checked)" class="accent-indigo-600"/> Header Row</label>`}
             <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.tblHeaderCol ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'tblHeaderCol', this.checked)" class="accent-indigo-600"/> Header Col</label>
             <label class="flex items-center gap-1 cursor-pointer" title="Make the last row a bold Total row"><input type="checkbox" ${d.tblTotalRow ? 'checked' : ''} onchange="setTableTotal('${id}', 'row', this.checked)" class="accent-indigo-600"/> Total Row</label>
             <label class="flex items-center gap-1 cursor-pointer" title="Make the last column a bold Total column"><input type="checkbox" ${d.tblTotalCol ? 'checked' : ''} onchange="setTableTotal('${id}', 'col', this.checked)" class="accent-indigo-600"/> Total Col</label>
@@ -649,6 +656,16 @@
               </div>
             `).join('')}
           </div>
+          ${d.tblStyle === 'regression' ? `
+          <div class="grid grid-cols-3 gap-2 mt-2">
+            ${[['S', 'tblRegS', 'S'], ['R-Sq', 'tblRegRSq', 'RSq'], ['R-Sq(adj)', 'tblRegRSqAdj', 'RSqAdj']].map(([label, prop, key]) => `
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500">${label} =</label>
+                <input data-diag-input="true" value="${escapeXML(d[prop] || '')}" placeholder="blank = leave off" oninput="updateDiagramProp('${id}', '${prop}', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs font-mono"/>
+                <label class="flex items-center gap-1 text-[10px] text-slate-600 cursor-pointer mt-0.5"><input type="checkbox" ${(d.tblBlanks || []).includes(key) ? 'checked' : ''} onchange="toggleTableBlankKey('${id}', '${key}')" class="accent-amber-500"/> blank for students</label>
+              </div>`).join('')}
+          </div>
+          <div class="text-[10px] text-slate-500 mt-1">Every number here is what you type: the app does not run the regression, so you can write output with a mistake in it on purpose. Header cells can't be blanks.</div>` : ''}
         `;
       } else if (st === 'boxplot') {
         const plots = (d.bpPlots || []).slice(0, 3);
