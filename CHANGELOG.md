@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16zd
-*Roadmap Step 8.3 · commit (pending)*
+*Roadmap Step 8.3 · commit ab8db5b*
 
 **Exterior angles.**
 - Triangles, quadrilaterals and irregular polygons have an **Exterior angles** list in their settings. For each vertex, pick which side to extend past it (for C: "extend AC" or "extend BC") and type a label like (3x + 5)°. The extension, its arc and the label are drawn for you.
