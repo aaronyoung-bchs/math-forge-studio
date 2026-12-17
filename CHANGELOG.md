@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16zb
-*Roadmap Step 8.1 · commit (pending)*
+*Roadmap Step 8.1 · commit b6b085c*
 
 **Unit circle.**
 - The Circle figure has a new **Unit Circle** mode. It has axes, the circle, a terminal ray, an angle arc, a dashed reference triangle with a right-angle box, and labels for the angle and the point (x, y).
