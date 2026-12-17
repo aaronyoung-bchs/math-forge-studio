@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16u
-*Roadmap Step 6.6 · commit (pending)*
+*Roadmap Step 6.6 · commit 5bbc60e*
 
 **Scatterplots from pasted data.**
 - The coordinate plane has a new **Scatterplot data** box. Paste two columns straight from Google Sheets or Excel, or type one x, y pair per line with commas or spaces.
