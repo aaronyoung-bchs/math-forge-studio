@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16zf
-*Roadmap Step 8.5 · commit (pending)*
+*Roadmap Step 8.5 · commit cf26940*
 
 **Break-it test.** Every feature from the first eight phases was tested with empty, huge and nonsense input, extreme numbers, damaged files, and long random runs of clicks and undo. These are the problems it found, all fixed:
 - **One broken figure no longer blanks the whole worksheet.** If a figure can't be drawn, it shows a short note with a **Reset figure** button, and the rest of the worksheet works.
