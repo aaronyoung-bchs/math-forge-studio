@@ -1059,6 +1059,16 @@
       persistWorksheetToStorage();
     }
 
+    // Step 8.3: exterior angles at every vertex (one going-around direction) or at none
+    function setAllExteriorAngles(figId, mode) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      commitChange(ref.prob.id, () => {
+        const d = ref.fig.diagram;
+        d.extModes = polygonFigureVertices(d).map(() => mode);
+      });
+    }
+
     // Step 8.2: rays from one point, 2 to 8; new rays go in the middle of the widest opening
     function setLineRayCount(figId, raw) {
       const ref = findFigure(figId);

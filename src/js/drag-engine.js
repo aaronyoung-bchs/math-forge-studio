@@ -9,7 +9,9 @@
       if (!svgEl) return null;
       const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
       const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
-      const ctm = svgEl.getScreenCTM();
+      // A rotated polygon (Step 8.3) reads the pointer in its own unrotated frame
+      const frame = svgEl.querySelector('g[data-rot-frame]') || svgEl;
+      const ctm = frame.getScreenCTM();
       if (ctm && svgEl.createSVGPoint) {
         const pt = svgEl.createSVGPoint();
         pt.x = clientX;
@@ -59,8 +61,10 @@
       const rawPt = getRawSVGPoint(evt, svgEl);
       if (!rawPt) return null;
       const vb = svgEl.viewBox.baseVal;
-      const maxW = (vb && vb.width) ? vb.width : 280;
-      const maxH = (vb && vb.height) ? vb.height : 185;
+      // A polygon whose box grew for rotation or an exterior angle still keeps its points in its own 280×185 frame
+      const framed = svgEl.hasAttribute('data-frame');
+      const maxW = framed ? 280 : (vb && vb.width) ? vb.width : 280;
+      const maxH = framed ? 185 : (vb && vb.height) ? vb.height : 185;
       const x = rawPt.x - grabOffsetX;
       const y = rawPt.y - grabOffsetY;
       return {

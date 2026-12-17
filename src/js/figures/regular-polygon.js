@@ -4,7 +4,8 @@
       return n % 2 ? 98 + Math.round(34 * (1 - Math.cos(Math.PI / n))) : 98;
     }
 
-    function generateNgonSVG(d, probId) {
+    // The corners, center and radius (shared with exterior angles and rotation, Step 8.3)
+    function ngonPoints(d) {
       const n = Math.max(3, Math.min(20, parseInt(d.ngonSides, 10) || 6));
       // At the largest sizes the bottom side would push its label out of the box, so the drawing stops growing there
       const cx = 140, cy = ngonCenterY(n), r = Math.min(d.ngonR || 68, (166 - cy) / Math.cos(Math.PI / n));
@@ -14,6 +15,11 @@
         const a = startAngle + (2 * Math.PI * i) / n;
         pts.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
       }
+      return { n, cx, cy, r, pts };
+    }
+
+    function generateNgonSVG(d, probId) {
+      const { n, cx, cy, r, pts } = ngonPoints(d);
       const polyStr = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
       // Apothem, radius and central angle all use the same side, so they line up the way textbooks draw them
       const iL = Math.floor(n / 2), iR = (iL + 1) % n;

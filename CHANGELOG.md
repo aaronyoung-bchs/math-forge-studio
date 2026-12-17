@@ -8,6 +8,21 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16zd
+*Roadmap Step 8.3 · commit (pending)*
+
+**Exterior angles.**
+- Triangles, quadrilaterals and irregular polygons have an **Exterior angles** list in their settings. For each vertex, pick which side to extend past it (for C: "extend AC" or "extend BC") and type a label like (3x + 5)°. The extension, its arc and the label are drawn for you.
+- **All, going around** puts an exterior angle at every vertex, each side extended the same way, for the exterior-angle-sum picture. **None** clears them.
+- Regular polygons have a simpler choice: no exterior angles, one, or one at every vertex, with one label.
+
+**Rotation.**
+- Every triangle, quadrilateral, regular polygon and irregular polygon has a **Rotate** slider (5° steps), a box for any whole degree, and a **+90°** button. Rotation is counterclockwise.
+- **Labels stay upright** at any angle, and a label that would land on a side moves out until it clears.
+- Drag handles still work on a rotated figure, and the figure's box grows so nothing is cut off. A figure turned on its corner is taller than the others in its row.
+
+---
+
 ## Build 2026-12-16zc
 *Roadmap Step 8.2 · commit 6327837*
 

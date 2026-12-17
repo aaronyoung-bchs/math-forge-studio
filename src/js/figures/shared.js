@@ -170,10 +170,10 @@
     function generateFigureSVG(d, probId = '') {
       if (!d) return '';
       const t = d.shapeType || 'triangle';
-      if (t === 'quadrilateral') return generateQuadrilateralSVG(d, probId);
+      if (t === 'quadrilateral') return finishPolygonFigure(generateQuadrilateralSVG(d, probId), d, probId);
       if (t === 'circle') return generateCircleSVG(d, probId);
-      if (t === 'ngon') return generateNgonSVG(d, probId);
-      if (t === 'irregular') return generateIrregularPolygonSVG(d, probId);
+      if (t === 'ngon') return finishPolygonFigure(generateNgonSVG(d, probId), d, probId);
+      if (t === 'irregular') return finishPolygonFigure(generateIrregularPolygonSVG(d, probId), d, probId);
       if (t === 'segaddition') return generateSegmentAdditionSVG(d, probId);
       if (t === 'transversal') return generateTransversalSVG(d, probId);
       if (t === 'angleaddition') return generateAngleAdditionSVG(d, probId);
@@ -200,6 +200,6 @@
       if (t === 'venn') return generateVennSVG(d);
       if (t === 'tree') return generateTreeSVG(d);
       if (t === 'simcong') return generateSimilarityCongruenceSVG(d, probId);
-      return generateTriangleSVG(d, probId);
+      return finishPolygonFigure(generateTriangleSVG(d, probId), d, probId);
     }
 
