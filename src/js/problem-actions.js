@@ -464,7 +464,7 @@
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => { placeFigureInProblem(targetProb, shapeType, target); });
       // Statistics figures keep the Statistics tab open (it used to jump back to Geometry)
-      const statNames = { boxplot: 'a boxplot', dotplot: 'a dotplot', histogram: 'a histogram', stemleaf: 'a stem-and-leaf plot', distcurve: 'a normal curve' };
+      const statNames = { boxplot: 'a boxplot', dotplot: 'a dotplot', histogram: 'a histogram', stemleaf: 'a stem-and-leaf plot', distcurve: 'a normal curve', venn: 'a Venn diagram', tree: 'a probability tree' };
       if (!statNames[shapeType]) switchPaletteTab('geometry');
       showToast(`Inserted ${statNames[shapeType] || `${shapeType} diagram`} in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
     }
@@ -901,6 +901,38 @@
       else p[field] = val;
       const line = document.getElementById(`bp-sum-${figId}-${idx}`);
       if (line) line.innerHTML = boxplotSummaryLine(p, d.bpOutliers !== false);
+      refreshDiagramSVG(figId);
+      persistWorksheetToStorage();
+    }
+
+    // Step 6.5: Venn region values ('value:onlyA') and blank checkboxes ('blank:onlyA')
+    function updateVenn(figId, field, val) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const [kind, region] = field.split(':');
+      if (kind === 'value') {
+        d.vnValues = Object.assign({}, d.vnValues || {}, { [region]: val });
+      } else {
+        const set = new Set(Array.isArray(d.vnBlanks) ? d.vnBlanks : []);
+        if (val) set.add(region); else set.delete(region);
+        d.vnBlanks = [...set];
+      }
+      const line = document.getElementById(`stat-sum-${figId}`);
+      if (line) line.innerHTML = statFigureSummaryLine(d);
+      refreshDiagramSVG(figId);
+      persistWorksheetToStorage();
+    }
+
+    // Step 6.5: one branch of a probability tree ('name', 'prob' or 'blank')
+    function updateTreeBranch(figId, path, field, val) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      d.trEdges = Object.assign({}, d.trEdges || {});
+      d.trEdges[path] = Object.assign({}, treeBranch(d, path), { [field]: val });
+      const line = document.getElementById(`stat-sum-${figId}`);
+      if (line) line.innerHTML = statFigureSummaryLine(d);
       refreshDiagramSVG(figId);
       persistWorksheetToStorage();
     }

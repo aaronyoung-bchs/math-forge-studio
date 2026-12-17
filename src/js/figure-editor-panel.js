@@ -77,11 +77,13 @@
                 <option value="histogram" ${st === 'histogram' ? 'selected' : ''}>Histogram</option>
                 <option value="stemleaf" ${st === 'stemleaf' ? 'selected' : ''}>Stem-and-Leaf Plot</option>
                 <option value="distcurve" ${st === 'distcurve' ? 'selected' : ''}>Normal / t Curve</option>
+                <option value="venn" ${st === 'venn' ? 'selected' : ''}>Venn Diagram (2 sets)</option>
+                <option value="tree" ${st === 'tree' ? 'selected' : ''}>Probability Tree</option>
               </optgroup>
             </select>
           </div>
           <div class="flex items-center gap-2">
-            ${['table', 'matrix', 'boxplot', 'dotplot', 'histogram', 'stemleaf', 'distcurve'].includes(st) ? '' : '<span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>'}
+            ${['table', 'matrix', 'boxplot', 'dotplot', 'histogram', 'stemleaf', 'distcurve', 'venn', 'tree'].includes(st) ? '' : '<span class="text-[10px] text-indigo-600 font-medium">Drag blue handles on figure to adjust</span>'}
             <button type="button" onclick="resetDiagramToDefaults('${id}')" class="text-[10px] font-semibold text-slate-500 hover:text-red-600 border border-slate-300 rounded px-1.5 py-0.5 bg-white cursor-pointer" title="Put this figure back to its starting settings (Undo can bring yours back)">Reset figure</button>
           </div>
         </div>
@@ -698,6 +700,70 @@
               ${box('x-axis title', 'hgAxisTitle', 'e.g. Score')}
             </div>
           `}
+        `;
+      } else if (st === 'venn') {
+        const vals = d.vnValues || {};
+        const blanks = Array.isArray(d.vnBlanks) ? d.vnBlanks : [];
+        const a = d.vnNameA || 'A', b = d.vnNameB || 'B';
+        const txt = (label, prop, ph) => `<div><label class="block text-[10px] font-semibold text-slate-500">${label}</label><input type="text" data-diag-input="true" value="${escapeXML(String(d[prop] ?? ''))}" placeholder="${ph}" oninput="updateDiagramProp('${id}', '${prop}', this.value)" onchange="renderProblem(findFigure('${id}').prob.id)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>`;
+        const region = (key, label) => `
+          <div>
+            <div class="flex items-center justify-between"><label class="text-[10px] font-semibold text-slate-500">${escapeXML(label)}</label>
+              <label class="flex items-center gap-0.5 text-[10px] text-rose-700 cursor-pointer" title="Empty on the student copy, shown in red on the answer key"><input type="checkbox" ${blanks.includes(key) ? 'checked' : ''} onchange="updateVenn('${id}', 'blank:${key}', this.checked)" class="accent-rose-600"/> Blank</label></div>
+            <input type="text" data-diag-input="true" value="${escapeXML(String(vals[key] ?? ''))}" placeholder="e.g. 12 or 0.3" oninput="updateVenn('${id}', 'value:${key}', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+          </div>`;
+        specificControls = `
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            ${txt('First set', 'vnNameA', 'A')}
+            ${txt('Second set', 'vnNameB', 'B')}
+            ${txt('Sample space', 'vnUniverse', 'S or U')}
+          </div>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 mb-1">
+            ${region('onlyA', `${a} only`)}
+            ${region('both', `${a} and ${b}`)}
+            ${region('onlyB', `${b} only`)}
+            ${region('neither', 'Neither')}
+          </div>
+          <div id="stat-sum-${id}" class="text-[10px] text-slate-600 mb-2">${statFigureSummaryLine(d)}</div>
+          <div class="grid grid-cols-2 gap-2 items-end">
+            <div><label class="block text-[10px] font-semibold text-slate-500">Shade</label>
+              <select onchange="updateDiagramProp('${id}', 'vnShade', this.value)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">
+                ${vennShadeOptions(a, b).map(([v, t]) => `<option value="${v}" ${(d.vnShade || 'none') === v ? 'selected' : ''}>${escapeXML(t)}</option>`).join('')}
+              </select></div>
+            <label class="flex items-center gap-1 text-[11px] text-slate-700 cursor-pointer pb-1"><input type="checkbox" ${d.vnShowBox !== false ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'vnShowBox', this.checked, true)" class="accent-indigo-600"/> Sample-space box</label>
+          </div>
+        `;
+      } else if (st === 'tree') {
+        const shape = treeShape(d);
+        const P = treePaths(d);
+        const sel = (label, prop, opts) => `<div><label class="block text-[10px] font-semibold text-slate-500">${label}</label><select onchange="updateDiagramProp('${id}', '${prop}', this.value, true)" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs">${opts.map(([v, t]) => `<option value="${v}" ${String(d[prop] ?? '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
+        const rows = P.map((level, s) => `
+          <div class="text-[10px] font-bold text-slate-500 mt-1.5 mb-0.5">Stage ${s + 1}</div>
+          ${level.map(p => {
+            const b = treeBranch(d, p);
+            const parts = p.split('.');
+            const after = parts.slice(0, -1).map((_, i) => treeBranch(d, parts.slice(0, i + 1).join('.')).name).join(', ');
+            return `
+            <div class="grid grid-cols-12 gap-1 items-center mb-0.5">
+              <span class="col-span-3 text-[10px] text-slate-500 truncate" title="${escapeXML(after ? `after ${after}` : 'from the start')}">${escapeXML(after ? `after ${after}` : 'start')}</span>
+              <input type="text" data-diag-input="true" value="${escapeXML(b.name)}" placeholder="name" oninput="updateTreeBranch('${id}', '${p}', 'name', this.value)" class="col-span-3 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs"/>
+              <input type="text" data-diag-input="true" value="${escapeXML(b.prob)}" placeholder="0.5 or 1/2" oninput="updateTreeBranch('${id}', '${p}', 'prob', this.value)" class="col-span-4 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs"/>
+              <label class="col-span-2 flex items-center gap-0.5 text-[10px] text-rose-700 cursor-pointer" title="Empty line on the student copy, shown in red on the answer key"><input type="checkbox" ${b.blank ? 'checked' : ''} onchange="updateTreeBranch('${id}', '${p}', 'blank', this.checked)" class="accent-rose-600"/> Blank</label>
+            </div>`;
+          }).join('')}`).join('');
+        specificControls = `
+          <div class="grid grid-cols-4 gap-2 mb-1">
+            ${sel('Stages', 'trStages', [['2', '2'], ['3', '3']])}
+            ${sel('Stage 1 branches', 'trBranches1', [['2', '2'], ['3', '3']])}
+            ${sel('Stage 2 branches', 'trBranches2', [['2', '2'], ['3', '3']])}
+            ${shape.stages === 3 ? sel('Stage 3 branches', 'trBranches3', [['2', '2'], ['3', '3']]) : '<div></div>'}
+          </div>
+          <div class="max-h-72 overflow-y-auto pr-1 border-t border-slate-200">${rows}</div>
+          <div id="stat-sum-${id}" class="text-[10px] text-slate-600 mt-1 mb-2">${statFigureSummaryLine(d)}</div>
+          <div class="grid grid-cols-2 gap-2 items-end">
+            <label class="flex items-center gap-1 text-[11px] text-slate-700 cursor-pointer pb-1"><input type="checkbox" ${d.trOutcomes !== false ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'trOutcomes', this.checked)" class="accent-indigo-600"/> List outcomes at the end</label>
+            ${sel('Outcome probabilities', 'trProducts', [['none', "Don't show"], ['key', 'Answer key only'], ['always', 'Show on both copies']])}
+          </div>
         `;
       } else if (st === 'distcurve') {
         const isT = d.dcDist === 't';

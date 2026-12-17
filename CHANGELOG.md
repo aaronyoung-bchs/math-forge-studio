@@ -8,6 +8,26 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16t
+*Roadmap Step 6.5 · commit (pending)*
+
+**New figure: Venn Diagram (2 sets).**
+- On the Statistics toolbar tab (**Venn**), in the figure list, and available as /venn.
+- Name both sets and the sample space (for example Soccer, Band, Students), and type a count or probability in each of the four regions.
+- Tick **Blank** on any region to leave it empty on the student copy. It shows in red on the answer key.
+- **Shade** any of 12 regions: A, B, A ∩ B, A ∪ B, A only, B only, A′, B′, neither, exactly one, or not both.
+- The editor adds up the four regions for you, and warns you when probabilities don't add to 1.
+
+**New figure: Probability Tree.**
+- On the Statistics toolbar tab (**Tree**), in the figure list, and available as /tree.
+- 2 or 3 stages, each with 2 or 3 branches. Name every branch and give its probability as a decimal, a percent, or a fraction like 1/4.
+- Tick **Blank** to leave a probability as a line to write on. It shows in red on the answer key.
+- The outcomes are listed at the ends. Each outcome's probability can show on the answer key only, on both copies, or not at all. Products are exact when you use fractions (3/5 × 1/4 × 1/3 = 1/20).
+- The editor warns when branches from the same point don't add to 1.
+- The tree grows downward, and its text shrinks as it grows, so the biggest tree (18 outcomes) still fits on a page.
+
+---
+
 ## Build 2026-12-16s
 *Roadmap Step 6.4 · commit 51b1578*
 

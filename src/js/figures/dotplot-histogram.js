@@ -185,5 +185,7 @@
       if (d.shapeType === 'histogram') return histogramSummaryLine(d);
       if (d.shapeType === 'stemleaf') return stemLeafSummaryLine(d);
       if (d.shapeType === 'distcurve') return distCurveSummaryLine(d);
+      if (d.shapeType === 'venn') return vennSummaryLine(d);
+      if (d.shapeType === 'tree') return treeSummaryLine(d);
       return '';
     }

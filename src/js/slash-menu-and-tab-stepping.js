@@ -27,6 +27,8 @@
       { cmd: '/stemleaf', label: 'Stem-and-Leaf Plot', cat: 'Stats', run: (id) => insertDiagramInProblem(id, 'stemleaf') },
       { cmd: '/normal', label: 'Normal Curve (shaded)', cat: 'Stats', run: (id) => insertDiagramInProblem(id, 'distcurve') },
       { cmd: '/tcurve', label: 't Curve (shaded)', cat: 'Stats', run: (id) => insertTCurveInProblem(id) },
+      { cmd: '/venn', label: 'Venn Diagram (2 sets)', cat: 'Stats', run: (id) => insertDiagramInProblem(id, 'venn') },
+      { cmd: '/tree', label: 'Probability Tree', cat: 'Stats', run: (id) => insertDiagramInProblem(id, 'tree') },
       { cmd: '/matrix', label: 'Matrix [ ] (up to 6×6)', cat: 'Array', run: (id) => insertDiagramInProblem(id, 'matrix') },
       { cmd: '/mc', label: 'Format: Multiple Choice', cat: 'Format', run: (id) => changeQuestionType(id, 'mc') },
       { cmd: '/match', label: 'Format: Two-Column Matching', cat: 'Format', run: (id) => changeQuestionType(id, 'matching') },

@@ -195,6 +195,8 @@
       if (t === 'histogram') return generateHistogramSVG(d);
       if (t === 'stemleaf') return generateStemLeafSVG(d);
       if (t === 'distcurve') return generateDistCurveSVG(d);
+      if (t === 'venn') return generateVennSVG(d);
+      if (t === 'tree') return generateTreeSVG(d);
       if (t === 'simcong') return generateSimilarityCongruenceSVG(d, probId);
       return generateTriangleSVG(d, probId);
     }

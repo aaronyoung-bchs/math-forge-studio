@@ -5,7 +5,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-16s';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-16t';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -55,7 +55,7 @@
       'removeCoordPoint', 'addCoordCurve', 'removeCoordCurve', 'updateCoordCurve', 'updateGraphScaleProp', 'setWorksheetColumns',
       'printWorksheet', 'exportWorksheetFile', 'importWorksheetFile', 'copyDiagramAsPNG', 'switchPaletteTab',
       'insertGeoNotation', 'insertFraction', 'insertScript', 'insertAbs', 'insertRoot', 'insertLog', 'insertPiecewise',
-      'insertLimit', 'insertBigOp', 'insertEvalBar', 'insertVector', 'insertVectorArrow', 'insertSystem', 'setMcAnswerMode', 'toggleMcCorrect', 'toggleTableBlankPicking', 'toggleTableBlank', 'setTableTotal', 'calculateTableTotals', 'applyMultiPartPreset', 'updateBoxplot', 'addBoxplot', 'removeBoxplot', 'updateCoordWindow', 'updateGraphScaleProp', 'insertNthDerivative', 'insertTextAtCursor', 'shuffleMatchingChoices',
+      'insertLimit', 'insertBigOp', 'insertEvalBar', 'insertVector', 'insertVectorArrow', 'insertSystem', 'setMcAnswerMode', 'toggleMcCorrect', 'toggleTableBlankPicking', 'toggleTableBlank', 'setTableTotal', 'calculateTableTotals', 'applyMultiPartPreset', 'updateBoxplot', 'updateVenn', 'updateTreeBranch', 'addBoxplot', 'removeBoxplot', 'updateCoordWindow', 'updateGraphScaleProp', 'insertNthDerivative', 'insertTextAtCursor', 'shuffleMatchingChoices',
       'chooseImageForProblem', 'setImageSize', 'removeImage'
     ].forEach((name) => {
       const original = window[name];

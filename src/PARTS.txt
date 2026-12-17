@@ -29,6 +29,7 @@ js/figures/boxplot.js
 js/figures/dotplot-histogram.js
 js/figures/stem-leaf.js
 js/figures/distribution-curve.js
+js/figures/venn-and-tree.js
 js/figure-editor-panel.js
 js/png-export.js
 js/render-and-startup.js

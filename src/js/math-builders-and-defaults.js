@@ -248,6 +248,22 @@
         dcCompareNormal: false,
         dcShowArea: false,    // print the shaded area on the worksheet (off: it would give the answer away)
         dcAxisTitle: '',
+        // Venn diagram settings (Step 6.5): values for each region; blanks are empty for students, red in the key
+        vnNameA: 'A',
+        vnNameB: 'B',
+        vnUniverse: 'S',
+        vnShowBox: true,
+        vnValues: { onlyA: '0.25', both: '0.15', onlyB: '0.35', neither: '0.25' },
+        vnBlanks: [],
+        vnShade: 'none',
+        // Probability tree settings (Step 6.5): trEdges['0.1'] = { name, prob, blank } overrides the defaults for that branch
+        trStages: 2,
+        trBranches1: 2,
+        trBranches2: 2,
+        trBranches3: 2,
+        trEdges: {},
+        trOutcomes: true,
+        trProducts: 'none',   // 'none' | 'key' (answer key only, in red) | 'always'
         // Matrix settings (up to 6x6)
         matRows: 2,
         matCols: 2,
