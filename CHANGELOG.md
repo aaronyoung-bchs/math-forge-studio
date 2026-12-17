@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16w
-*Roadmap Step 7.1 · commit (pending)*
+*Roadmap Step 7.1 · commit f2d4da3*
 
 **Sign charts.** This is the first step of Phase 7 (calculus and precalculus figures).
 - The Number Line has a new **Sign Chart** mode. Its parts:
