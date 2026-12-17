@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16ze
-*Roadmap Step 8.4 · commit (pending)*
+*Roadmap Step 8.4 · commit 7a4bb5c*
 
 **Transformation images (A′B′C′).**
 - The coordinate plane has a new **Transformation image** section. Pick a **translation** (how far x and y move), **reflection** (over the x-axis, y-axis, y = x, y = −x, or x = or y = a number), **rotation** (any angle, counterclockwise or clockwise, about any center) or **dilation** (any scale factor, fractions and negatives too, about any center).
