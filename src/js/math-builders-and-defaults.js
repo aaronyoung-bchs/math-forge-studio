@@ -106,6 +106,17 @@
         cCenter: 'O', cA: 'A', cB: 'B', cC: 'C',
         cRadius: '6 cm', cAngle: '75°', cArc: '',
         cShaded: true,
+        // Step 8.1: unit circle (circlePreset 'unit')
+        ucAngle: 150,          // degrees; any value, negative or past 360
+        ucUnits: 'deg',        // angle label in 'deg' or 'rad'
+        ucAngleText: '',       // typed angle label; blank = automatic from ucAngle and ucUnits
+        ucPointText: '',       // typed (x, y) label; blank = exact values for special angles
+        ucAngleShow: 'show',   // 'show' | 'blank' (write-on for students, red on the key) | 'none'
+        ucPointShow: 'show',
+        ucRefTriangle: true,
+        ucRefLabel: '',        // reference angle label, e.g. 30°; blank = none
+        ucSnap: true,          // dragging snaps to 0°, 30°, 45°, 60°, 90° …
+        ucAxisNumbers: true,
         // Regular n-gon settings (3 <= n <= 20)
         ngonSides: 6,
         ngonR: 68,

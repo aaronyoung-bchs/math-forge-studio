@@ -218,6 +218,24 @@
       }
 
       // 3. Circle points constrained to circle circumference
+      if (d.shapeType === 'circle' && handleKey === 'ucP') {
+        // Step 8.1: the unit circle's terminal ray. Snaps to the 16 special angles unless snapping is off;
+        // a negative angle stays negative (−45° dragged a little is −40°, not 320°).
+        let deg = (Math.atan2(UC.cy - pt.y, pt.x - UC.cx) * 180) / Math.PI;
+        if (deg < 0) deg += 360;
+        if (d.ucSnap !== false) {
+          deg = UC_SPECIAL.concat([360]).reduce((best, v) => (Math.abs(v - deg) < Math.abs(best - deg) ? v : best), 0) % 360;
+        } else {
+          deg = Math.round(deg) % 360;
+        }
+        const prev = Number(d.ucAngle) || 0;
+        if (prev < 0 && deg > 0) deg -= 360;
+        d.ucAngle = deg;
+        d.ucAngleText = '';
+        d.ucPointText = '';
+        refreshDiagramSVG(figId);
+        return;
+      }
       if (d.shapeType === 'circle') {
         const deg = (Math.atan2(pt.y - 98, pt.x - 140) * 180) / Math.PI;
         if (handleKey === 'cA') d.cAngA = Math.round(deg);
@@ -388,7 +406,8 @@
       }
       const ref = findFigure(figId);
       const endedType = ref ? ref.fig.diagram.shapeType : '';
-      if (endedType === 'coordplane' || endedType === 'numberline') {
+      // The unit circle's editor shows the angle and the automatic labels, so it redraws too (Step 8.1)
+      if (endedType === 'coordplane' || endedType === 'numberline' || (endedType === 'circle' && ref.fig.diagram.circlePreset === 'unit')) {
         renderProblem(ref.prob.id);
       } else if (endedType === 'angleaddition') {
         refreshDiagramSVG(figId);

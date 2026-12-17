@@ -1046,6 +1046,41 @@
       persistWorksheetToStorage();
     }
 
+    // Step 8.1: the unit circle's angle box takes degrees or radians; the drawing updates as you type, the editor stays put
+    function updateUnitCircleAngle(figId, raw) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const deg = parseUnitCircleAngle(raw);
+      const note = document.getElementById(`uc-angle-err-${figId}`);
+      if (note) note.classList.toggle('hidden', Number.isFinite(deg) || !String(raw).trim());
+      if (!Number.isFinite(deg)) return;
+      ref.fig.diagram.ucAngle = Math.max(-1080, Math.min(1080, deg));
+      refreshDiagramSVG(figId);
+      persistWorksheetToStorage();
+    }
+
+    // Step 8.1: /unitcircle and the Unit circle button: 150° with the exact point and a reference triangle
+    function insertUnitCircleInProblem(probId) {
+      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => {
+        const d = placeFigureInProblem(targetProb, 'circle', target).diagram;
+        d.circlePreset = 'unit';
+      });
+      showToast(`Inserted a unit circle in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+    }
+
+    function insertUnitCircleInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (targetProb) insertUnitCircleInProblem(targetProb.id);
+    }
+
     // Step 7.5: /parametric and the Parametric button: a circle of radius 2 drawn counterclockwise
     function insertParametricInProblem(probId) {
       const targetProb = problems.find(p => p.id === probId) || problems[0];

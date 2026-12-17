@@ -8,6 +8,20 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16zb
+*Roadmap Step 8.1 · commit (pending)*
+
+**Unit circle.**
+- The Circle figure has a new **Unit Circle** mode. It has axes, the circle, a terminal ray, an angle arc, a dashed reference triangle with a right-angle box, and labels for the angle and the point (x, y).
+- **Drag the point** around the circle. It snaps to 0°, 30°, 45°, 60°, 90° and the other special angles, so drags land exactly. Turn snapping off for whole degrees.
+- Or **type the angle**: degrees (150, −45, 405) or radians with π (2π/3, 7π/4). Negative angles draw the arc clockwise; past 360° the arc spirals so the extra turn shows.
+- The angle label reads in **degrees or radians** (150° or 5π/6). The point label shows **exact values** for special angles, like (−√3/2, 1/2), and 3 decimals otherwise. You can type over either one.
+- Each label can be **shown, blanked for students** (a write-on line, or ( ___ , ___ ) for the point; red on the key), or hidden.
+- Optional reference angle label (like 30°), and ±1 on the axes.
+- New **Unit circle** button on the Calculus tab, and /unitcircle. It starts at 150°.
+
+---
+
 ## Build 2026-12-16za
 *Roadmap Step 7.5 · commit 6d9977d*
 

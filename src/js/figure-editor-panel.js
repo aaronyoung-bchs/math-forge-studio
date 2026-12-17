@@ -220,6 +220,55 @@
             <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.qShowHeight ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'qShowHeight', this.checked)" class="accent-indigo-600"/> Altitude</label>
           </div>
         `;
+      } else if (st === 'circle' && d.circlePreset === 'unit') {
+        // Step 8.1: unit circle settings
+        const showSel = (key) => `<select onchange="updateDiagramProp('${id}', '${key}', this.value)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+            <option value="show" ${(d[key] || 'show') === 'show' ? 'selected' : ''}>show</option>
+            <option value="blank" ${d[key] === 'blank' ? 'selected' : ''}>blank for students</option>
+            <option value="none" ${d[key] === 'none' ? 'selected' : ''}>hide</option>
+          </select>`;
+        specificControls = `
+          <div class="flex flex-wrap items-end gap-2 mb-2 text-[11px]">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Circle Mode</label>
+              <select onchange="updateDiagramProp('${id}', 'circlePreset', this.value, true)" class="bg-white border border-slate-300 rounded px-1.5 py-1 text-xs">
+                <option value="central">Central Angle</option>
+                <option value="sector">Shaded Sector</option>
+                <option value="inscribed">Inscribed Angle</option>
+                <option value="tangent">Tangent & Radius</option>
+                <option value="unit" selected>Unit Circle</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Angle θ</label>
+              <input data-diag-input="true" id="uc-angle-${id}" value="${escapeXML(d.ucUnits === 'rad' ? ucRadianText(Number(d.ucAngle) || 0) : String(Number(d.ucAngle) || 0))}" placeholder="150 or 2π/3" oninput="updateUnitCircleAngle('${id}', this.value)" class="w-24 bg-white border border-slate-300 rounded px-1.5 py-1 text-xs font-mono" title="Degrees (150) or radians with π (2π/3, -π/4). Negative and past-360 angles work."/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Label θ in</label>
+              <select onchange="updateDiagramProp('${id}', 'ucUnits', this.value, true)" class="bg-white border border-slate-300 rounded px-1 py-1 text-xs">
+                <option value="deg" ${d.ucUnits !== 'rad' ? 'selected' : ''}>degrees</option>
+                <option value="rad" ${d.ucUnits === 'rad' ? 'selected' : ''}>radians</option>
+              </select>
+            </div>
+            <label class="flex items-center gap-1 cursor-pointer pb-1" title="Dragging the ray lands exactly on 0°, 30°, 45°, 60°, 90° and so on"><input type="checkbox" ${d.ucSnap !== false ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'ucSnap', this.checked)" class="accent-indigo-600"/> Snap to special angles</label>
+          </div>
+          <div id="uc-angle-err-${id}" class="hidden text-[10px] text-rose-600 -mt-1 mb-1">Can't read this angle. Try 150, −45, 2π/3 or 7π/4.</div>
+          <div class="grid grid-cols-2 gap-2 mb-2 text-[11px]">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Angle label ${showSel('ucAngleShow')}</label>
+              <input data-diag-input="true" value="${escapeXML(d.ucAngleText || '')}" placeholder="${escapeXML(ucAngleText(Object.assign({}, d, { ucAngleText: '' })))} (automatic)" oninput="handleDiagramInput('${id}', 'ucAngleText', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Point label ${showSel('ucPointShow')}</label>
+              <input data-diag-input="true" value="${escapeXML(d.ucPointText || '')}" placeholder="${escapeXML(ucPointText(Object.assign({}, d, { ucPointText: '' })))} (automatic)" oninput="handleDiagramInput('${id}', 'ucPointText', this)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.ucRefTriangle !== false ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'ucRefTriangle', this.checked)" class="accent-indigo-600"/> Reference triangle (dashed)</label>
+            <label class="flex items-center gap-1">Reference angle label <input data-diag-input="true" value="${escapeXML(d.ucRefLabel || '')}" placeholder="e.g. 30°" oninput="handleDiagramInput('${id}', 'ucRefLabel', this)" class="w-16 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs"/></label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.ucAxisNumbers !== false ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'ucAxisNumbers', this.checked)" class="accent-indigo-600"/> ±1 on the axes</label>
+          </div>
+        `;
       } else if (st === 'circle') {
         specificControls = `
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
@@ -230,6 +279,7 @@
                 <option value="sector" ${d.circlePreset === 'sector' ? 'selected' : ''}>Shaded Sector</option>
                 <option value="inscribed" ${d.circlePreset === 'inscribed' ? 'selected' : ''}>Inscribed Angle</option>
                 <option value="tangent" ${d.circlePreset === 'tangent' ? 'selected' : ''}>Tangent & Radius</option>
+                <option value="unit">Unit Circle</option>
               </select>
             </div>
             <div>
