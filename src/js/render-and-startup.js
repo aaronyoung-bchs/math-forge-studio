@@ -118,7 +118,7 @@
                   <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex flex-wrap items-center gap-2">
                     ${!isDrawLine ? `
                       <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${idx + 1}.</span>
-                      <input type="text" maxlength="2" value="${ansVal}" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" title="Answer Key Letter for #${idx + 1}" class="w-9 text-center border-b-2 border-slate-800 font-serif font-bold text-sm bg-transparent focus:outline-none ${showAnswerKey ? 'text-rose-700' : 'text-transparent'}"/>
+                      <input type="text" maxlength="2" value="${ansVal}" data-match-ans="line" data-idx="${idx}" onkeydown="matchAnswerKeydown(event, this, '${id}', ${idx})" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" title="Answer Key Letter for #${idx + 1}" class="w-9 text-center border-b-2 border-slate-800 font-serif font-bold text-sm bg-transparent focus:outline-none ${showAnswerKey ? 'text-rose-700' : 'text-transparent'}"/>
                     ` : `
                       <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${idx + 1}.</span>
                     `}
@@ -153,7 +153,7 @@
               ${prob.matchPairs.map((pair, idx) => `
                 <label class="flex items-center gap-1 font-semibold text-rose-900">
                   <span>${idx + 1} →</span>
-                  <input type="text" maxlength="2" value="${escapeXML(pair.answerLetter || '')}" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" class="w-7 text-center bg-white border border-rose-300 rounded font-bold uppercase"/>
+                  <input type="text" maxlength="2" value="${escapeXML(pair.answerLetter || '')}" data-match-ans="panel" data-idx="${idx}" onkeydown="matchAnswerKeydown(event, this, '${id}', ${idx})" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" class="w-7 text-center bg-white border border-rose-300 rounded font-bold uppercase"/>
                 </label>
               `).join('')}
             </div>

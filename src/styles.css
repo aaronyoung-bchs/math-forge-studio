@@ -100,6 +100,36 @@
       display: inline-block;
     }
 
+    /* Feedback 2026-12-17: a fraction in an exponent, like 3^(1/2), is written small and slanted (1/2) at the
+       exponent's size and height. As a full stacked fraction it sat on the line and read as "3 and a half". */
+    sup .math-frac {
+      display: inline;
+      margin: 0 1px;
+      font-size: 1em;
+      vertical-align: baseline;
+      line-height: inherit;
+    }
+    sup .math-frac-num,
+    sup .math-frac-den {
+      display: inline-block;
+      border: none;
+      padding: 0;
+      min-width: 0.45em;
+    }
+    sup .math-frac-den::before {
+      content: '/';
+      padding: 0 1px;
+    }
+    @media screen {
+      sup .math-frac-num:empty,
+      sup .math-frac-den:empty {
+        min-height: 0.95em;
+        vertical-align: text-bottom;
+        outline: 1px dashed #a5b4fc;
+        border-radius: 2px;
+      }
+    }
+
     /* Absolute Value Bars */
     .math-abs {
       display: inline-flex;
@@ -287,6 +317,29 @@
       }
       #problems-list {
         gap: 1.25rem !important;
+      }
+      /* Feedback 2026-12-17: 2 columns only switched on for windows 768 px or wider, and a letter page prints at about
+         720 px, so a 2-column worksheet printed in one column. On paper, the 2-column choice always holds. */
+      /* It prints as newspaper columns (down the left, then the right), not a grid: Chrome pushes a grid row that
+         doesn't fit to the next page, which left page 1 with only the header. */
+      #problems-list.md\:grid-cols-2 {
+        display: block !important;
+        column-count: 2;
+        column-gap: 1.75rem;
+      }
+      /* A question may continue into the next column (a tall one kept whole left page 1 with only the header);
+         its figures, parts, choices and matching rows stay whole */
+      #problems-list.md\:grid-cols-2 > .problem-card {
+        break-inside: auto !important;
+        margin-bottom: 1.1rem !important;
+      }
+      #problems-list.md\:grid-cols-2 .sm\:grid-cols-2 > *,
+      #problems-list.md\:grid-cols-2 .grid-cols-12 {
+        break-inside: avoid;
+      }
+      /* Inside a half-page column, side-by-side boxes (multiple-choice choices, matching pairs) stack */
+      #problems-list.md\:grid-cols-2 .sm\:grid-cols-2 {
+        grid-template-columns: minmax(0, 1fr) !important;
       }
       /* One column prints as a plain list: Chrome can push a grid's earlier questions to the next page
          when a later one doesn't fit, leaving page 1 nearly empty (found in Step 5.1 testing) */

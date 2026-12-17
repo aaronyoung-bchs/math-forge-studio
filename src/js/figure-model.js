@@ -209,6 +209,15 @@
         [...el.attributes].forEach(at => {
           const name = at.name.toLowerCase();
           const val = at.value.replace(/[\s\u0000-\u001f]+/g, '').toLowerCase();
+          // Feedback 2026-12-17: text pasted from another app (Gemini, Docs) brings its own font and spacing, so those
+          // words print in a different font. Keep bold, italics, color and math; drop font, size, line and margin settings.
+          if (name === 'style') {
+            const kept = at.value.split(';').filter(dec => dec.trim() && !/^\s*(font-family|font-size|line-height|letter-spacing|margin(-[a-z]+)?|padding(-[a-z]+)?)\s*:/i.test(dec)).join(';').trim();
+            if (kept !== at.value.trim()) { if (kept) el.setAttribute('style', kept); else el.removeAttribute('style'); changed = true; }
+            return;
+          }
+          if (name === 'face' && el.tagName.toUpperCase() === 'FONT') { el.removeAttribute('face'); changed = true; return; }
+          if (name === 'data-path-to-node' || name === 'data-index-in-node') { el.removeAttribute(at.name); changed = true; return; }
           if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction' ||
               (/(^|:)(href|src|action|data)$/.test(name) && /^(javascript|vbscript|data:text\/html)/.test(val))) {
             el.removeAttribute(at.name); changed = true;

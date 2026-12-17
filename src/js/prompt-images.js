@@ -152,7 +152,24 @@
       const box = e.target && e.target.closest ? e.target.closest('[data-rich-editable][data-prob-id]') : null;
       if (!box || !e.clipboardData) return;
       const item = [...e.clipboardData.items].find(it => it.kind === 'file' && /^image\//.test(it.type));
-      if (!item) return;
+      if (!item) {
+        // Feedback 2026-12-17: pasted formatted text loses the other app's font and spacing (sanitizeRichHTML)
+        const html = e.clipboardData.getData('text/html');
+        if (!html) return;
+        const clean = sanitizeRichHTML(html.replace(/^[\s\S]*?<!--StartFragment-->|<!--EndFragment-->[\s\S]*$/g, ''));
+        const sel = window.getSelection();
+        if (!sel || !sel.rangeCount || !box.contains(sel.getRangeAt(0).commonAncestorContainer)) return;
+        e.preventDefault();
+        // Put it in directly: Chrome's insertHTML command copies the box's focus tint onto every pasted piece
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        const frag = range.createContextualFragment(clean);
+        const lastNode = frag.lastChild;
+        range.insertNode(frag);
+        if (lastNode) { range.setStartAfter(lastNode); range.collapse(true); sel.removeAllRanges(); sel.addRange(range); }
+        box.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+        return;
+      }
       e.preventDefault();
       addImageFileToProblem(box.getAttribute('data-prob-id'), item.getAsFile());
     }, true);

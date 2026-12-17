@@ -115,6 +115,36 @@
       display: inline-block;
     }
 
+    /* Feedback 2026-12-17: a fraction in an exponent, like 3^(1/2), is written small and slanted (1/2) at the
+       exponent's size and height. As a full stacked fraction it sat on the line and read as "3 and a half". */
+    sup .math-frac {
+      display: inline;
+      margin: 0 1px;
+      font-size: 1em;
+      vertical-align: baseline;
+      line-height: inherit;
+    }
+    sup .math-frac-num,
+    sup .math-frac-den {
+      display: inline-block;
+      border: none;
+      padding: 0;
+      min-width: 0.45em;
+    }
+    sup .math-frac-den::before {
+      content: '/';
+      padding: 0 1px;
+    }
+    @media screen {
+      sup .math-frac-num:empty,
+      sup .math-frac-den:empty {
+        min-height: 0.95em;
+        vertical-align: text-bottom;
+        outline: 1px dashed #a5b4fc;
+        border-radius: 2px;
+      }
+    }
+
     /* Absolute Value Bars */
     .math-abs {
       display: inline-flex;
@@ -302,6 +332,29 @@
       }
       #problems-list {
         gap: 1.25rem !important;
+      }
+      /* Feedback 2026-12-17: 2 columns only switched on for windows 768 px or wider, and a letter page prints at about
+         720 px, so a 2-column worksheet printed in one column. On paper, the 2-column choice always holds. */
+      /* It prints as newspaper columns (down the left, then the right), not a grid: Chrome pushes a grid row that
+         doesn't fit to the next page, which left page 1 with only the header. */
+      #problems-list.md\:grid-cols-2 {
+        display: block !important;
+        column-count: 2;
+        column-gap: 1.75rem;
+      }
+      /* A question may continue into the next column (a tall one kept whole left page 1 with only the header);
+         its figures, parts, choices and matching rows stay whole */
+      #problems-list.md\:grid-cols-2 > .problem-card {
+        break-inside: auto !important;
+        margin-bottom: 1.1rem !important;
+      }
+      #problems-list.md\:grid-cols-2 .sm\:grid-cols-2 > *,
+      #problems-list.md\:grid-cols-2 .grid-cols-12 {
+        break-inside: avoid;
+      }
+      /* Inside a half-page column, side-by-side boxes (multiple-choice choices, matching pairs) stack */
+      #problems-list.md\:grid-cols-2 .sm\:grid-cols-2 {
+        grid-template-columns: minmax(0, 1fr) !important;
       }
       /* One column prints as a plain list: Chrome can push a grid's earlier questions to the next page
          when a later one doesn't fit, leaving page 1 nearly empty (found in Step 5.1 testing) */
@@ -529,6 +582,11 @@
                 <button onmousedown="event.preventDefault(); insertTextAtCursor('π')" title="pi" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">π</button>
                 <button onmousedown="event.preventDefault(); insertTextAtCursor('θ')" title="theta" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">θ</button>
                 <button onmousedown="event.preventDefault(); insertTextAtCursor('α')" title="alpha" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">α</button>
+                <button onmousedown="event.preventDefault(); insertTextAtCursor('·')" title="times dot (cdot)" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">·</button>
+                <button onmousedown="event.preventDefault(); insertTextAtCursor('×')" title="times sign, for scientific notation" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">×</button>
+                <button onmousedown="event.preventDefault(); insertTextAtCursor('≈')" title="approximately (approx)" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">≈</button>
+                <button onmousedown="event.preventDefault(); insertTextAtCursor('Δ')" title="change in (Delta)" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">Δ</button>
+                <button onmousedown="event.preventDefault(); insertTextAtCursor('δ')" title="delta" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">δ</button>
               </div>
             </div>
           </div>
@@ -865,6 +923,9 @@
             <button onclick="demoInsertShortcut('text', ['χ²'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 flex items-center justify-between transition cursor-pointer">
               <code class="text-rose-700 font-semibold">chisq  Sigma  lambda</code><span class="font-serif text-sm">→ χ²  Σ  λ</span>
             </button>
+            <button onclick="demoInsertShortcut('text', ['· ≈ Δ'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-rose-700 font-semibold">cdot  approx  Delta</code><span class="font-serif text-sm">→ ·  ≈  Δ</span>
+            </button>
             <button onclick="demoInsertShortcut('text', ['H₀'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 flex items-center justify-between transition cursor-pointer">
               <code class="text-rose-700 font-semibold">H_0  H_a</code><span class="font-serif text-sm">→ H₀  Hₐ</span>
             </button>
@@ -1017,7 +1078,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-16zf';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-17a';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -2007,6 +2068,15 @@
         [...el.attributes].forEach(at => {
           const name = at.name.toLowerCase();
           const val = at.value.replace(/[\s\u0000-\u001f]+/g, '').toLowerCase();
+          // Feedback 2026-12-17: text pasted from another app (Gemini, Docs) brings its own font and spacing, so those
+          // words print in a different font. Keep bold, italics, color and math; drop font, size, line and margin settings.
+          if (name === 'style') {
+            const kept = at.value.split(';').filter(dec => dec.trim() && !/^\s*(font-family|font-size|line-height|letter-spacing|margin(-[a-z]+)?|padding(-[a-z]+)?)\s*:/i.test(dec)).join(';').trim();
+            if (kept !== at.value.trim()) { if (kept) el.setAttribute('style', kept); else el.removeAttribute('style'); changed = true; }
+            return;
+          }
+          if (name === 'face' && el.tagName.toUpperCase() === 'FONT') { el.removeAttribute('face'); changed = true; return; }
+          if (name === 'data-path-to-node' || name === 'data-index-in-node') { el.removeAttribute(at.name); changed = true; return; }
           if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction' ||
               (/(^|:)(href|src|action|data)$/.test(name) && /^(javascript|vbscript|data:text\/html)/.test(val))) {
             el.removeAttribute(at.name); changed = true;
@@ -2374,6 +2444,10 @@
       { regex: /\bSigma\s$/, rep: () => 'Σ ', label: () => 'Sigma → Σ' },
       { regex: /\brho\s$/, rep: () => 'ρ ', label: () => 'rho → ρ' },
       { regex: /\blambda\s$/, rep: () => 'λ ', label: () => 'lambda → λ' },
+      { regex: /\bdelta\s$/, rep: () => 'δ ', label: () => 'delta → δ' },
+      { regex: /\bDelta\s$/, rep: () => 'Δ ', label: () => 'Delta → Δ' },
+      { regex: /\bcdot\s$/i, rep: () => '· ', label: () => 'cdot → ·' },
+      { regex: /\bapprox\s$/i, rep: () => '≈ ', label: () => 'approx → ≈' },
       { regex: /\bcong\s$/i, rep: () => '≅ ', label: () => 'cong → ≅' },
       { regex: /~=\s$/, rep: () => '≅ ', label: () => '~= → ≅' },
       { regex: /\bsim\s$/i, rep: () => '∼ ', label: () => 'sim → ∼' },
@@ -3196,6 +3270,25 @@
       prob.matchPairs[idx].answerLetter = String(val).toUpperCase();
       if (redraw) renderProblem(probId);
       else persistWorksheetToStorage();
+    }
+
+    // Feedback 2026-12-17: Tab or Enter in a matching answer box goes straight to the next answer box (Shift+Tab goes
+    // back), skipping the item text and figure buttons in between. Saving the letter redraws the question, so the
+    // next box is found again after the redraw.
+    function matchAnswerKeydown(e, input, probId, idx) {
+      if (!(e.key === 'Tab' || e.key === 'Enter')) return;
+      const kind = input.getAttribute('data-match-ans');
+      const prob = problems.find(p => p.id === probId);
+      if (!prob) return;
+      const target = idx + (e.key === 'Tab' && e.shiftKey ? -1 : 1);
+      const last = target < 0 || target >= prob.matchPairs.length;
+      if (last && e.key === 'Tab') return;          // past the first or last box, Tab leaves the list as usual
+      e.preventDefault();
+      input.onchange = null;                          // saved here, so leaving the box doesn't save and redraw again
+      setMatchAnswer(probId, idx, input.value, true);
+      if (last) return;
+      const next = document.querySelector(`[data-card-prob-id="${probId}"] input[data-match-ans="${kind}"][data-idx="${target}"]`);
+      if (next) { next.focus(); next.select(); }
     }
 
     function toggleProofBlank(probId, idx, field) {
@@ -4366,7 +4459,24 @@
       const box = e.target && e.target.closest ? e.target.closest('[data-rich-editable][data-prob-id]') : null;
       if (!box || !e.clipboardData) return;
       const item = [...e.clipboardData.items].find(it => it.kind === 'file' && /^image\//.test(it.type));
-      if (!item) return;
+      if (!item) {
+        // Feedback 2026-12-17: pasted formatted text loses the other app's font and spacing (sanitizeRichHTML)
+        const html = e.clipboardData.getData('text/html');
+        if (!html) return;
+        const clean = sanitizeRichHTML(html.replace(/^[\s\S]*?<!--StartFragment-->|<!--EndFragment-->[\s\S]*$/g, ''));
+        const sel = window.getSelection();
+        if (!sel || !sel.rangeCount || !box.contains(sel.getRangeAt(0).commonAncestorContainer)) return;
+        e.preventDefault();
+        // Put it in directly: Chrome's insertHTML command copies the box's focus tint onto every pasted piece
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        const frag = range.createContextualFragment(clean);
+        const lastNode = frag.lastChild;
+        range.insertNode(frag);
+        if (lastNode) { range.setStartAfter(lastNode); range.collapse(true); sel.removeAllRanges(); sel.addRange(range); }
+        box.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+        return;
+      }
       e.preventDefault();
       addImageFileToProblem(box.getAttribute('data-prob-id'), item.getAsFile());
     }, true);
@@ -10418,7 +10528,7 @@
                   <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex flex-wrap items-center gap-2">
                     ${!isDrawLine ? `
                       <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${idx + 1}.</span>
-                      <input type="text" maxlength="2" value="${ansVal}" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" title="Answer Key Letter for #${idx + 1}" class="w-9 text-center border-b-2 border-slate-800 font-serif font-bold text-sm bg-transparent focus:outline-none ${showAnswerKey ? 'text-rose-700' : 'text-transparent'}"/>
+                      <input type="text" maxlength="2" value="${ansVal}" data-match-ans="line" data-idx="${idx}" onkeydown="matchAnswerKeydown(event, this, '${id}', ${idx})" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" title="Answer Key Letter for #${idx + 1}" class="w-9 text-center border-b-2 border-slate-800 font-serif font-bold text-sm bg-transparent focus:outline-none ${showAnswerKey ? 'text-rose-700' : 'text-transparent'}"/>
                     ` : `
                       <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${idx + 1}.</span>
                     `}
@@ -10453,7 +10563,7 @@
               ${prob.matchPairs.map((pair, idx) => `
                 <label class="flex items-center gap-1 font-semibold text-rose-900">
                   <span>${idx + 1} →</span>
-                  <input type="text" maxlength="2" value="${escapeXML(pair.answerLetter || '')}" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" class="w-7 text-center bg-white border border-rose-300 rounded font-bold uppercase"/>
+                  <input type="text" maxlength="2" value="${escapeXML(pair.answerLetter || '')}" data-match-ans="panel" data-idx="${idx}" onkeydown="matchAnswerKeydown(event, this, '${id}', ${idx})" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" class="w-7 text-center bg-white border border-rose-300 rounded font-bold uppercase"/>
                 </label>
               `).join('')}
             </div>

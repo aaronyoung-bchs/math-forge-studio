@@ -182,6 +182,11 @@
                 <button onmousedown="event.preventDefault(); insertTextAtCursor('π')" title="pi" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">π</button>
                 <button onmousedown="event.preventDefault(); insertTextAtCursor('θ')" title="theta" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">θ</button>
                 <button onmousedown="event.preventDefault(); insertTextAtCursor('α')" title="alpha" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">α</button>
+                <button onmousedown="event.preventDefault(); insertTextAtCursor('·')" title="times dot (cdot)" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">·</button>
+                <button onmousedown="event.preventDefault(); insertTextAtCursor('×')" title="times sign, for scientific notation" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">×</button>
+                <button onmousedown="event.preventDefault(); insertTextAtCursor('≈')" title="approximately (approx)" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">≈</button>
+                <button onmousedown="event.preventDefault(); insertTextAtCursor('Δ')" title="change in (Delta)" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">Δ</button>
+                <button onmousedown="event.preventDefault(); insertTextAtCursor('δ')" title="delta" class="p-1.5 rounded hover:bg-indigo-50 border border-slate-100 cursor-pointer">δ</button>
               </div>
             </div>
           </div>
@@ -517,6 +522,9 @@
             </button>
             <button onclick="demoInsertShortcut('text', ['χ²'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 flex items-center justify-between transition cursor-pointer">
               <code class="text-rose-700 font-semibold">chisq  Sigma  lambda</code><span class="font-serif text-sm">→ χ²  Σ  λ</span>
+            </button>
+            <button onclick="demoInsertShortcut('text', ['· ≈ Δ'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 flex items-center justify-between transition cursor-pointer">
+              <code class="text-rose-700 font-semibold">cdot  approx  Delta</code><span class="font-serif text-sm">→ ·  ≈  Δ</span>
             </button>
             <button onclick="demoInsertShortcut('text', ['H₀'])" class="text-left p-2.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 flex items-center justify-between transition cursor-pointer">
               <code class="text-rose-700 font-semibold">H_0  H_a</code><span class="font-serif text-sm">→ H₀  Hₐ</span>

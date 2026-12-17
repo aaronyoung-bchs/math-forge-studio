@@ -8,6 +8,21 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-17a
+*Tester feedback, 2026-12-17 (5.1 homework) · commit (pending)*
+
+**Fixed.**
+- **2-column worksheets print in 2 columns.** Before, a 2-column worksheet printed as one column. Questions now run down the left column, then the right. A long question can continue into the next column, but a choice, a matching row, a part or a figure is never split. Multiple-choice choices stack inside a half-page column so they aren't squeezed.
+- **Fractional exponents** like 3^(1/2) print small and raised, as ¹⁄₂ at exponent size. Before, the fraction sat full-size on the line and read like "3 and a half." An empty fraction in an exponent shows a faint box so you can click or Tab into it.
+- **Pasted text keeps the worksheet's font.** Text pasted from Gemini, Google Docs or a website used to keep that app's font and line spacing, so some words printed in a different font. Bold, italics and color are kept. Worksheets saved before this are cleaned up when they open.
+
+**New.**
+- **Matching answer keys:** Tab or Enter jumps to the next answer box, and Shift+Tab goes back, in both matching styles.
+- **Shortcuts:** `cdot` → ·, `approx` → ≈, `Delta` → Δ, `delta` → δ. ("times" stays a word, since word problems use it.)
+- **Symbol keyboard:** ·, ×, ≈, Δ and δ buttons. Use × for scientific notation.
+
+---
+
 ## Build 2026-12-16zf
 *Roadmap Step 8.5 · commit cf26940*
 

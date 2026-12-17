@@ -314,6 +314,25 @@
       else persistWorksheetToStorage();
     }
 
+    // Feedback 2026-12-17: Tab or Enter in a matching answer box goes straight to the next answer box (Shift+Tab goes
+    // back), skipping the item text and figure buttons in between. Saving the letter redraws the question, so the
+    // next box is found again after the redraw.
+    function matchAnswerKeydown(e, input, probId, idx) {
+      if (!(e.key === 'Tab' || e.key === 'Enter')) return;
+      const kind = input.getAttribute('data-match-ans');
+      const prob = problems.find(p => p.id === probId);
+      if (!prob) return;
+      const target = idx + (e.key === 'Tab' && e.shiftKey ? -1 : 1);
+      const last = target < 0 || target >= prob.matchPairs.length;
+      if (last && e.key === 'Tab') return;          // past the first or last box, Tab leaves the list as usual
+      e.preventDefault();
+      input.onchange = null;                          // saved here, so leaving the box doesn't save and redraw again
+      setMatchAnswer(probId, idx, input.value, true);
+      if (last) return;
+      const next = document.querySelector(`[data-card-prob-id="${probId}"] input[data-match-ans="${kind}"][data-idx="${target}"]`);
+      if (next) { next.focus(); next.select(); }
+    }
+
     function toggleProofBlank(probId, idx, field) {
       const prob = problems.find(p => p.id === probId);
       if (!prob || !prob.proofRows[idx]) return;
