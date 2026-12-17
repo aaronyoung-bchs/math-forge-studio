@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16zc
-*Roadmap Step 8.2 · commit (pending)*
+*Roadmap Step 8.2 · commit 6327837*
 
 **More circle figures.**
 - Three new Circle modes: **Inscribed Quadrilateral**, **Chord & Perpendicular Bisector**, and **Two Tangents from a Point**. They're in Geometry → Shapes under Circle, in the Circle Mode list, and /inscribedquad, /chord, /tangents.
