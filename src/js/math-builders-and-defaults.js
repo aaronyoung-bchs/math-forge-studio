@@ -106,6 +106,10 @@
         cCenter: 'O', cA: 'A', cB: 'B', cC: 'C',
         cRadius: '6 cm', cAngle: '75°', cArc: '',
         cShaded: true,
+        // Step 8.2: inscribed quadrilateral, chord with perpendicular bisector, two tangents (screen degrees, y down)
+        cqAng: [210, 290, 20, 130], cqLabels: ['A', 'B', 'C', 'D'], cqAngles: ['(2x + 4)°', '', '(3x + 1)°', ''],
+        ccAng: [143, 37], ccLabels: ['A', 'B', 'M'], ccHalfLabel: '4', ccDistLabel: '3', ccTicks: true, ccShowRadius: true,
+        ctAng: 0, ctDist: 2, ctLabels: ['P', 'A', 'B'], ctPALabel: '2x + 3', ctPBLabel: '15', ctOPLabel: '', ctTicks: true, ctRadii: true, ctRight: true, ctShowOP: false,
         // Step 8.1: unit circle (circlePreset 'unit')
         ucAngle: 150,          // degrees; any value, negative or past 360
         ucUnits: 'deg',        // angle label in 'deg' or 'rad'
@@ -207,6 +211,14 @@
         saShowTotal: true,
         saTicks: false,
         // Angle Addition Postulate settings (2 or 3 adjacent sub-angles with inner & outer arcs)
+        // Step 8.2: intersecting lines ('x') and rays from one point ('rays'); directions in math degrees
+        laMode: 'x',
+        laAlpha: 55, laTilt: 0,
+        laRays: [20, 110, 215],
+        laPoints: ['A', 'B', 'C', 'D', 'F', 'G', 'H', 'J'],
+        laVertex: 'E',
+        laGapLabels: ['1', '2', '3', '4', '', '', '', ''],
+        laMarkRight: true,
         aaRayCount: 3,
         aaRayAngles: [0, 40, 85, 120],
         aaVertex: 'O',

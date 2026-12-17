@@ -72,6 +72,7 @@
               </optgroup>
               <optgroup label="Angles">
                 <option value="angleaddition" ${st === 'angleaddition' ? 'selected' : ''}>Angle Addition (Adjacent Rays)</option>
+                <option value="linesrays" ${st === 'linesrays' ? 'selected' : ''}>Intersecting Lines / Rays from a Point</option>
               </optgroup>
               <optgroup label="Similarity &amp; Congruence">
                 <option value="simcong" ${st === 'simcong' ? 'selected' : ''}>Similarity &amp; Congruence Figures</option>
@@ -220,6 +221,75 @@
             <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.qShowHeight ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'qShowHeight', this.checked)" class="accent-indigo-600"/> Altitude</label>
           </div>
         `;
+      } else if (st === 'circle' && ['inscribedquad', 'chord', 'twotangents'].includes(d.circlePreset)) {
+        // Step 8.2: settings for the inscribed quadrilateral, chord and two-tangent circles
+        const P = d.circlePreset;
+        const modes = [['central', 'Central Angle'], ['sector', 'Shaded Sector'], ['inscribed', 'Inscribed Angle'], ['tangent', 'Tangent & Radius'], ['unit', 'Unit Circle'], ['inscribedquad', 'Inscribed Quadrilateral'], ['chord', 'Chord & Perpendicular Bisector'], ['twotangents', 'Two Tangents from a Point']];
+        const txt = (label, key, ph = '', w = 'w-full') => `<div><label class="block text-[10px] font-semibold text-slate-500">${label}</label><input data-diag-input="true" value="${escapeXML(d[key] || '')}" placeholder="${escapeXML(ph)}" oninput="handleDiagramInput('${id}', '${key}', this)" class="${w} bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>`;
+        const arrTxt = (label, key, i, ph = '') => `<div><label class="block text-[10px] font-semibold text-slate-500">${label}</label><input data-diag-input="true" value="${escapeXML(((d[key] || [])[i]) || '')}" placeholder="${escapeXML(ph)}" oninput="updateDiagramListItem('${id}', '${key}', ${i}, this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>`;
+        const chk = (label, key, def = true) => `<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${(def ? d[key] !== false : !!d[key]) ? 'checked' : ''} onchange="updateDiagramProp('${id}', '${key}', this.checked)" class="accent-indigo-600"/> ${label}</label>`;
+        let body = '';
+        if (P === 'inscribedquad') {
+          const nm = d.cqLabels || ['A', 'B', 'C', 'D'];
+          body = `
+            <div class="grid grid-cols-4 gap-2 mb-2">${[0, 1, 2, 3].map(i => arrTxt(`Vertex ${i + 1}`, 'cqLabels', i, 'ABCD'[i])).join('')}</div>
+            <div class="grid grid-cols-4 gap-2 mb-2">${[0, 1, 2, 3].map(i => arrTxt(`∠${escapeXML(nm[i] || '')} label`, 'cqAngles', i, i % 2 ? '' : 'e.g. 85°')).join('')}</div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700 mb-1">${chk('Show the center', 'cqShowCenter', false)}</div>
+            <div class="text-[10px] text-slate-500">Drag the four corners around the circle. Opposite angles of an inscribed quadrilateral add to 180°.</div>`;
+        } else if (P === 'chord') {
+          body = `
+            <div class="grid grid-cols-4 gap-2 mb-2">${arrTxt('Chord end 1', 'ccLabels', 0, 'A')}${arrTxt('Chord end 2', 'ccLabels', 1, 'B')}${arrTxt('Midpoint', 'ccLabels', 2, 'M')}${txt('Center', 'cCenter', 'O')}</div>
+            <div class="grid grid-cols-3 gap-2 mb-2">${txt('Half chord (AM)', 'ccHalfLabel', 'e.g. 4')}${txt('Center to chord (OM)', 'ccDistLabel', 'e.g. 3')}${txt('Radius (OB)', 'cRadius', 'e.g. 5')}</div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">${chk('Tick marks on the halves', 'ccTicks')}${chk('Show radius OB (dashed)', 'ccShowRadius')}</div>
+            <div class="text-[10px] text-slate-500 mt-1">Drag the chord's ends. The line through the center always meets the chord at a right angle at its midpoint.</div>`;
+        } else {
+          body = `
+            <div class="grid grid-cols-4 gap-2 mb-2">${arrTxt('Outside point', 'ctLabels', 0, 'P')}${arrTxt('Tangent point 1', 'ctLabels', 1, 'A')}${arrTxt('Tangent point 2', 'ctLabels', 2, 'B')}${txt('Center', 'cCenter', 'O')}</div>
+            <div class="grid grid-cols-4 gap-2 mb-2">${txt('PA', 'ctPALabel', 'e.g. 2x + 3')}${txt('PB', 'ctPBLabel', 'e.g. 15')}${txt('Radius', 'cRadius', 'e.g. 8')}${txt('OP (if shown)', 'ctOPLabel', '')}</div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">${chk('Tick marks (PA = PB)', 'ctTicks')}${chk('Radii to the tangent points', 'ctRadii')}${chk('Right-angle boxes', 'ctRight')}${chk('Segment OP (dashed)', 'ctShowOP', false)}</div>
+            <div class="text-[10px] text-slate-500 mt-1">Drag P to move it closer or farther and up or down.</div>`;
+        }
+        specificControls = `
+          <div class="mb-2">
+            <label class="block text-[10px] font-semibold text-slate-500">Circle Mode</label>
+            <select onchange="updateDiagramProp('${id}', 'circlePreset', this.value, true)" class="bg-white border border-slate-300 rounded px-1.5 py-1 text-xs">
+              ${modes.map(([v, n]) => `<option value="${v}" ${v === P ? 'selected' : ''}>${n}</option>`).join('')}
+            </select>
+          </div>
+          ${body}
+        `;
+      } else if (st === 'linesrays') {
+        // Step 8.2: intersecting lines and rays from one point
+        const isX = d.laMode !== 'rays';
+        const dirs = lineRayDirections(d);
+        const pts = d.laPoints || [];
+        const gaps = lineRayGaps(dirs);
+        const nm = (i) => escapeXML(pts[i] || `ray ${i + 1}`);
+        specificControls = `
+          <div class="flex flex-wrap items-end gap-2 mb-2 text-[11px]">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Figure</label>
+              <select onchange="updateDiagramProp('${id}', 'laMode', this.value, true)" class="bg-white border border-slate-300 rounded px-1.5 py-1 text-xs">
+                <option value="x" ${isX ? 'selected' : ''}>Intersecting lines (X)</option>
+                <option value="rays" ${!isX ? 'selected' : ''}>Rays from one point</option>
+              </select>
+            </div>
+            ${isX ? `
+              <div><label class="block text-[10px] font-semibold text-slate-500">Crossing angle (15–165°)</label><input type="number" min="15" max="165" value="${Number(d.laAlpha) || 55}" onchange="updateDiagramProp('${id}', 'laAlpha', Math.max(15, Math.min(165, Number(this.value) || 55)), true)" class="w-20 bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Tilt</label><input type="number" min="-90" max="90" value="${Number(d.laTilt) || 0}" onchange="updateDiagramProp('${id}', 'laTilt', Number(this.value) || 0, true)" class="w-16 bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>` : `
+              <div><label class="block text-[10px] font-semibold text-slate-500">Rays (2–8)</label><input type="number" min="2" max="8" value="${dirs.length}" onchange="setLineRayCount('${id}', this.value)" class="w-16 bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>`}
+            <div><label class="block text-[10px] font-semibold text-slate-500">Vertex</label><input data-diag-input="true" value="${escapeXML(d.laVertex || '')}" oninput="handleDiagramInput('${id}', 'laVertex', this)" class="w-12 bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
+            <label class="flex items-center gap-1 cursor-pointer pb-1"><input type="checkbox" ${d.laMarkRight !== false ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'laMarkRight', this.checked)" class="accent-indigo-600"/> Box on 90° angles</label>
+          </div>
+          <div class="grid grid-cols-4 gap-2 mb-2 text-[11px]">
+            ${dirs.map((deg, i) => `<div><label class="block text-[10px] font-semibold text-slate-500">${isX ? `Point ${i + 1}` : `Ray ${i + 1} (at ${Math.round(deg)}°)`}</label><input data-diag-input="true" value="${escapeXML(pts[i] || '')}" oninput="updateDiagramListItem('${id}', 'laPoints', ${i}, this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>`).join('')}
+          </div>
+          <div class="text-[10px] font-semibold text-slate-500 mb-0.5">Angle labels <span class="font-normal text-slate-400">blank = no label</span></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-1 text-[11px]">
+            ${gaps.map(g => `<div><label class="block text-[10px] text-slate-500">∠${nm(g.from)}${escapeXML(d.laVertex || '')}${nm(g.to)} <span class="text-slate-400">(${Number(g.size.toFixed(1))}°)</span></label><input data-diag-input="true" value="${escapeXML((d.laGapLabels || [])[g.from] || '')}" oninput="updateDiagramListItem('${id}', 'laGapLabels', ${g.from}, this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>`).join('')}
+          </div>
+          <div class="text-[10px] text-slate-500">Drag the blue ends to turn ${isX ? 'the lines' : 'the rays'} (they snap to 5°).</div>
+        `;
       } else if (st === 'circle' && d.circlePreset === 'unit') {
         // Step 8.1: unit circle settings
         const showSel = (key) => `<select onchange="updateDiagramProp('${id}', '${key}', this.value)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
@@ -237,6 +307,9 @@
                 <option value="inscribed">Inscribed Angle</option>
                 <option value="tangent">Tangent & Radius</option>
                 <option value="unit" selected>Unit Circle</option>
+                <option value="inscribedquad">Inscribed Quadrilateral</option>
+                <option value="chord">Chord & Perpendicular Bisector</option>
+                <option value="twotangents">Two Tangents from a Point</option>
               </select>
             </div>
             <div>
@@ -280,6 +353,9 @@
                 <option value="inscribed" ${d.circlePreset === 'inscribed' ? 'selected' : ''}>Inscribed Angle</option>
                 <option value="tangent" ${d.circlePreset === 'tangent' ? 'selected' : ''}>Tangent & Radius</option>
                 <option value="unit">Unit Circle</option>
+                <option value="inscribedquad">Inscribed Quadrilateral</option>
+                <option value="chord">Chord & Perpendicular Bisector</option>
+                <option value="twotangents">Two Tangents from a Point</option>
               </select>
             </div>
             <div>

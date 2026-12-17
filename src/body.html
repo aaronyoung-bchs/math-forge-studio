@@ -209,6 +209,9 @@
               <button type="button" onclick="insertDiagramInActiveProblem('triangle'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Triangle</button>
               <button type="button" onclick="insertDiagramInActiveProblem('quadrilateral'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Quadrilateral</button>
               <button type="button" onclick="insertDiagramInActiveProblem('circle'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Circle</button>
+              <button type="button" onclick="insertFigureWithSettingsInActiveProblem('circle', { circlePreset: 'inscribedquad' }, 'an inscribed quadrilateral'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer pl-6">Inscribed Quadrilateral</button>
+              <button type="button" onclick="insertFigureWithSettingsInActiveProblem('circle', { circlePreset: 'chord', cRadius: '5' }, 'a chord and its bisector'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer pl-6">Chord &amp; Bisector</button>
+              <button type="button" onclick="insertFigureWithSettingsInActiveProblem('circle', { circlePreset: 'twotangents', cRadius: '8' }, 'two tangents'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer pl-6">Two Tangents</button>
               <button type="button" onclick="insertDiagramInActiveProblem('ngon'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Regular n-gon</button>
               <button type="button" onclick="insertDiagramInActiveProblem('irregular'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Irregular Polygon</button>
             </div>
@@ -222,6 +225,8 @@
               <button type="button" onclick="insertDiagramInActiveProblem('segaddition'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Segment Addition (Collinear)</button>
               <button type="button" onclick="insertDiagramInActiveProblem('transversal'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Parallel Lines &amp; Transversals</button>
               <button type="button" onclick="insertDiagramInActiveProblem('angleaddition'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Angle Addition (Adjacent Rays)</button>
+              <button type="button" onclick="insertFigureWithSettingsInActiveProblem('linesrays', { laMode: 'x' }, 'intersecting lines'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Intersecting Lines (X)</button>
+              <button type="button" onclick="insertFigureWithSettingsInActiveProblem('linesrays', { laMode: 'rays', laGapLabels: ['(2x + 10)°', '95°', '', '', '', '', '', ''] }, 'rays from a point'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Rays from a Point</button>
             </div>
           </div>
 

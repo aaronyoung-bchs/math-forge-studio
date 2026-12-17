@@ -8,6 +8,24 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16zc
+*Roadmap Step 8.2 · commit (pending)*
+
+**More circle figures.**
+- Three new Circle modes: **Inscribed Quadrilateral**, **Chord & Perpendicular Bisector**, and **Two Tangents from a Point**. They're in Geometry → Shapes under Circle, in the Circle Mode list, and /inscribedquad, /chord, /tangents.
+- **Inscribed quadrilateral:** drag the four corners around the circle. Each corner can carry an angle label, like (2x + 4)°, placed inside its angle. The center is hidden unless you turn it on.
+- **Chord and bisector:** drag either end of the chord. The line through the center always meets the chord at its midpoint with a right-angle box. It has labels for half the chord, the distance from the center, and a dashed radius. It starts as a 3-4-5 setup.
+- **Two tangents:** drag the outside point P closer, farther, up or down. Tangent lengths get labels and matching tick marks; radii with right-angle boxes and a dashed OP are optional.
+
+**Intersecting lines and rays from a point.**
+- New figure in Geometry → Lines & Angles: **Intersecting Lines (X)** for vertical angles and linear pairs, and **Rays from a Point** (2 to 8 rays) for angles around a point. Also /xlines and /rays.
+- Drag the ends to turn the lines or rays; they snap to 5°. The settings list every angle by name with its size, like ∠AEB (55°), and each can carry a label. A 90° angle gets a right-angle box.
+- Labels move out from the vertex until they fit between the rays.
+
+**Known limits:** a label in a very narrow angle (under about 15°) still crowds the rays; a chord that is a diameter hides M and the center-to-chord label.
+
+---
+
 ## Build 2026-12-16zb
 *Roadmap Step 8.1 · commit b6b085c*
 

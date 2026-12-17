@@ -177,6 +177,7 @@
       if (t === 'segaddition') return generateSegmentAdditionSVG(d, probId);
       if (t === 'transversal') return generateTransversalSVG(d, probId);
       if (t === 'angleaddition') return generateAngleAdditionSVG(d, probId);
+      if (t === 'linesrays') return generateLinesRaysSVG(d, probId);
       if (t === 'numberline') return generateNumberLineSVG(d, probId);
       if (t === 'coordplane' && probId) {
         // Graphing equations is the slowest drawing in the app, so reuse the last picture when nothing in the graph changed

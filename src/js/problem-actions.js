@@ -1046,6 +1046,56 @@
       persistWorksheetToStorage();
     }
 
+    // Step 8.2: one entry of a list setting (a vertex letter, an angle label); redraws the picture only
+    function updateDiagramListItem(figId, key, idx, val) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const arr = Array.isArray(d[key]) ? d[key].slice() : [];
+      while (arr.length <= idx) arr.push('');
+      arr[idx] = String(val);
+      d[key] = arr;
+      refreshDiagramSVG(figId);
+      persistWorksheetToStorage();
+    }
+
+    // Step 8.2: rays from one point, 2 to 8; new rays go in the middle of the widest opening
+    function setLineRayCount(figId, raw) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const n = Math.max(2, Math.min(8, Math.round(Number(raw)) || 3));
+      commitChange(ref.prob.id, () => {
+        const d = ref.fig.diagram;
+        let rays = lineRayDirections(Object.assign({}, d, { laMode: 'rays' }));
+        while (rays.length > n) rays.pop();
+        while (rays.length < n) {
+          const wide = lineRayGaps(rays).reduce((a, b) => (b.size > a.size ? b : a));
+          rays.push(Math.round((wide.start + wide.size / 2) / 5) * 5 % 360);
+        }
+        d.laRays = rays;
+      });
+    }
+
+    // Step 8.2: insert a figure with some settings already chosen (the new circle modes, the X and the rays)
+    function insertFigureWithSettings(probId, shapeType, settings, name) {
+      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => { Object.assign(placeFigureInProblem(targetProb, shapeType, target).diagram, settings); });
+      switchPaletteTab('geometry');
+      showToast(`Inserted ${name} in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+    }
+
+    function insertFigureWithSettingsInActiveProblem(shapeType, settings, name) {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (targetProb) insertFigureWithSettings(targetProb.id, shapeType, settings, name);
+    }
+
     // Step 8.1: the unit circle's angle box takes degrees or radians; the drawing updates as you type, the editor stays put
     function updateUnitCircleAngle(figId, raw) {
       const ref = findFigure(figId);

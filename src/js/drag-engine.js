@@ -218,6 +218,43 @@
       }
 
       // 3. Circle points constrained to circle circumference
+      // Step 8.2: the extra circle modes' points (screen degrees, center depends on the mode) and lines/rays
+      if (d.shapeType === 'circle' && /^(cq|cc)\d$/.test(handleKey)) {
+        const deg = Math.round((Math.atan2(pt.y - 98, pt.x - 140) * 180) / Math.PI);
+        const i = Number(handleKey.slice(2));
+        const key = handleKey.startsWith('cq') ? 'cqAng' : 'ccAng';
+        const arr = (Array.isArray(d[key]) ? d[key] : key === 'cqAng' ? [210, 290, 20, 130] : [143, 37]).slice();
+        arr[i] = ((deg % 360) + 360) % 360;
+        d[key] = arr;
+        refreshDiagramSVG(figId);
+        return;
+      }
+      if (d.shapeType === 'circle' && handleKey === 'ctP') {
+        d.ctAng = Math.round(Math.max(-35, Math.min(35, (Math.atan2(pt.y - 98, pt.x - 108) * 180) / Math.PI)));
+        d.ctDist = Number(Math.max(1.3, Math.min(2.15, Math.hypot(pt.x - 108, pt.y - 98) / 64)).toFixed(2));
+        refreshDiagramSVG(figId);
+        return;
+      }
+      if (d.shapeType === 'linesrays' && /^la\d$/.test(handleKey)) {
+        // Snap to 5° so angles land on round numbers
+        let deg = Math.round(((Math.atan2(LR.cy - pt.y, pt.x - LR.cx) * 180) / Math.PI) / 5) * 5;
+        deg = ((deg % 360) + 360) % 360;
+        const i = Number(handleKey.slice(2));
+        if (d.laMode !== 'rays') {
+          if (i === 0) d.laTilt = deg > 180 ? deg - 360 : deg;
+          else {
+            let alpha = deg - (Number(d.laTilt) || 0);
+            alpha = ((alpha % 180) + 180) % 180;
+            d.laAlpha = Math.max(15, Math.min(165, alpha));
+          }
+        } else {
+          const rays = (Array.isArray(d.laRays) ? d.laRays : [20, 110, 215]).slice();
+          rays[i] = deg;
+          d.laRays = rays;
+        }
+        refreshDiagramSVG(figId);
+        return;
+      }
       if (d.shapeType === 'circle' && handleKey === 'ucP') {
         // Step 8.1: the unit circle's terminal ray. Snaps to the 16 special angles unless snapping is off;
         // a negative angle stays negative (−45° dragged a little is −40°, not 320°).
@@ -407,7 +444,7 @@
       const ref = findFigure(figId);
       const endedType = ref ? ref.fig.diagram.shapeType : '';
       // The unit circle's editor shows the angle and the automatic labels, so it redraws too (Step 8.1)
-      if (endedType === 'coordplane' || endedType === 'numberline' || (endedType === 'circle' && ref.fig.diagram.circlePreset === 'unit')) {
+      if (endedType === 'coordplane' || endedType === 'numberline' || (endedType === 'circle' && ref.fig.diagram.circlePreset === 'unit') || endedType === 'linesrays') {
         renderProblem(ref.prob.id);
       } else if (endedType === 'angleaddition') {
         refreshDiagramSVG(figId);
