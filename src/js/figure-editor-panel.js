@@ -798,6 +798,47 @@
             </div>
           </details>
 
+          ${(() => {
+            // Step 8.4: transformation image of the lettered points
+            const k = d.cpImage || '';
+            const T = k ? coordImageTransform(d) : null;
+            const inp = (key, ph, w = 'w-16') => `<input data-diag-input="true" value="${escapeXML(d[key] === undefined ? '' : String(d[key]))}" placeholder="${escapeXML(ph)}" oninput="updateDiagramProp('${id}', '${key}', this.value)" onchange="updateDiagramProp('${id}', '${key}', this.value, true)" class="${w} bg-white border border-slate-300 rounded px-1.5 py-0.5 font-mono text-xs"/>`;
+            const chk = (key, label, def, title = '') => `<label class="flex items-center gap-1 cursor-pointer" title="${escapeXML(title)}"><input type="checkbox" ${(def ? d[key] !== false : !!d[key]) ? 'checked' : ''} onchange="updateDiagramProp('${id}', '${key}', this.checked, true)" class="accent-indigo-600"/> ${label}</label>`;
+            let fields = '';
+            if (k === 'translate') fields = `<span>x moves by</span>${inp('cpImgDx', '0')}<span>y moves by</span>${inp('cpImgDy', '0')}`;
+            if (k === 'reflect') {
+              const L = d.cpImgLine || 'y=x';
+              fields = `<span>over</span><select onchange="updateDiagramProp('${id}', 'cpImgLine', this.value, true)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+                ${[['x-axis', 'the x-axis'], ['y-axis', 'the y-axis'], ['y=x', 'y = x'], ['y=-x', 'y = −x'], ['x=k', 'x = a number'], ['y=k', 'y = a number']].map(([v, n]) => `<option value="${v}" ${L === v ? 'selected' : ''}>${n}</option>`).join('')}
+              </select>${L === 'x=k' || L === 'y=k' ? `<span>${L[0]} =</span>${inp('cpImgK', '0', 'w-12')}` : ''}`;
+            }
+            if (k === 'rotate') fields = `${inp('cpImgAngle', '90', 'w-12')}<span>°</span><select onchange="updateDiagramProp('${id}', 'cpImgDir', this.value, true)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]"><option value="ccw" ${d.cpImgDir !== 'cw' ? 'selected' : ''}>counterclockwise</option><option value="cw" ${d.cpImgDir === 'cw' ? 'selected' : ''}>clockwise</option></select><span>about</span>${inp('cpImgCenter', '(0, 0)', 'w-20')}`;
+            if (k === 'dilate') fields = `<span>scale factor</span>${inp('cpImgScale', '2', 'w-12')}<span>center</span>${inp('cpImgCenter', '(0, 0)', 'w-20')}`;
+            const src = coordImagePoints(d);
+            const readout = T && src.length ? src.map((p, i) => { const q = T.map(p); return `${escapeXML(primeLabel(p.label) || ('P' + (i + 1) + '′'))}(${coordNumText(q.x)}, ${coordNumText(q.y)})`; }).join(', ') : '';
+            return `
+          <details class="mb-2 border border-slate-200 rounded bg-white/60" ${k ? 'open' : ''}>
+            <summary class="cursor-pointer select-none px-2 py-1 text-[11px] font-semibold text-slate-600">Transformation image <span class="font-normal text-slate-400">A′B′C′ from the lettered points, drawn dashed</span></summary>
+            <div class="px-2 pb-2 space-y-1 text-[11px] text-slate-600">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select onchange="updateDiagramProp('${id}', 'cpImage', this.value, true)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+                  ${[['', 'No image'], ['translate', 'Translation'], ['reflect', 'Reflection'], ['rotate', 'Rotation'], ['dilate', 'Dilation']].map(([v, n]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}
+                </select>
+                ${fields}
+              </div>
+              ${k ? `
+                ${!T ? `<div class="text-[10px] text-rose-600">Can't read these numbers yet. Use numbers like 3, −2 or 1/2, and a center like (1, −2).</div>` : ''}
+                ${!src.length ? `<div class="text-[10px] text-amber-700">Add lettered points (and turn on Connect Points for a polygon) to see the image.</div>` : ''}
+                <div class="flex flex-wrap items-center gap-3">
+                  ${chk('cpImgGuide', k === 'reflect' ? 'Show the mirror line' : k === 'translate' ? 'Show the slide arrow' : 'Show the center', true)}
+                  ${chk('cpImgPrime', 'Label with ′', true)}
+                  ${chk('cpImgKeyOnly', 'Image on the answer key only', false, 'Students see the original (and the line or center) and draw the image themselves')}
+                </div>
+                ${readout ? `<div class="text-[11px] text-slate-700"><span class="text-slate-500">Image points:</span> <span class="font-mono">${readout}</span></div>` : ''}` : ''}
+            </div>
+          </details>`;
+          })()}
+
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-200 text-[11px] text-slate-700">
             <div class="flex items-center gap-3">
               <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${d.cpConnectPoly ? 'checked' : ''} onchange="updateDiagramProp('${id}', 'cpConnectPoly', this.checked)" class="accent-indigo-600"/> Connect Points</label>

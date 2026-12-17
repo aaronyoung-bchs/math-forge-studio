@@ -596,6 +596,7 @@
             <div id="fig-menu-graphing" class="fig-dropdown hidden absolute right-0 mt-1 w-48 bg-white rounded-lg shadow-lg border border-slate-200 py-1 z-50 text-xs">
               <button type="button" onclick="insertDiagramInActiveProblem('numberline'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Number Line</button>
               <button type="button" onclick="insertDiagramInActiveProblem('coordplane'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Coordinate Plane</button>
+              <button type="button" onclick="insertFigureWithSettingsInActiveProblem('coordplane', { cpPoints: [{ x: 1, y: 1, label: &#39;A&#39; }, { x: 4, y: 1, label: &#39;B&#39; }, { x: 2, y: 4, label: &#39;C&#39; }], cpConnectPoly: true, cpImage: &#39;reflect&#39;, cpImgLine: &#39;y=x&#39; }, 'a transformation'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer pl-6">Transformation (A′B′C′)</button>
               <button type="button" onclick="insertDiagramInActiveProblem('table'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Data Table (up to 6×6)</button>
               <button type="button" onclick="insertDiagramInActiveProblem('matrix'); closeFigureDropdowns()" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 font-medium cursor-pointer">Matrix [ ] (up to 6×6)</button>
             </div>
@@ -1016,7 +1017,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-16zd';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-16ze';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -2022,6 +2023,7 @@
       { cmd: '/inscribedquad', label: 'Circle: inscribed quadrilateral', cat: 'Shape', run: (id) => insertFigureWithSettings(id, 'circle', { circlePreset: 'inscribedquad' }, 'an inscribed quadrilateral') },
       { cmd: '/chord', label: 'Circle: chord and perpendicular bisector', cat: 'Shape', run: (id) => insertFigureWithSettings(id, 'circle', { circlePreset: 'chord', cRadius: '5' }, 'a chord and its bisector') },
       { cmd: '/tangents', label: 'Circle: two tangents from a point', cat: 'Shape', run: (id) => insertFigureWithSettings(id, 'circle', { circlePreset: 'twotangents', cRadius: '8' }, 'two tangents') },
+      { cmd: '/transform', label: 'Coordinate plane: triangle and its image (A′B′C′)', cat: 'Graph', run: (id) => insertFigureWithSettings(id, 'coordplane', { cpPoints: [{ x: 1, y: 1, label: 'A' }, { x: 4, y: 1, label: 'B' }, { x: 2, y: 4, label: 'C' }], cpConnectPoly: true, cpImage: 'reflect', cpImgLine: 'y=x' }, 'a transformation') },
       { cmd: '/xlines', label: 'Intersecting lines (X), vertical angles', cat: 'Angles', run: (id) => insertFigureWithSettings(id, 'linesrays', { laMode: 'x' }, 'intersecting lines') },
       { cmd: '/rays', label: 'Rays from one point', cat: 'Angles', run: (id) => insertFigureWithSettings(id, 'linesrays', { laMode: 'rays', laGapLabels: ['(2x + 10)°', '95°', '', '', '', '', '', ''] }, 'rays from a point') },
       { cmd: '/angle', label: 'Angle Addition Diagram', cat: 'Angles', run: (id) => insertDiagramInProblem(id, 'angleaddition') },
@@ -7232,6 +7234,81 @@
       `;
     }
 
+
+    /*
+     * Step 8.4: the transformation image (A′B′C′) of the plane's lettered points. cpImage picks it:
+     * 'translate' (cpImgDx, cpImgDy), 'reflect' (cpImgLine: x-axis, y-axis, y=x, y=-x, x=k, y=k with cpImgK),
+     * 'rotate' (cpImgAngle degrees, counterclockwise unless cpImgDir is 'cw', about cpImgCenter) or
+     * 'dilate' (cpImgScale about cpImgCenter). Returns { map, guide } or null when the settings can't be read.
+     */
+    function parseCoordPair(raw) {
+      const t = String(raw || '').trim().replace(/^\(|\)$/g, '');
+      if (!t) return { x: 0, y: 0 };
+      const parts = t.split(/[,;]/);
+      if (parts.length !== 2) return null;
+      const x = evalConstant(parts[0]), y = evalConstant(parts[1]);
+      return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+    }
+
+    function coordImageTransform(d) {
+      const kind = d.cpImage;
+      const num = (v, def) => { const t = String(v === undefined || v === null ? '' : v).trim(); if (!t) return def; const n = evalConstant(t); return Number.isFinite(n) ? n : NaN; };
+      const clean = (v) => (Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) : Math.round(v * 1e9) / 1e9);
+      const wrap = (f, guide) => ({ map: (p) => { const q = f(p); return { x: clean(q.x), y: clean(q.y) }; }, guide });
+      if (kind === 'translate') {
+        const dx = num(d.cpImgDx, 0), dy = num(d.cpImgDy, 0);
+        if (!Number.isFinite(dx) || !Number.isFinite(dy)) return null;
+        return wrap(p => ({ x: p.x + dx, y: p.y + dy }), { type: 'vector', dx, dy });
+      }
+      if (kind === 'reflect') {
+        const line = d.cpImgLine || 'y=x';
+        const k = num(d.cpImgK, 0);
+        if ((line === 'x=k' || line === 'y=k') && !Number.isFinite(k)) return null;
+        const f = {
+          'x-axis': p => ({ x: p.x, y: -p.y }),
+          'y-axis': p => ({ x: -p.x, y: p.y }),
+          'y=x': p => ({ x: p.y, y: p.x }),
+          'y=-x': p => ({ x: -p.y, y: -p.x }),
+          'x=k': p => ({ x: 2 * k - p.x, y: p.y }),
+          'y=k': p => ({ x: p.x, y: 2 * k - p.y })
+        }[line];
+        return f ? wrap(f, { type: 'line', line, k }) : null;
+      }
+      if (kind === 'rotate' || kind === 'dilate') {
+        const c = parseCoordPair(d.cpImgCenter);
+        if (!c) return null;
+        if (kind === 'rotate') {
+          const deg = num(d.cpImgAngle, 90);
+          if (!Number.isFinite(deg)) return null;
+          const a = ((d.cpImgDir === 'cw' ? -deg : deg) * Math.PI) / 180;
+          // Quarter turns are exact, so (2, 1) turned 90° is (−1, 2), not (−0.9999…, 2)
+          const q = Math.abs(deg % 90) < 1e-9;
+          const cs = q ? Math.round(Math.cos(a)) : Math.cos(a), sn = q ? Math.round(Math.sin(a)) : Math.sin(a);
+          return wrap(p => ({ x: c.x + (p.x - c.x) * cs - (p.y - c.y) * sn, y: c.y + (p.x - c.x) * sn + (p.y - c.y) * cs }), { type: 'center', c });
+        }
+        const k = num(d.cpImgScale, 2);
+        if (!Number.isFinite(k) || k === 0) return null;
+        return wrap(p => ({ x: c.x + k * (p.x - c.x), y: c.y + k * (p.y - c.y) }), { type: 'center', c });
+      }
+      return null;
+    }
+
+    // The points that get an image: lettered points that aren't vector arrows
+    function coordImagePoints(d) {
+      const pts = d.cpPoints || [];
+      return pts.filter((p, i) => !(p.vecFrom === -1 || (Number.isInteger(p.vecFrom) && p.vecFrom !== i && pts[p.vecFrom])));
+    }
+
+    function primeLabel(label) {
+      const t = String(label || '').trim();
+      return t ? t + '′' : '';
+    }
+
+    function coordNumText(v) {
+      const r = Math.round(v * 1000) / 1000;
+      return (r < 0 ? '−' : '') + String(Math.abs(r));
+    }
+
     function generateCoordPlaneSVG(d, probId) {
       if (d.cpGridType === 'polar') return generatePolarSVG(d, probId);
       const W = getCoordWindow(d);
@@ -7616,6 +7693,59 @@
         `;
       }).join('');
 
+      // Step 8.4: transformation image, dashed with open dots so it reads apart from the solid original in black and white.
+      // The mirror line, translation arrow or center is drawn for students too; the image itself can be key-only.
+      let imgPolySVG = '', imgPtsSVG = '', imgGuideSVG = '';
+      const imgT = ok && d.cpImage ? coordImageTransform(d) : null;
+      if (imgT) {
+        const g = imgT.guide;
+        const gray = 'stroke="#475569" stroke-width="1.3" stroke-dasharray="2,3"';
+        if (d.cpImgGuide !== false) {
+          if (g.type === 'line') {
+            const ends = {
+              'x-axis': [[W.xMin, 0], [W.xMax, 0]], 'y-axis': [[0, W.yMin], [0, W.yMax]],
+              'y=x': [[Math.min(W.xMin, W.yMin), Math.min(W.xMin, W.yMin)], [Math.max(W.xMax, W.yMax), Math.max(W.xMax, W.yMax)]],
+              'y=-x': [[Math.min(W.xMin, -W.yMax), -Math.min(W.xMin, -W.yMax)], [Math.max(W.xMax, -W.yMin), -Math.max(W.xMax, -W.yMin)]],
+              'x=k': [[g.k, W.yMin], [g.k, W.yMax]], 'y=k': [[W.xMin, g.k], [W.xMax, g.k]]
+            }[g.line];
+            // An axis is already drawn; only the other lines need a dashed guide
+            if (ends && g.line !== 'x-axis' && g.line !== 'y-axis') {
+              imgGuideSVG += `<line x1="${toX(ends[0][0]).toFixed(1)}" y1="${toY(ends[0][1]).toFixed(1)}" x2="${toX(ends[1][0]).toFixed(1)}" y2="${toY(ends[1][1]).toFixed(1)}" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="7,4"/>`;
+            }
+          } else if (g.type === 'center') {
+            imgGuideSVG += `<circle cx="${toX(g.c.x).toFixed(1)}" cy="${toY(g.c.y).toFixed(1)}" r="3.2" fill="#0f172a"/>`;
+          } else if (g.type === 'vector') {
+            // One gray arrow from the first point to its image shows the slide
+            const P0 = coordImagePoints(d)[0];
+            if (P0 && (g.dx || g.dy)) {
+              const x1 = toX(P0.x), y1 = toY(P0.y), x2 = toX(P0.x + g.dx), y2 = toY(P0.y + g.dy);
+              const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+              const bx = x2 - ux * 9, by = y2 - uy * 9;
+              if (!d.cpImgKeyOnly || showAnswerKey) imgGuideSVG += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" ${gray}/><polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${(bx - uy * 3.5).toFixed(1)},${(by + ux * 3.5).toFixed(1)} ${(bx + uy * 3.5).toFixed(1)},${(by - ux * 3.5).toFixed(1)}" fill="#475569"/>`;
+            }
+          }
+        }
+        if (!d.cpImgKeyOnly || showAnswerKey) {
+          const src = coordImagePoints(d);
+          const imgs = src.map(p => ({ ...imgT.map(p), label: d.cpImgPrime === false ? '' : primeLabel(p.label) }));
+          if (d.cpConnectPoly && imgs.length >= 2) {
+            const str = imgs.map(p => `${toX(p.x).toFixed(1)},${toY(p.y).toFixed(1)}`).join(' ');
+            imgPolySVG = imgs.length >= 3
+              ? `<polygon points="${str}" fill="none" stroke="#0f172a" stroke-width="1.7" stroke-dasharray="6,4" stroke-linejoin="round"/>`
+              : `<polyline points="${str}" fill="none" stroke="#0f172a" stroke-width="1.7" stroke-dasharray="6,4"/>`;
+          }
+          const origPx = src.map(p => ({ x: toX(p.x), y: toY(p.y) }));
+          imgPtsSVG = imgs.map((p) => {
+            const px = toX(p.x), py = toY(p.y);
+            if (px < xL - 1 || px > xR + 1 || py < yT - 1 || py > yB + 1) return '';
+            // A point that lands on an original point (on the mirror line, at the center) puts its label below
+            const shared = origPx.some(o => Math.hypot(o.x - px, o.y - py) < 6);
+            return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.6" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>` +
+              (p.label ? `<text x="${(px + 6).toFixed(1)}" y="${(py + (shared ? 15 : -6)).toFixed(1)}" font-family="STIX Two Text, Georgia, serif" font-weight="bold" font-size="11" fill="#1e293b">${escapeXML(p.label)}</text>` : '');
+          }).join('');
+        }
+      }
+
       return `
         <svg viewBox="0 0 280 ${viewH}" width="280" height="${viewH}" xmlns="http://www.w3.org/2000/svg" class="max-w-full h-auto select-none">
           <defs>
@@ -7636,13 +7766,16 @@
             ${areaShadeSVG}
             ${midlineSVG}
             ${curvesSVG}
+            ${imgGuideSVG}
             ${polySVG}
+            ${imgPolySVG}
             ${dataSVG}
             ${slope.curve}
           </g>
           ${slope.field}
           ${curveDotsSVG}
           ${curveLabelsSVG}
+          ${imgPtsSVG}
           ${ptsSVG}
         </svg>
       `;
@@ -9571,6 +9704,47 @@
               </div>
             </div>
           </details>
+
+          ${(() => {
+            // Step 8.4: transformation image of the lettered points
+            const k = d.cpImage || '';
+            const T = k ? coordImageTransform(d) : null;
+            const inp = (key, ph, w = 'w-16') => `<input data-diag-input="true" value="${escapeXML(d[key] === undefined ? '' : String(d[key]))}" placeholder="${escapeXML(ph)}" oninput="updateDiagramProp('${id}', '${key}', this.value)" onchange="updateDiagramProp('${id}', '${key}', this.value, true)" class="${w} bg-white border border-slate-300 rounded px-1.5 py-0.5 font-mono text-xs"/>`;
+            const chk = (key, label, def, title = '') => `<label class="flex items-center gap-1 cursor-pointer" title="${escapeXML(title)}"><input type="checkbox" ${(def ? d[key] !== false : !!d[key]) ? 'checked' : ''} onchange="updateDiagramProp('${id}', '${key}', this.checked, true)" class="accent-indigo-600"/> ${label}</label>`;
+            let fields = '';
+            if (k === 'translate') fields = `<span>x moves by</span>${inp('cpImgDx', '0')}<span>y moves by</span>${inp('cpImgDy', '0')}`;
+            if (k === 'reflect') {
+              const L = d.cpImgLine || 'y=x';
+              fields = `<span>over</span><select onchange="updateDiagramProp('${id}', 'cpImgLine', this.value, true)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+                ${[['x-axis', 'the x-axis'], ['y-axis', 'the y-axis'], ['y=x', 'y = x'], ['y=-x', 'y = −x'], ['x=k', 'x = a number'], ['y=k', 'y = a number']].map(([v, n]) => `<option value="${v}" ${L === v ? 'selected' : ''}>${n}</option>`).join('')}
+              </select>${L === 'x=k' || L === 'y=k' ? `<span>${L[0]} =</span>${inp('cpImgK', '0', 'w-12')}` : ''}`;
+            }
+            if (k === 'rotate') fields = `${inp('cpImgAngle', '90', 'w-12')}<span>°</span><select onchange="updateDiagramProp('${id}', 'cpImgDir', this.value, true)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]"><option value="ccw" ${d.cpImgDir !== 'cw' ? 'selected' : ''}>counterclockwise</option><option value="cw" ${d.cpImgDir === 'cw' ? 'selected' : ''}>clockwise</option></select><span>about</span>${inp('cpImgCenter', '(0, 0)', 'w-20')}`;
+            if (k === 'dilate') fields = `<span>scale factor</span>${inp('cpImgScale', '2', 'w-12')}<span>center</span>${inp('cpImgCenter', '(0, 0)', 'w-20')}`;
+            const src = coordImagePoints(d);
+            const readout = T && src.length ? src.map((p, i) => { const q = T.map(p); return `${escapeXML(primeLabel(p.label) || ('P' + (i + 1) + '′'))}(${coordNumText(q.x)}, ${coordNumText(q.y)})`; }).join(', ') : '';
+            return `
+          <details class="mb-2 border border-slate-200 rounded bg-white/60" ${k ? 'open' : ''}>
+            <summary class="cursor-pointer select-none px-2 py-1 text-[11px] font-semibold text-slate-600">Transformation image <span class="font-normal text-slate-400">A′B′C′ from the lettered points, drawn dashed</span></summary>
+            <div class="px-2 pb-2 space-y-1 text-[11px] text-slate-600">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select onchange="updateDiagramProp('${id}', 'cpImage', this.value, true)" class="bg-white border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+                  ${[['', 'No image'], ['translate', 'Translation'], ['reflect', 'Reflection'], ['rotate', 'Rotation'], ['dilate', 'Dilation']].map(([v, n]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}
+                </select>
+                ${fields}
+              </div>
+              ${k ? `
+                ${!T ? `<div class="text-[10px] text-rose-600">Can't read these numbers yet. Use numbers like 3, −2 or 1/2, and a center like (1, −2).</div>` : ''}
+                ${!src.length ? `<div class="text-[10px] text-amber-700">Add lettered points (and turn on Connect Points for a polygon) to see the image.</div>` : ''}
+                <div class="flex flex-wrap items-center gap-3">
+                  ${chk('cpImgGuide', k === 'reflect' ? 'Show the mirror line' : k === 'translate' ? 'Show the slide arrow' : 'Show the center', true)}
+                  ${chk('cpImgPrime', 'Label with ′', true)}
+                  ${chk('cpImgKeyOnly', 'Image on the answer key only', false, 'Students see the original (and the line or center) and draw the image themselves')}
+                </div>
+                ${readout ? `<div class="text-[11px] text-slate-700"><span class="text-slate-500">Image points:</span> <span class="font-mono">${readout}</span></div>` : ''}` : ''}
+            </div>
+          </details>`;
+          })()}
 
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-200 text-[11px] text-slate-700">
             <div class="flex items-center gap-3">

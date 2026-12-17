@@ -478,6 +478,81 @@
       `;
     }
 
+
+    /*
+     * Step 8.4: the transformation image (A′B′C′) of the plane's lettered points. cpImage picks it:
+     * 'translate' (cpImgDx, cpImgDy), 'reflect' (cpImgLine: x-axis, y-axis, y=x, y=-x, x=k, y=k with cpImgK),
+     * 'rotate' (cpImgAngle degrees, counterclockwise unless cpImgDir is 'cw', about cpImgCenter) or
+     * 'dilate' (cpImgScale about cpImgCenter). Returns { map, guide } or null when the settings can't be read.
+     */
+    function parseCoordPair(raw) {
+      const t = String(raw || '').trim().replace(/^\(|\)$/g, '');
+      if (!t) return { x: 0, y: 0 };
+      const parts = t.split(/[,;]/);
+      if (parts.length !== 2) return null;
+      const x = evalConstant(parts[0]), y = evalConstant(parts[1]);
+      return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+    }
+
+    function coordImageTransform(d) {
+      const kind = d.cpImage;
+      const num = (v, def) => { const t = String(v === undefined || v === null ? '' : v).trim(); if (!t) return def; const n = evalConstant(t); return Number.isFinite(n) ? n : NaN; };
+      const clean = (v) => (Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) : Math.round(v * 1e9) / 1e9);
+      const wrap = (f, guide) => ({ map: (p) => { const q = f(p); return { x: clean(q.x), y: clean(q.y) }; }, guide });
+      if (kind === 'translate') {
+        const dx = num(d.cpImgDx, 0), dy = num(d.cpImgDy, 0);
+        if (!Number.isFinite(dx) || !Number.isFinite(dy)) return null;
+        return wrap(p => ({ x: p.x + dx, y: p.y + dy }), { type: 'vector', dx, dy });
+      }
+      if (kind === 'reflect') {
+        const line = d.cpImgLine || 'y=x';
+        const k = num(d.cpImgK, 0);
+        if ((line === 'x=k' || line === 'y=k') && !Number.isFinite(k)) return null;
+        const f = {
+          'x-axis': p => ({ x: p.x, y: -p.y }),
+          'y-axis': p => ({ x: -p.x, y: p.y }),
+          'y=x': p => ({ x: p.y, y: p.x }),
+          'y=-x': p => ({ x: -p.y, y: -p.x }),
+          'x=k': p => ({ x: 2 * k - p.x, y: p.y }),
+          'y=k': p => ({ x: p.x, y: 2 * k - p.y })
+        }[line];
+        return f ? wrap(f, { type: 'line', line, k }) : null;
+      }
+      if (kind === 'rotate' || kind === 'dilate') {
+        const c = parseCoordPair(d.cpImgCenter);
+        if (!c) return null;
+        if (kind === 'rotate') {
+          const deg = num(d.cpImgAngle, 90);
+          if (!Number.isFinite(deg)) return null;
+          const a = ((d.cpImgDir === 'cw' ? -deg : deg) * Math.PI) / 180;
+          // Quarter turns are exact, so (2, 1) turned 90° is (−1, 2), not (−0.9999…, 2)
+          const q = Math.abs(deg % 90) < 1e-9;
+          const cs = q ? Math.round(Math.cos(a)) : Math.cos(a), sn = q ? Math.round(Math.sin(a)) : Math.sin(a);
+          return wrap(p => ({ x: c.x + (p.x - c.x) * cs - (p.y - c.y) * sn, y: c.y + (p.x - c.x) * sn + (p.y - c.y) * cs }), { type: 'center', c });
+        }
+        const k = num(d.cpImgScale, 2);
+        if (!Number.isFinite(k) || k === 0) return null;
+        return wrap(p => ({ x: c.x + k * (p.x - c.x), y: c.y + k * (p.y - c.y) }), { type: 'center', c });
+      }
+      return null;
+    }
+
+    // The points that get an image: lettered points that aren't vector arrows
+    function coordImagePoints(d) {
+      const pts = d.cpPoints || [];
+      return pts.filter((p, i) => !(p.vecFrom === -1 || (Number.isInteger(p.vecFrom) && p.vecFrom !== i && pts[p.vecFrom])));
+    }
+
+    function primeLabel(label) {
+      const t = String(label || '').trim();
+      return t ? t + '′' : '';
+    }
+
+    function coordNumText(v) {
+      const r = Math.round(v * 1000) / 1000;
+      return (r < 0 ? '−' : '') + String(Math.abs(r));
+    }
+
     function generateCoordPlaneSVG(d, probId) {
       if (d.cpGridType === 'polar') return generatePolarSVG(d, probId);
       const W = getCoordWindow(d);
@@ -862,6 +937,59 @@
         `;
       }).join('');
 
+      // Step 8.4: transformation image, dashed with open dots so it reads apart from the solid original in black and white.
+      // The mirror line, translation arrow or center is drawn for students too; the image itself can be key-only.
+      let imgPolySVG = '', imgPtsSVG = '', imgGuideSVG = '';
+      const imgT = ok && d.cpImage ? coordImageTransform(d) : null;
+      if (imgT) {
+        const g = imgT.guide;
+        const gray = 'stroke="#475569" stroke-width="1.3" stroke-dasharray="2,3"';
+        if (d.cpImgGuide !== false) {
+          if (g.type === 'line') {
+            const ends = {
+              'x-axis': [[W.xMin, 0], [W.xMax, 0]], 'y-axis': [[0, W.yMin], [0, W.yMax]],
+              'y=x': [[Math.min(W.xMin, W.yMin), Math.min(W.xMin, W.yMin)], [Math.max(W.xMax, W.yMax), Math.max(W.xMax, W.yMax)]],
+              'y=-x': [[Math.min(W.xMin, -W.yMax), -Math.min(W.xMin, -W.yMax)], [Math.max(W.xMax, -W.yMin), -Math.max(W.xMax, -W.yMin)]],
+              'x=k': [[g.k, W.yMin], [g.k, W.yMax]], 'y=k': [[W.xMin, g.k], [W.xMax, g.k]]
+            }[g.line];
+            // An axis is already drawn; only the other lines need a dashed guide
+            if (ends && g.line !== 'x-axis' && g.line !== 'y-axis') {
+              imgGuideSVG += `<line x1="${toX(ends[0][0]).toFixed(1)}" y1="${toY(ends[0][1]).toFixed(1)}" x2="${toX(ends[1][0]).toFixed(1)}" y2="${toY(ends[1][1]).toFixed(1)}" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="7,4"/>`;
+            }
+          } else if (g.type === 'center') {
+            imgGuideSVG += `<circle cx="${toX(g.c.x).toFixed(1)}" cy="${toY(g.c.y).toFixed(1)}" r="3.2" fill="#0f172a"/>`;
+          } else if (g.type === 'vector') {
+            // One gray arrow from the first point to its image shows the slide
+            const P0 = coordImagePoints(d)[0];
+            if (P0 && (g.dx || g.dy)) {
+              const x1 = toX(P0.x), y1 = toY(P0.y), x2 = toX(P0.x + g.dx), y2 = toY(P0.y + g.dy);
+              const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+              const bx = x2 - ux * 9, by = y2 - uy * 9;
+              if (!d.cpImgKeyOnly || showAnswerKey) imgGuideSVG += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" ${gray}/><polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${(bx - uy * 3.5).toFixed(1)},${(by + ux * 3.5).toFixed(1)} ${(bx + uy * 3.5).toFixed(1)},${(by - ux * 3.5).toFixed(1)}" fill="#475569"/>`;
+            }
+          }
+        }
+        if (!d.cpImgKeyOnly || showAnswerKey) {
+          const src = coordImagePoints(d);
+          const imgs = src.map(p => ({ ...imgT.map(p), label: d.cpImgPrime === false ? '' : primeLabel(p.label) }));
+          if (d.cpConnectPoly && imgs.length >= 2) {
+            const str = imgs.map(p => `${toX(p.x).toFixed(1)},${toY(p.y).toFixed(1)}`).join(' ');
+            imgPolySVG = imgs.length >= 3
+              ? `<polygon points="${str}" fill="none" stroke="#0f172a" stroke-width="1.7" stroke-dasharray="6,4" stroke-linejoin="round"/>`
+              : `<polyline points="${str}" fill="none" stroke="#0f172a" stroke-width="1.7" stroke-dasharray="6,4"/>`;
+          }
+          const origPx = src.map(p => ({ x: toX(p.x), y: toY(p.y) }));
+          imgPtsSVG = imgs.map((p) => {
+            const px = toX(p.x), py = toY(p.y);
+            if (px < xL - 1 || px > xR + 1 || py < yT - 1 || py > yB + 1) return '';
+            // A point that lands on an original point (on the mirror line, at the center) puts its label below
+            const shared = origPx.some(o => Math.hypot(o.x - px, o.y - py) < 6);
+            return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.6" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>` +
+              (p.label ? `<text x="${(px + 6).toFixed(1)}" y="${(py + (shared ? 15 : -6)).toFixed(1)}" font-family="STIX Two Text, Georgia, serif" font-weight="bold" font-size="11" fill="#1e293b">${escapeXML(p.label)}</text>` : '');
+          }).join('');
+        }
+      }
+
       return `
         <svg viewBox="0 0 280 ${viewH}" width="280" height="${viewH}" xmlns="http://www.w3.org/2000/svg" class="max-w-full h-auto select-none">
           <defs>
@@ -882,13 +1010,16 @@
             ${areaShadeSVG}
             ${midlineSVG}
             ${curvesSVG}
+            ${imgGuideSVG}
             ${polySVG}
+            ${imgPolySVG}
             ${dataSVG}
             ${slope.curve}
           </g>
           ${slope.field}
           ${curveDotsSVG}
           ${curveLabelsSVG}
+          ${imgPtsSVG}
           ${ptsSVG}
         </svg>
       `;

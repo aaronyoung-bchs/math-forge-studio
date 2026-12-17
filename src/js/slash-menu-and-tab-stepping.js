@@ -16,6 +16,7 @@
       { cmd: '/inscribedquad', label: 'Circle: inscribed quadrilateral', cat: 'Shape', run: (id) => insertFigureWithSettings(id, 'circle', { circlePreset: 'inscribedquad' }, 'an inscribed quadrilateral') },
       { cmd: '/chord', label: 'Circle: chord and perpendicular bisector', cat: 'Shape', run: (id) => insertFigureWithSettings(id, 'circle', { circlePreset: 'chord', cRadius: '5' }, 'a chord and its bisector') },
       { cmd: '/tangents', label: 'Circle: two tangents from a point', cat: 'Shape', run: (id) => insertFigureWithSettings(id, 'circle', { circlePreset: 'twotangents', cRadius: '8' }, 'two tangents') },
+      { cmd: '/transform', label: 'Coordinate plane: triangle and its image (A′B′C′)', cat: 'Graph', run: (id) => insertFigureWithSettings(id, 'coordplane', { cpPoints: [{ x: 1, y: 1, label: 'A' }, { x: 4, y: 1, label: 'B' }, { x: 2, y: 4, label: 'C' }], cpConnectPoly: true, cpImage: 'reflect', cpImgLine: 'y=x' }, 'a transformation') },
       { cmd: '/xlines', label: 'Intersecting lines (X), vertical angles', cat: 'Angles', run: (id) => insertFigureWithSettings(id, 'linesrays', { laMode: 'x' }, 'intersecting lines') },
       { cmd: '/rays', label: 'Rays from one point', cat: 'Angles', run: (id) => insertFigureWithSettings(id, 'linesrays', { laMode: 'rays', laGapLabels: ['(2x + 10)°', '95°', '', '', '', '', '', ''] }, 'rays from a point') },
       { cmd: '/angle', label: 'Angle Addition Diagram', cat: 'Angles', run: (id) => insertDiagramInProblem(id, 'angleaddition') },

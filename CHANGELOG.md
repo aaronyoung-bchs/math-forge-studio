@@ -8,6 +8,19 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-16ze
+*Roadmap Step 8.4 · commit (pending)*
+
+**Transformation images (A′B′C′).**
+- The coordinate plane has a new **Transformation image** section. Pick a **translation** (how far x and y move), **reflection** (over the x-axis, y-axis, y = x, y = −x, or x = or y = a number), **rotation** (any angle, counterclockwise or clockwise, about any center) or **dilation** (any scale factor, fractions and negatives too, about any center).
+- The lettered points get images labeled **A′, B′, C′**, drawn **dashed with open dots**, so they read apart from the solid, shaded original in black and white. Turn on Connect Points for a polygon.
+- The mirror line, the center, or a slide arrow can be shown. A point that lands on itself (on the mirror line, at the center) moves its label so A and A′ don't overlap.
+- **Image on the answer key only:** students see the original and the line or center and draw the image themselves.
+- The settings list the image's coordinates, like A′(1, 1), B′(1, 4), C′(4, 2), ready to copy into the answer.
+- New **Transformation (A′B′C′)** in Geometry → Graphing, and /transform. It starts as a triangle reflected over y = x.
+
+---
+
 ## Build 2026-12-16zd
 *Roadmap Step 8.3 · commit ab8db5b*
 
