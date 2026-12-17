@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-16z
-*Roadmap Step 7.4 · commit (pending)*
+*Roadmap Step 7.4 · commit 579e448*
 
 **Polar graphs.**
 - The coordinate plane has a new **Grid** choice: Rectangular (x, y) or **Polar (r, θ)**.
