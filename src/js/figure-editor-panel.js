@@ -1191,6 +1191,7 @@
 
       // Step 8.3: rotation and exterior angles for every polygon figure
       if (['triangle', 'quadrilateral', 'ngon', 'irregular'].includes(st)) specificControls += polygonExtrasControlsHTML(id, d);
+      else if (ROTATABLE_TYPES.includes(st)) specificControls += `<div class="mt-2 pt-2 border-t border-slate-200">${rotateControlsHTML(id, d)}</div>`;
 
       return `
         <div data-fig-controls="true" class="no-print flex-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3">

@@ -180,10 +180,10 @@
       if (t === 'circle') return generateCircleSVG(d, probId);
       if (t === 'ngon') return finishPolygonFigure(generateNgonSVG(d, probId), d, probId);
       if (t === 'irregular') return finishPolygonFigure(generateIrregularPolygonSVG(d, probId), d, probId);
-      if (t === 'segaddition') return generateSegmentAdditionSVG(d, probId);
-      if (t === 'transversal') return generateTransversalSVG(d, probId);
-      if (t === 'angleaddition') return generateAngleAdditionSVG(d, probId);
-      if (t === 'linesrays') return generateLinesRaysSVG(d, probId);
+      if (t === 'segaddition') return finishRotatableFigure(generateSegmentAdditionSVG(d, probId), d, probId);
+      if (t === 'transversal') return finishRotatableFigure(generateTransversalSVG(d, probId), d, probId);
+      if (t === 'angleaddition') return finishRotatableFigure(generateAngleAdditionSVG(d, probId), d, probId);
+      if (t === 'linesrays') return finishRotatableFigure(generateLinesRaysSVG(d, probId), d, probId);
       if (t === 'numberline') return generateNumberLineSVG(d, probId);
       if (t === 'coordplane' && probId) {
         // Graphing equations is the slowest drawing in the app, so reuse the last picture when nothing in the graph changed
@@ -205,7 +205,7 @@
       if (t === 'distcurve') return generateDistCurveSVG(d);
       if (t === 'venn') return generateVennSVG(d);
       if (t === 'tree') return generateTreeSVG(d);
-      if (t === 'simcong') return generateSimilarityCongruenceSVG(d, probId);
+      if (t === 'simcong') return finishRotatableFigure(generateSimilarityCongruenceSVG(d, probId), d, probId);
       return finishPolygonFigure(generateTriangleSVG(d, probId), d, probId);
     }
 

@@ -68,9 +68,11 @@
       if (vb && vb.width) ref.fig.diagram.polyVB = [vb.x, vb.y, vb.width, vb.height];   // the box holds still while turning
       pushUndoState();   // Undo puts the old angle back
       startSVGDrag(evt, figId, '__rotate');
+      const pm = (svgEl.getAttribute('data-pivot') || '').split(' ').map(Number);
+      activeSVGDrag.pivot = pm.length === 2 && pm.every(Number.isFinite) ? { x: pm[0], y: pm[1] } : POLY_PIVOT;
       const p = outerSVGPoint(evt, svgEl);
       activeSVGDrag.startRot = Number(ref.fig.diagram.figRotate) || 0;
-      activeSVGDrag.startAngle = p ? pivotAngle(p) : 0;
+      activeSVGDrag.startAngle = p ? pivotAngle(p, activeSVGDrag.pivot) : 0;
       activeSVGDrag.startedAt = performance.now();
     }
 
@@ -84,18 +86,19 @@
       return pt.matrixTransform(ctm.inverse());
     }
 
-    function pivotAngle(p) {
-      return Math.atan2(-(p.y - POLY_PIVOT.y), p.x - POLY_PIVOT.x) * 180 / Math.PI;
+    function pivotAngle(p, pivot = POLY_PIVOT) {
+      return Math.atan2(-(p.y - pivot.y), p.x - pivot.x) * 180 / Math.PI;
     }
 
     function getSVGCoordsFromEvent(evt, svgEl, grabOffsetX = 0, grabOffsetY = 0) {
       const rawPt = getRawSVGPoint(evt, svgEl);
       if (!rawPt) return null;
       const vb = svgEl.viewBox.baseVal;
-      // A polygon whose box grew for rotation or an exterior angle still keeps its points in its own 280×185 frame
-      const framed = svgEl.hasAttribute('data-frame');
-      const maxW = framed ? 280 : (vb && vb.width) ? vb.width : 280;
-      const maxH = framed ? 185 : (vb && vb.height) ? vb.height : 185;
+      // A figure whose box grew for rotation or an exterior angle still keeps its points in its own frame (data-frame="W×H")
+      const fm = (svgEl.getAttribute('data-frame') || '').split('x').map(Number);
+      const framed = fm.length === 2 && fm.every(v => v > 0);
+      const maxW = framed ? fm[0] : (vb && vb.width) ? vb.width : 280;
+      const maxH = framed ? fm[1] : (vb && vb.height) ? vb.height : 185;
       const x = rawPt.x - grabOffsetX;
       const y = rawPt.y - grabOffsetY;
       return {
@@ -115,7 +118,7 @@
         const p = svgEl ? outerSVGPoint(evt, svgEl) : null;
         if (!p) return;
         activeSVGDrag.moves = (activeSVGDrag.moves || 0) + 1;
-        const raw = activeSVGDrag.startRot + pivotAngle(p) - activeSVGDrag.startAngle;
+        const raw = activeSVGDrag.startRot + pivotAngle(p, activeSVGDrag.pivot) - activeSVGDrag.startAngle;
         ref.fig.diagram.figRotate = ((Math.round(raw / 5) * 5) % 360 + 360) % 360;
         refreshDiagramSVG(figId);
         return;

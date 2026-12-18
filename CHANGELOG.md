@@ -8,6 +8,17 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-18f
+*Aaron's request, 2026-12-18 · commit (pending)*
+
+**Rotation for more figures.** Every figure in the Lines & Angles menu (segment addition, parallel lines and transversal, angle addition, intersecting lines and rays) and every Similarity & Congruence figure (bowtie, nested, shared side, side by side) can now be turned. Use the ↻ knob on the figure, or the Rotate box in its settings. Labels stay upright, the knob never prints, and drag handles still work at any angle.
+
+**Simpler Rotate row.** The settings panel's Rotate slider is gone, since the knob on the figure does that job. The row keeps the degree box, +90° and Reset.
+
+**Cleaner turned labels.** When turning a figure would put an upright label on a line, or on another label, it moves the shortest distance to a clear spot. This applies to the polygons too.
+
+---
+
 ## Build 2026-12-18e
 *Tester feedback, 2026-12-18 (6.1 homework, figure ideas) · commit d34caea*
 
