@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18i
-*Tester feedback 2026-12-18 (5.1 spiral review) · commit (pending)*
+*Tester feedback 2026-12-18 (5.1 spiral review) · commit 02cec17*
 
 - **Tall parentheses around fractions.** In 44000(½)ᵗ, the ( ) now grow to the fraction's height and never split from it across a line. This changes only how it looks: saved files keep ordinary ( ). It updates when you leave the box.
 - **(1/2) typed whole** and followed by a space now stacks inside its parentheses. (and/or) is left alone.
