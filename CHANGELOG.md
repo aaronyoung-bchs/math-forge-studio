@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18l
-*Roadmap Step 10.5 · commit (pending)*
+*Roadmap Step 10.5 · commit 19453b2*
 
 **Behind the scenes: the code is now split into a shared engine and apps.** Nothing changes on screen.
 - `src/core/` holds what every future app will share: math typing, the question and figure model, the `.mathforge` format, every figure, the figure editor and dragging. `src/anvil/` is the worksheet app, and `src/present/` is present mode.
