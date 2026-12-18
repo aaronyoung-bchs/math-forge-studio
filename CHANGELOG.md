@@ -8,6 +8,17 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-18e
+*Tester feedback, 2026-12-18 (6.1 homework, figure ideas) · commit (pending)*
+
+**New: rotate a shape by dragging.** While a triangle, quadrilateral, regular or irregular polygon has its settings open, a round ↻ knob sits in the figure's top-right corner. Drag it around the figure to turn it, in 5° steps. Labels stay upright, and the Rotate box in the panel follows. The knob never prints. Undo puts the old angle back.
+
+**New: click a label to rename it.** Click any vertex name, side length or angle label on a figure and a small box opens right on it. Type the new name, then press Enter or click away; Esc cancels. It changes the same setting as the matching box in the figure settings, and shortcuts such as `deg` → ° work in it. Undo puts the old name back. Labels the app works out itself (axis numbers, tree outcomes) show a note pointing to the settings instead.
+- The bowtie, nested and shared-side similar-triangle figures now have **Vertex names** boxes in their settings. Their letters were fixed at A–E before.
+- Quadrilateral, circle, segment-addition, angle-addition and parallel-line names, which had no settings box, can be renamed by clicking them.
+
+---
+
 ## Build 2026-12-18d
 *Tester feedback, 2026-12-18 (6.1 homework, triangle shortcut) · commit 9e00f56*
 

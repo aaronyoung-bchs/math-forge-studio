@@ -760,6 +760,16 @@
       }
     }
 
+    function setSimVertexName(figId, key, k, val) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      if (!d[key] || typeof d[key] !== 'object') d[key] = {};
+      d[key][k] = String(val).slice(0, 6);
+      refreshDiagramSVG(figId);
+      persistWorksheetToStorage();
+    }
+
     function handleDiagramInput(figId, key, inputEl) {
       let val = inputEl.value;
       const replaced = val

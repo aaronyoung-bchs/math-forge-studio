@@ -494,13 +494,121 @@
       closeFigurePanel();
     });
 
+    /*
+     * CLICK A LABEL TO RENAME IT (feedback 2026-12-18)
+     * Clicking a label on a figure opens a small box right on the label. It edits the same setting as the matching label
+     * box in the figure's settings: those boxes are drawn off-screen and the one showing this text is used, so this works
+     * for every figure type without a list of label names. Enter or clicking away keeps the change; Esc puts it back.
+     */
+    let labelRename = null;
+
+    document.addEventListener('click', (e) => {
+      if (e.detail > 1 || labelRename || performance.now() - lastSVGDragEndAt < 300) return;
+      const host = e.target && e.target.closest ? e.target.closest('[id^="svg-host-"]') : null;
+      if (!host || e.target.closest('.cursor-move, .rot-knob')) return;
+      const svg = host.querySelector('svg');
+      if (!svg) return;
+      const texts = [...svg.querySelectorAll('text')].filter(t => !t.closest('.rot-knob') && t.textContent.trim());
+      // Labels may let clicks pass through to the drawing, so find the one under the pointer by position
+      const hit = texts.find(t => {
+        const r = t.getBoundingClientRect();
+        return r.width && e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 3 && e.clientY <= r.bottom + 3;
+      });
+      if (hit) openLabelRename(host.id.slice('svg-host-'.length), hit, texts);
+    });
+
+    // Point names some figures store but show no settings box for: [key, index or letter or null, default]
+    function figureNameSlots(d) {
+      const arr = (key, defs) => defs.map((def, i) => [key, i, def]);
+      const t = d.shapeType;
+      if (t === 'quadrilateral') return ['qA', 'qB', 'qC', 'qD'].map((k, i) => [k, null, 'ABCD'[i]]);
+      if (t === 'circle') return [['cCenter', null, 'O'], ['cA', null, 'A'], ['cB', null, 'B'], ['cC', null, 'C']];
+      if (t === 'segaddition') return arr('saPoints', (d.saPoints || []).map(() => ''));
+      if (t === 'angleaddition') return [['aaVertex', null, 'O'], ...arr('aaRays', (d.aaRays || []).map(() => ''))];
+      if (t === 'transversal') return [...arr('plLabels', (d.plLabels || []).map(() => '')), ...arr('trLabels', (d.trLabels || []).map(() => ''))];
+      if (t === 'simcong' && (d.simMode || 'bowtie') === 'sbs') return [...arr('sbsLabels1', ['A', 'B', 'C', 'D']), ...arr('sbsLabels2', ['D', 'E', 'F', 'G'])];
+      return [];
+    }
+
+    // A stand-in for a settings box, so a stored name renames the same way a box does
+    function nameSlotBox(figId, [key, idx, def]) {
+      const ref = findFigure(figId);
+      const d = ref.fig.diagram;
+      const cur = idx === null ? d[key] : (d[key] || [])[idx];
+      const box = { value: String(cur != null && cur !== '' ? cur : def), placeholder: '' };
+      box.oninput = () => {
+        const v = String(box.value).slice(0, 8);
+        if (idx === null) d[key] = v;
+        else { if (!Array.isArray(d[key])) d[key] = []; d[key][idx] = v; }
+        refreshDiagramSVG(figId);
+      };
+      return box;
+    }
+
+    function openLabelRename(figId, hit, texts) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const shown = hit.textContent.trim();
+      const holder = document.createElement('div');
+      try { holder.innerHTML = safeDiagramControlsHTML(ref.prob, ref.fig); } catch (err) { return; }
+      const boxes = [...holder.querySelectorAll('input')].filter(inp => (!inp.type || inp.type === 'text') && (inp.getAttribute('oninput') || inp.getAttribute('onchange')));
+      const same = s => String(s || '').trim();
+      let matches = boxes.filter(inp => same(inp.value) === shown || (!same(inp.value) && same(inp.placeholder) === shown) || (same(inp.value) && same(inp.value) + '°' === shown));
+      if (!matches.length) matches = figureNameSlots(ref.fig.diagram).map(slot => nameSlotBox(figId, slot)).filter(b => same(b.value) === shown);
+      if (!matches.length) {
+        // Axis numbers and other worked-out labels come from the figure's settings, not a name
+        showToast('This label comes from the figure settings. Double-click the figure to open them.');
+        return;
+      }
+      // Two labels can show the same text: the 2nd one on the figure goes with the 2nd matching box
+      const nth = texts.filter(t => t.textContent.trim() === shown).indexOf(hit);
+      const box = matches[Math.max(0, Math.min(nth, matches.length - 1))];
+      const original = box.value;
+      pushUndoState();   // Undo puts the old name back
+      const r = hit.getBoundingClientRect();
+      const wrap = document.createElement('div');
+      wrap.setAttribute('data-fig-controls', 'true');   // label shortcuts (tri ABC, deg, pi) work in it too
+      wrap.className = 'no-print fixed z-50';
+      wrap.style.left = Math.max(4, r.left + r.width / 2 - 55) + 'px';
+      wrap.style.top = Math.max(4, r.top - 6) + 'px';
+      wrap.innerHTML = `<input type="text" aria-label="Rename label" class="w-[110px] bg-white border-2 border-indigo-500 rounded-md px-1.5 py-0.5 text-sm font-semibold text-slate-900 shadow-lg focus:outline-none" />`;
+      document.body.appendChild(wrap);
+      const input = wrap.querySelector('input');
+      input.value = original || shown;
+      const send = (kind) => {
+        box.value = input.value;
+        const h = kind === 'input' ? box.oninput : box.onchange;
+        if (h) h.call(box, new Event(kind));
+        if (kind === 'input' && box.value !== input.value) input.value = box.value;   // the box's own replacements (deg → °)
+      };
+      labelRename = { figId, close: (keep) => {
+        if (!labelRename) return;
+        labelRename = null;
+        if (!keep || input.value === (original || shown)) undoStack.pop();   // nothing changed, so no undo step
+        if (!keep) { input.value = original; send('input'); }
+        if (box.onchange) send('change');
+        wrap.remove();
+        const now = findFigure(figId);
+        if (now) renderProblem(now.prob.id);   // redraw the card and the settings panel with the new name, and save
+        logAction(`label renamed on ${describeArg(figId)}${keep ? '' : ' (cancelled)'}`);
+      } };
+      input.addEventListener('input', () => send('input'));
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); labelRename && labelRename.close(true); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); labelRename && labelRename.close(false); }
+      });
+      input.addEventListener('blur', () => { setTimeout(() => labelRename && labelRename.close(true), 0); });
+      input.focus();
+      input.select();
+    }
+
     // One figure box: the drawing plus its Edit / Copy PNG / Remove buttons.
     // compact (matching items, Step 3.3): a smaller drawing and only Edit / Remove.
     function renderFigureBoxHTML(fig, opts) {
       const o = opts || {};
       return `
           <div class="figure-box ${o.compact ? 'figure-box-compact' : ''} border ${o.highlight ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200'} rounded-lg bg-white ${o.compact ? 'p-1' : 'p-2'} flex flex-col items-center min-w-0">
-            <div id="svg-host-${fig.id}" class="w-full flex justify-center" ondblclick="toggleDiagramControls('${fig.id}')" title="Double-click figure to toggle editor">
+            <div id="svg-host-${fig.id}" class="w-full flex justify-center" ondblclick="if (!labelRename) toggleDiagramControls('${fig.id}')" title="Click a label to rename it. Double-click the figure to open its settings.">
               ${generateGeometrySVG(fig.diagram, fig.id)}
             </div>
             <div class="no-print w-full pt-1.5 mt-1 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">

@@ -4,6 +4,7 @@
      * ============================================================================
      */
     let activeSVGDrag = null;
+    let lastSVGDragEndAt = 0;
 
     function getRawSVGPoint(evt, svgEl) {
       if (!svgEl) return null;
@@ -57,6 +58,36 @@
       }
     }
 
+    // Feedback 2026-12-18: turn a polygon figure by dragging its ↻ knob around the figure's middle.
+    // The angle follows the pointer (counterclockwise is positive, like the Rotate setting) in 5° steps.
+    function startRotateDrag(evt, figId) {
+      const svgEl = evt.currentTarget.ownerSVGElement;
+      const ref = findFigure(figId);
+      if (!svgEl || !ref) return;
+      const vb = svgEl.viewBox.baseVal;
+      if (vb && vb.width) ref.fig.diagram.polyVB = [vb.x, vb.y, vb.width, vb.height];   // the box holds still while turning
+      pushUndoState();   // Undo puts the old angle back
+      startSVGDrag(evt, figId, '__rotate');
+      const p = outerSVGPoint(evt, svgEl);
+      activeSVGDrag.startRot = Number(ref.fig.diagram.figRotate) || 0;
+      activeSVGDrag.startAngle = p ? pivotAngle(p) : 0;
+      activeSVGDrag.startedAt = performance.now();
+    }
+
+    function outerSVGPoint(evt, svgEl) {
+      const src = evt.touches && evt.touches.length ? evt.touches[0] : evt;
+      const ctm = svgEl.getScreenCTM();
+      if (!ctm) return null;
+      const pt = svgEl.createSVGPoint();
+      pt.x = src.clientX;
+      pt.y = src.clientY;
+      return pt.matrixTransform(ctm.inverse());
+    }
+
+    function pivotAngle(p) {
+      return Math.atan2(-(p.y - POLY_PIVOT.y), p.x - POLY_PIVOT.x) * 180 / Math.PI;
+    }
+
     function getSVGCoordsFromEvent(evt, svgEl, grabOffsetX = 0, grabOffsetY = 0) {
       const rawPt = getRawSVGPoint(evt, svgEl);
       if (!rawPt) return null;
@@ -79,6 +110,16 @@
       const { figId, handleKey, grabOffsetX, grabOffsetY } = activeSVGDrag;
       const ref = findFigure(figId);
       if (!ref) return;
+      if (handleKey === '__rotate') {
+        const svgEl = document.querySelector(`#svg-host-${figId} svg`);
+        const p = svgEl ? outerSVGPoint(evt, svgEl) : null;
+        if (!p) return;
+        activeSVGDrag.moves = (activeSVGDrag.moves || 0) + 1;
+        const raw = activeSVGDrag.startRot + pivotAngle(p) - activeSVGDrag.startAngle;
+        ref.fig.diagram.figRotate = ((Math.round(raw / 5) * 5) % 360 + 360) % 360;
+        refreshDiagramSVG(figId);
+        return;
+      }
       const liveSvgEl = document.querySelector(`#svg-host-${figId} svg`);
       const pt = liveSvgEl ? getSVGCoordsFromEvent(evt, liveSvgEl, grabOffsetX, grabOffsetY) : null;
       if (!pt) {
@@ -436,8 +477,10 @@
 
     function endSVGDrag() {
       if (!activeSVGDrag) return;
-      const { figId, releaseTouch } = activeSVGDrag;
+      const { figId, releaseTouch, handleKey } = activeSVGDrag;
+      const rotStartAngle = activeSVGDrag.startRot;
       if (releaseTouch) releaseTouch();
+      lastSVGDragEndAt = performance.now();   // the click that ends a drag must not open a label rename
       activeSVGDrag = null;
       // Draw the final position now instead of waiting for the next frame
       if (dragRedrawFrame !== null) {
@@ -448,7 +491,10 @@
       const ref = findFigure(figId);
       const endedType = ref ? ref.fig.diagram.shapeType : '';
       // The unit circle's editor shows the angle and the automatic labels, so it redraws too (Step 8.1)
-      if (endedType === 'coordplane' || endedType === 'numberline' || (endedType === 'circle' && ref.fig.diagram.circlePreset === 'unit') || endedType === 'linesrays') {
+      if (handleKey === '__rotate' && ref && (Number(ref.fig.diagram.figRotate) || 0) === rotStartAngle) undoStack.pop();   // no turn, no undo step
+      if (handleKey === '__rotate' && ref) {
+        renderProblem(ref.prob.id);   // the box refits the turned figure, and the Rotate setting shows the new angle
+      } else if (endedType === 'coordplane' || endedType === 'numberline' || (endedType === 'circle' && ref.fig.diagram.circlePreset === 'unit') || endedType === 'linesrays') {
         renderProblem(ref.prob.id);
       } else if (endedType === 'angleaddition') {
         refreshDiagramSVG(figId);

@@ -66,7 +66,10 @@
       if (n < 3 || !svg) return svg;
       const rot = (((Number(d.figRotate) || 0) % 360) + 360) % 360;
       const exts = polygonExteriorList(d, n);
-      if (!rot && !exts.length) return svg;
+      // Feedback 2026-12-18: a ↻ knob for turning the figure by dragging, shown while its settings are open
+      const figRef = probId ? findFigure(probId) : null;
+      const showKnob = !!(figRef && figRef.fig.open);
+      if (!rot && !exts.length && !showKnob) return svg;
       const font = 'font-family="STIX Two Text, Georgia, serif"';
       const unit = (p, q) => { const L = Math.hypot(q.x - p.x, q.y - p.y) || 1; return { x: (q.x - p.x) / L, y: (q.y - p.y) / L }; };
 
@@ -158,6 +161,10 @@
         if (y1 - y0 < 185) { const g = (185 - (y1 - y0)) / 2; y0 -= g; y1 += g; }
         vb = [x0, y0, x1 - x0, y1 - y0].map(v => Math.round(v * 10) / 10);
         if (probId) d.polyVB = vb;
+      }
+      if (showKnob) {
+        const kx = vb[0] + vb[2] - 15, ky = vb[1] + 15;
+        inner += `<g class="no-print rot-knob" style="cursor:grab" onmousedown="startRotateDrag(event, '${probId}')" ontouchstart="startRotateDrag(event, '${probId}')"><title>Drag to rotate (${rot}°)</title><circle cx="${kx}" cy="${ky}" r="11" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.4"/><path d="M ${kx + 5.5} ${ky - 1.5} A 5.8 5.8 0 1 1 ${kx + 1.5} ${ky - 5.6}" fill="none" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round"/><path d="M ${kx + 0.2} ${ky - 8.6} L ${kx + 3.6} ${ky - 5.4} L ${kx - 0.4} ${ky - 3.4} Z" fill="#4f46e5"/></g>`;
       }
       const head = svg.slice(0, open)
         .replace(/viewBox="[^"]*"/, `viewBox="${vb.join(' ')}" data-frame="280x185"`)

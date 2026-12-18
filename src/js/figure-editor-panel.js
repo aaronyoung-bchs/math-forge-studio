@@ -540,10 +540,16 @@
       } else if (st === 'simcong') {
         const sm = d.simMode || 'bowtie';
         let modeInputs = '';
+        // Vertex names for the bowtie, nested and shared-side figures (feedback 2026-12-18: rename by clicking a label)
+        const simNames = (key, letters) => {
+          const cur = d[key] || {};
+          return `<div class="text-[10px] font-semibold text-slate-500 mb-0.5">Vertex names</div><div class="flex gap-1 mb-2">${letters.split('').map(k => `<input data-diag-input="true" aria-label="Vertex ${k}" value="${escapeXML(cur[k] != null ? cur[k] : k)}" oninput="setSimVertexName('${id}', '${key}', '${k}', this.value)" class="w-10 bg-white border border-slate-300 rounded px-1 py-1 text-xs text-center font-bold"/>`).join('')}</div>`;
+        };
 
         if (sm === 'bowtie') {
           const s = d.btSides || {};
           modeInputs = `
+            ${simNames('btLabels', 'ABCDE')}
             <div class="grid grid-cols-3 gap-2 mb-2">
               <div><label class="block text-[10px] font-semibold text-slate-500">Top Base (AB)</label><input value="${escapeXML(s.AB || '')}" oninput="figState('${id}').btSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
               <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Base (DE)</label><input value="${escapeXML(s.DE || '')}" oninput="figState('${id}').btSides.DE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-xs"/></div>
@@ -558,6 +564,7 @@
         } else if (sm === 'nested') {
           const s = d.nstSides || {};
           modeInputs = `
+            ${simNames('nstLabels', 'ABCDE')}
             <div class="grid grid-cols-3 gap-2 mb-2">
               <div><label class="block text-[10px] font-semibold text-slate-500">Left Parts (AD / DB)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="figState('${id}').nstSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="DB" value="${escapeXML(s.DB || '')}" oninput="figState('${id}').nstSides.DB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
               <div><label class="block text-[10px] font-semibold text-slate-500">Right Parts (AE / EC)</label><div class="flex gap-1"><input placeholder="AE" value="${escapeXML(s.AE || '')}" oninput="figState('${id}').nstSides.AE = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="EC" value="${escapeXML(s.EC || '')}" oninput="figState('${id}').nstSides.EC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
@@ -571,6 +578,7 @@
         } else if (sm === 'shared') {
           const s = d.shSides || {};
           modeInputs = `
+            ${simNames('shLabels', 'ABCD')}
             <div class="grid grid-cols-3 gap-2 mb-2">
               <div><label class="block text-[10px] font-semibold text-slate-500">Top Sides (AB / BC)</label><div class="flex gap-1"><input placeholder="AB" value="${escapeXML(s.AB || '')}" oninput="figState('${id}').shSides.AB = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="BC" value="${escapeXML(s.BC || '')}" oninput="figState('${id}').shSides.BC = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
               <div><label class="block text-[10px] font-semibold text-slate-500">Bottom Sides (AD / CD)</label><div class="flex gap-1"><input placeholder="AD" value="${escapeXML(s.AD || '')}" oninput="figState('${id}').shSides.AD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/><input placeholder="CD" value="${escapeXML(s.CD || '')}" oninput="figState('${id}').shSides.CD = this.value; refreshDiagramSVG('${id}');" class="w-full bg-white border border-slate-300 rounded px-1 py-1 text-xs"/></div></div>
