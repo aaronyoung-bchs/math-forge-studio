@@ -310,6 +310,35 @@
     #problems-list.md\:grid-cols-2 .fig-beside-fig { width: 100%; }
     .fig-beside .problem-editable-box { min-height: 0; }
 
+        /* Figure side panel (Aaron 2026-12-18): docked on the right on wide screens, the worksheet moves over to make room */
+    #figure-panel {
+      right: 12px;
+      top: var(--fig-panel-top, 120px);
+      bottom: 12px;
+      width: 400px;
+      border-radius: 0.75rem;
+    }
+    @media (min-width: 900px) {
+      body.fig-panel-open #workspace-container { padding-right: 424px; }
+    }
+    /* Narrow screens: a sheet across the bottom half */
+    @media (max-width: 899px) {
+      #figure-panel {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        top: auto;
+        width: auto;
+        height: 52vh;
+        border-radius: 0.75rem 0.75rem 0 0;
+      }
+      body.fig-panel-open #workspace-container { padding-bottom: 54vh; }
+      /* Opening a figure scrolls it into view above the sheet */
+      body.fig-panel-open [id^="svg-host-"] { scroll-margin-bottom: 55vh; }
+    }
+    /* ...and below the sticky toolbars */
+    [id^="svg-host-"] { scroll-margin-top: 120px; }
+
         /* Print Stylesheet: Crisp Academic Worksheet Output */
     /* Drag handles: a finger on a handle drags it instead of scrolling the page */
     svg .cursor-move { touch-action: none; }

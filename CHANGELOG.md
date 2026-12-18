@@ -8,6 +8,17 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-18c
+*Aaron's suggestion, 2026-12-18 (figure editing) · commit (pending)*
+
+**New.**
+- **Figure settings open in a side panel.** Click **Edit Figure** (or double-click a figure) and its settings open in a panel on the right, instead of stretching the worksheet open. The figure stays in its place, outlined in blue, and changes as you edit. The worksheet slides left to make room, and the panel starts under the toolbars so Print and Feedback stay reachable. On a narrow screen the panel is a sheet across the bottom half, and the figure scrolls up above it.
+- The panel's title says which figure it is ("Question 3, part (b)" or "Question 5, choice B"). Close it with **Done** or **Esc**. Opening another figure switches the panel to that one.
+- **Tab** in the panel saves the box and moves to the next one. Before, saving a box redrew the settings and the cursor was lost.
+- A figure placed beside the text now stays beside it while you edit.
+
+---
+
 ## Build 2026-12-18b
 *Aaron's suggestions, 2026-12-18 (fitting more on a page) · commit 7da6fbb*
 

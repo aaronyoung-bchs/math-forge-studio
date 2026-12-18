@@ -111,11 +111,7 @@
               const sideFigs = side => pair[side + 'Figures'] || [];
               const matchFigHTML = side => sideFigs(side).map(f => `<div class="match-fig shrink-0">${renderFigureBoxHTML(f, { compact: true, highlight: f.open })}</div>`).join('');
               const matchFigButton = side => sideFigs(side).length ? '' : `<button type="button" onclick="addFigureToMatchItem('${id}', ${idx}, '${side}')" title="Add a figure to ${side === 'left' ? 'item ' + (idx + 1) : 'choice ' + letter}" class="no-print shrink-0 text-[10px] font-semibold text-slate-400 hover:text-indigo-700 border border-transparent hover:border-slate-200 rounded px-1 py-0.5 cursor-pointer">+ Fig</button>`;
-              const openEditors = ['left', 'right'].flatMap(side => sideFigs(side).filter(f => f.open).map(f => `
-                  <div class="no-print col-span-12">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-1">Editing the figure for ${side === 'left' ? 'item ' + (idx + 1) : 'choice ' + letter}</div>
-                    ${renderDiagramControlsHTML(prob, f)}
-                  </div>`)).join('');
+              const openEditors = '';   // Aaron 2026-12-18: figure settings open in the side panel
               return `
                 <div class="grid grid-cols-12 items-center gap-2">
                   <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex flex-wrap items-center gap-2">
@@ -359,8 +355,10 @@
       const container = document.getElementById('problems-list');
       if (!container) return;
 
+      enforceSingleOpenFigure();
       container.innerHTML = problems.map((prob, index) => safeProblemCardHTML(prob, index)).join('');
       refreshDirectionsPrintState();
+      refreshFigurePanel();
 
       // Every state change ends in a re-render, so saving here guarantees nothing is lost on refresh
       persistWorksheetToStorage();
@@ -371,11 +369,130 @@
       const index = problems.findIndex(p => p.id === probId);
       const card = document.querySelector(`[data-card-prob-id="${probId}"]`);
       if (index === -1 || !card) { renderProblems(); return; }
+      // Opening a figure here closed one in another question: redraw everything so that question's highlight goes too
+      if (enforceSingleOpenFigure().some(id => id !== probId)) { renderProblems(); return; }
       const holder = document.createElement('div');
       holder.innerHTML = safeProblemCardHTML(problems[index], index).trim();
       card.replaceWith(holder.firstElementChild);
+      refreshFigurePanel();
       persistWorksheetToStorage();
     }
+
+    /*
+     * FIGURE SIDE PANEL (Aaron 2026-12-18)
+     * A figure's settings open in one panel docked on the right (a sheet at the bottom on narrow screens) instead of
+     * inside the worksheet. The figure stays in place, highlighted, and changes as you edit. One figure is open at a time.
+     */
+    let panelFigId = null;
+    let preferredOpenFigId = null;   // set when a figure's Edit button is clicked
+
+    // Keep one figure open. When a second one opens, the newer one wins. Returns the ids of questions that changed.
+    function enforceSingleOpenFigure() {
+      const open = [];
+      problems.forEach(p => figureLists(p).forEach(o => o.list.forEach(f => { if (f.open) open.push({ f, p }); })));
+      if (open.length <= 1) { panelFigId = open.length ? open[0].f.id : null; return []; }
+      const keep = open.find(o => o.f.id === preferredOpenFigId) || open.find(o => o.f.id !== panelFigId) || open[0];
+      const changed = [];
+      open.forEach(o => { if (o !== keep) { o.f.open = false; changed.push(o.p.id); } });
+      panelFigId = keep.f.id;
+      return changed;
+    }
+
+    function refreshFigurePanel() {
+      const panel = document.getElementById('figure-panel');
+      const body = document.getElementById('figure-panel-body');
+      if (!panel || !body) return;
+      const ref = panelFigId ? findFigure(panelFigId) : null;
+      if (!ref || !ref.fig.open) {
+        panel.classList.add('hidden');
+        document.body.classList.remove('fig-panel-open');
+        body.innerHTML = '';
+        panel.removeAttribute('data-fig-id');
+        return;
+      }
+      const sameFig = panel.getAttribute('data-fig-id') === ref.fig.id;
+      const scroll = sameFig ? body.scrollTop : 0;
+      // Saving a box redraws the panel. Send the cursor where the teacher was going: the box clicked (panelGoTo, set on
+      // pointerdown) or the next box (set by Tab). Otherwise back into the box it was in.
+      const active = document.activeElement && body.contains(document.activeElement) ? document.activeElement : null;
+      const activeIdx = panelGoTo >= 0 ? panelGoTo : (active ? panelFocusables().indexOf(active) : -1);
+      const caret = panelGoTo < 0 && active && typeof active.selectionStart === 'number' ? active.selectionStart : null;
+      panelGoTo = -1;
+      const num = questionNumber(ref.prob);
+      const where = ref.partIndex >= 0 ? `, part ${ref.label}` : (ref.side ? `, ${ref.label}` : '');
+      const many = ref.list.length > 1 ? ` · figure ${ref.index + 1} of ${ref.list.length}` : '';
+      document.getElementById('figure-panel-title').textContent = `Question ${num}${where}${many}`;
+      body.innerHTML = safeDiagramControlsHTML(ref.prob, ref.fig);
+      body.scrollTop = scroll;
+      if (sameFig && activeIdx >= 0) {
+        const again = panelFocusables()[activeIdx];
+        if (again) {
+          again.focus({ preventScroll: true });
+          if (caret !== null && typeof again.setSelectionRange === 'function') { try { again.setSelectionRange(caret, caret); } catch (e) { /* not a text box */ } }
+          else if (typeof again.select === 'function' && /^(text|number)$/.test(again.type)) again.select();
+        }
+      }
+      panel.setAttribute('data-fig-id', ref.fig.id);
+      positionFigurePanel();
+      panel.classList.remove('hidden');
+      document.body.classList.add('fig-panel-open');
+    }
+
+    // The panel starts just under the sticky toolbars, so it never covers Print or Feedback
+    function positionFigurePanel() {
+      const panel = document.getElementById('figure-panel');
+      const bars = document.querySelector('section.sticky');
+      if (!panel) return;
+      const top = bars ? Math.max(8, Math.round(bars.getBoundingClientRect().bottom) + 8) : 8;
+      panel.style.setProperty('--fig-panel-top', top + 'px');
+    }
+    window.addEventListener('resize', positionFigurePanel);
+
+    let panelGoTo = -1;
+    function panelFocusables() {
+      const body = document.getElementById('figure-panel-body');
+      return body ? [...body.querySelectorAll('input, select, textarea, button, [contenteditable="true"]')].filter(el => !el.disabled) : [];
+    }
+
+    // Clicking another box while one has an unsaved change: remember which, since saving redraws the panel
+    document.addEventListener('pointerdown', (e) => {
+      const body = document.getElementById('figure-panel-body');
+      if (!body || !body.contains(e.target)) return;
+      const el = e.target.closest('input, select, textarea, button, [contenteditable="true"]');
+      const active = document.activeElement;
+      if (el && active && active !== el && body.contains(active) && active.onchange) panelGoTo = panelFocusables().indexOf(el);
+    }, true);
+
+    // Tab out of a changed box: save it, then go to the next box in the redrawn panel
+    document.addEventListener('keydown', (e) => {
+      const body = document.getElementById('figure-panel-body');
+      const t = e.target;
+      if (e.key !== 'Tab' || !body || !body.contains(t) || t.tagName !== 'INPUT' || !/^(text|number)$/.test(t.type) || !t.onchange) return;
+      const list = panelFocusables();
+      const idx = list.indexOf(t);
+      const next = idx + (e.shiftKey ? -1 : 1);
+      if (idx < 0 || next < 0 || next >= list.length) return;
+      e.preventDefault();
+      const handler = t.onchange;
+      t.onchange = null;               // so leaving the box doesn't save it a second time
+      panelGoTo = next;
+      handler.call(t, new Event('change'));
+      if (panelGoTo === next) {        // nothing redrew the panel: move on in place
+        panelGoTo = -1;
+        list[next].focus();
+        if (typeof list[next].select === 'function' && /^(text|number)$/.test(list[next].type)) list[next].select();
+      }
+    }, true);
+
+    function closeFigurePanel() {
+      if (panelFigId) toggleDiagramControls(panelFigId);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !panelFigId || (typeof slashState !== 'undefined' && slashState.open)) return;
+      if (document.getElementById('figure-panel')?.classList.contains('hidden')) return;
+      closeFigurePanel();
+    });
 
     // One figure box: the drawing plus its Edit / Copy PNG / Remove buttons.
     // compact (matching items, Step 3.3): a smaller drawing and only Edit / Remove.
@@ -416,15 +533,14 @@
 
     function renderFigureListHTML(prob, figs) {
       const many = figs.length > 1;
-      const figureBoxHTML = (fig, i) => renderFigureBoxHTML(fig, { highlight: many && fig.open, editLabel: many ? `Edit Figure ${i + 1}` : 'Edit Figure' });
+      const figureBoxHTML = (fig, i) => renderFigureBoxHTML(fig, { highlight: fig.open, editLabel: many ? `Edit Figure ${i + 1}` : 'Edit Figure' });
       let diagramSection = '';
       if (figs.length === 1) {
         // One figure: the figure with its editor beside it (wide pages) or below it
         const fig = figs[0];
         diagramSection = `
-        <div class="mt-3 flex flex-col ${worksheetColumns === 2 ? '' : 'md:flex-row'} items-start gap-3" data-figure-id="${fig.id}">
+        <div class="mt-3 flex flex-col items-start gap-3" data-figure-id="${fig.id}">
           ${figureBoxHTML(fig, 0)}
-          ${fig.open ? safeDiagramControlsHTML(prob, fig) : ''}
         </div>`;
       } else if (many) {
         // Several figures (Step 3.1): side by side, shrunk to fit, wrapping onto new rows when they don't fit.
@@ -432,12 +548,7 @@
         diagramSection = `
         <div class="figure-row mt-3 grid gap-3 items-start" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
           ${figs.map((fig, i) => `<div data-figure-id="${fig.id}" class="min-w-0">${figureBoxHTML(fig, i)}</div>`).join('')}
-        </div>
-        ${figs.map((fig, i) => fig.open ? `
-        <div class="no-print mt-2">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-1">Editing figure ${i + 1} of ${figs.length}</div>
-          ${safeDiagramControlsHTML(prob, fig)}
-        </div>` : '').join('')}`;
+        </div>`;
       }
       return diagramSection;
     }
@@ -488,13 +599,13 @@
         const hasFigure = figs.length > 0;
         // Aaron 2026-12-18: one figure can sit beside the question text (while its settings are open it goes back below)
         const canBeside = figs.length === 1;
-        const beside = canBeside && prob.figPlace === 'beside' && !figs[0].open;
+        const beside = canBeside && prob.figPlace === 'beside';
         const diagramSection = beside ? '' : renderFigureListHTML(prob, figs);
         const promptHTML = `<div contenteditable="true" data-rich-editable="true" data-prob-id="${prob.id}" data-field="questionHTML" data-placeholder="Type prompt or '/' for figures & templates..." oninput="handleSmartAutoFormat(this, event)" class="problem-editable-box math-doc text-[17px] text-slate-900 min-h-[36px] rounded-lg px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-400 focus:bg-indigo-50/20 transition">${prob.questionHTML}</div>`;
         const topBlock = beside ? `
                 <div class="fig-beside flex items-start gap-3">
                   <div class="flex-1 min-w-0">${promptHTML}${renderPromptImagesHTML(prob)}</div>
-                  <div class="fig-beside-fig shrink-0 w-[44%] min-w-[170px]" data-figure-id="${figs[0].id}">${renderFigureBoxHTML(figs[0], {})}</div>
+                  <div class="fig-beside-fig shrink-0 w-[44%] min-w-[170px]" data-figure-id="${figs[0].id}">${renderFigureBoxHTML(figs[0], { highlight: figs[0].open })}</div>
                 </div>` : `${promptHTML}
                 ${renderPromptImagesHTML(prob)}`;
 
@@ -588,6 +699,7 @@
       }
 
       const restored = loadWorksheetFromStorage();
+      problems.forEach(p => closeFiguresInProblem(p));   // a new visit starts with the figure panel closed
       if (restored) {
         activeProblemId = (problems.find(p => !isSection(p)) || problems[0]).id;
         applyWorksheetColumnsUI();

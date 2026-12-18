@@ -35,9 +35,8 @@
       if (!prob || isSection(prob)) return;
       commitChange(probId, () => {
         prob.figPlace = prob.figPlace === 'beside' ? 'below' : 'beside';
-        if (prob.figPlace === 'beside') closeFiguresInProblem(prob);
       });
-      showToast(prob.figPlace === 'beside' ? 'Figure beside the text. Open Edit Figure and it moves below until you click Done.' : 'Figure below the text');
+      showToast(prob.figPlace === 'beside' ? 'Figure beside the text' : 'Figure below the text');
     }
 
     function duplicateProblem(probId) {
@@ -497,7 +496,10 @@
       const ref = findFigure(figId);
       if (!ref) return;
       ref.fig.open = !ref.fig.open;
+      if (ref.fig.open) preferredOpenFigId = figId;   // the newly opened figure wins over any other open one
       renderProblem(ref.prob.id);
+      // Bring the figure into view beside the panel, so its changes can be watched
+      if (ref.fig.open) document.getElementById(`svg-host-${figId}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     // Where a palette or / insert should go: the part (Step 3.2) or matching item (Step 3.3) the cursor was last in,
