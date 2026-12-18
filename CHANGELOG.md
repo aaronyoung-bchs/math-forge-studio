@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18j
-*Tester feedback 2026-12-18 (present mode layouts) · commit (pending)*
+*Tester feedback 2026-12-18 (present mode layouts) · commit b93f9ba*
 
 **Present mode slide layouts.** Press **L**, or click **Layout** in the bottom bar, to change how a slide's questions are arranged. Your choice is remembered on this device, separately for 2 and 3 per slide.
 - **3 per slide:** 2 + 1 wide (the default: two on top, the third across the bottom), 1 wide + 2, 1 tall + 2 (the first down the left side, two stacked on the right), or in a row.
