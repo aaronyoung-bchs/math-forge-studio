@@ -346,8 +346,12 @@
         return;
       }
       const simpleFracMatch = before.match(/(?:^|[\s=+(])([A-Za-z0-9.+-]+)\/([A-Za-z0-9.+-]+)\s$/);
-      // Skip ordinary words written with a slash (and/or, km/hr, his/her): two or more letters in a row isn't algebra
-      const looksLikeWords = simpleFracMatch && (/[A-Za-z]{2,}/.test(simpleFracMatch[1]) || /[A-Za-z]{2,}/.test(simpleFracMatch[2]));
+      // Skip ordinary words and unit rates written with a slash (and/or, his/her, km/hr, w/o) but not algebra or
+      // segment names: yv/4, YZ/14 and AB/BC are fractions (feedback 2026-12-18). A side counts as a word when it has
+      // three lowercase letters in a row or is a common two-letter word or unit.
+      const SLASH_WORDS = /^(?:or|of|in|is|on|to|at|an|as|by|it|he|we|us|no|so|up|my|me|do|go|if|be|am|km|hr|mi|cm|mm|ft|kg|lb|oz|yd|ml|gal|qt|pt|mph|sec|min|w|o)$/i;
+      const wordy = (side) => /[a-z]{3,}/.test(side) || SLASH_WORDS.test(side);
+      const looksLikeWords = simpleFracMatch && (wordy(simpleFracMatch[1]) || wordy(simpleFracMatch[2]));
       if (simpleFracMatch && !looksLikeWords) {
         const fullPart = `${simpleFracMatch[1]}/${simpleFracMatch[2]} `;
         replaceTextWithHTML(fullPart.length, createFractionHTML(simpleFracMatch[1], simpleFracMatch[2]) + ' ', 'Formatted stacked fraction');
