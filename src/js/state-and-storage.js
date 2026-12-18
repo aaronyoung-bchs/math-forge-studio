@@ -17,7 +17,7 @@
     // Tester feedback 2026-12-17: general directions under the Name / Date / Period line, saved with the worksheet
     function worksheetDirectionsHTML() {
       const el = document.getElementById('worksheet-directions');
-      return el ? el.innerHTML : '';
+      return el ? (typeof stripFractionParens === 'function' ? stripFractionParens(el.innerHTML) : el.innerHTML) : '';
     }
 
     function setWorksheetDirections(html) {

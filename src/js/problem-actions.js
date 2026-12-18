@@ -760,6 +760,17 @@
       }
     }
 
+    function setFigureNameSlot(figId, key, idx, val) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const v = String(val).slice(0, 8);
+      if (idx === null) d[key] = v;
+      else { if (!Array.isArray(d[key])) d[key] = []; d[key][idx] = v; }
+      refreshDiagramSVG(figId);
+      persistWorksheetToStorage();
+    }
+
     function setSimVertexName(figId, key, k, val) {
       const ref = findFigure(figId);
       if (!ref) return;

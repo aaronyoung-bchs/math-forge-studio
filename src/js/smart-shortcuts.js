@@ -352,6 +352,13 @@
       const SLASH_WORDS = /^(?:or|of|in|is|on|to|at|an|as|by|it|he|we|us|no|so|up|my|me|do|go|if|be|am|km|hr|mi|cm|mm|ft|kg|lb|oz|yd|ml|gal|qt|pt|mph|sec|min|w|o)$/i;
       const wordy = (side) => /[a-z]{3,}/.test(side) || SLASH_WORDS.test(side);
       const looksLikeWords = simpleFracMatch && (wordy(simpleFracMatch[1]) || wordy(simpleFracMatch[2]));
+      // Feedback 2026-12-18: (1/2) typed whole, then a space, stacks inside its parentheses: 44000(1/2) → 44000(½)
+      const wrappedFracMatch = before.match(/(?:^|[^A-Za-z0-9.+\-/])\(([A-Za-z0-9.+-]+)\/([A-Za-z0-9.+-]+)\)\s$/);
+      if (wrappedFracMatch && !wordy(wrappedFracMatch[1]) && !wordy(wrappedFracMatch[2])) {
+        const fullPart = `(${wrappedFracMatch[1]}/${wrappedFracMatch[2]}) `;
+        replaceTextWithHTML(fullPart.length, '(' + createFractionHTML(wrappedFracMatch[1], wrappedFracMatch[2]) + ') ', 'Formatted stacked fraction');
+        return;
+      }
       if (simpleFracMatch && !looksLikeWords) {
         const fullPart = `${simpleFracMatch[1]}/${simpleFracMatch[2]} `;
         replaceTextWithHTML(fullPart.length, createFractionHTML(simpleFracMatch[1], simpleFracMatch[2]) + ' ', 'Formatted stacked fraction');

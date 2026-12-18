@@ -8,6 +8,16 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-18i
+*Tester feedback 2026-12-18 (5.1 spiral review) · commit (pending)*
+
+- **Tall parentheses around fractions.** In 44000(½)ᵗ, the ( ) now grow to the fraction's height and never split from it across a line. This changes only how it looks: saved files keep ordinary ( ). It updates when you leave the box.
+- **(1/2) typed whole** and followed by a space now stacks inside its parentheses. (and/or) is left alone.
+- **Point names in the figure settings.** Quadrilaterals, circles, segment addition, angle addition, parallel lines and side-by-side similar figures now have a "Point names" row. A name you cleared can be typed back; clear a box to hide that name.
+- **Present mode: 1–4 questions per slide.** Press 1, 2, 3 or 4, or click "Per slide" in the bottom bar. 2 sit side by side, 3 in a row, 4 in a 2 × 2 grid. Groups never run past a section heading. A shows every answer on the slide. The choice is remembered on this device.
+
+---
+
 ## Build 2026-12-18h
 *Roadmap Step 9.1 · commit 5db9355*
 

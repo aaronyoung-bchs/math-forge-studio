@@ -1193,6 +1193,19 @@
       if (['triangle', 'quadrilateral', 'ngon', 'irregular'].includes(st)) specificControls += polygonExtrasControlsHTML(id, d);
       else if (ROTATABLE_TYPES.includes(st)) specificControls += `<div class="mt-2 pt-2 border-t border-slate-200">${rotateControlsHTML(id, d)}</div>`;
 
+      // Feedback 2026-12-18: names stored with no settings box of their own (a quadrilateral's vertices, a circle's points,
+      // ...) get one here, so a name that was cleared can be typed back. Clear a box to hide that name.
+      const nameSlots = figureNameSlots(d);
+      if (nameSlots.length) {
+        specificControls += `<div class="mt-2 pt-2 border-t border-slate-200">
+          <label class="block text-[10px] font-semibold text-slate-500 mb-1">Point names <span class="font-normal text-slate-400">(clear a box to hide that name)</span></label>
+          <div class="flex flex-wrap gap-1">${nameSlots.map(([key, idx, def], n) => {
+            const cur = idx === null ? d[key] : (d[key] || [])[idx];
+            return `<input data-diag-input="true" maxlength="8" aria-label="Point name ${n + 1}" placeholder="${escapeXML(def || '')}" value="${escapeXML(cur == null ? '' : cur)}" oninput="setFigureNameSlot('${id}', '${key}', ${idx === null ? 'null' : idx}, this.value)" class="w-11 text-center bg-white border border-slate-300 rounded px-1 py-1 text-xs"/>`;
+          }).join('')}</div>
+        </div>`;
+      }
+
       return `
         <div data-fig-controls="true" class="no-print flex-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3">
           ${shapeSelector}

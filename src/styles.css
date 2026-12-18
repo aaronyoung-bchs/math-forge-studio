@@ -100,6 +100,16 @@
       display: inline-block;
     }
 
+    /* Feedback 2026-12-18: ( ) around a stacked fraction grow to its height (spans added by growFractionParens) */
+    .math-paren-group { white-space: nowrap; }
+    .math-paren {
+      /* plain inline text, so a line never breaks after ( or before ), the same as ordinary punctuation */
+      font-size: 1.8em;
+      line-height: 0;
+      vertical-align: -0.14em;
+      font-weight: 300;
+    }
+
     /* Feedback 2026-12-17: a fraction in an exponent, like 3^(1/2), is written small and slanted (1/2) at the
        exponent's size and height. As a full stacked fraction it sat on the line and read as "3 and a half". */
     sup .math-frac {
@@ -355,7 +365,7 @@
       display: flex; flex-direction: column;
     }
     #present-viewport { flex: 1; overflow: auto; display: flex; padding: 2vh 0; }
-    #present-stage { width: 760px; margin: auto; pointer-events: none; }
+    #present-stage { width: 760px; flex-shrink: 0; margin: auto; pointer-events: none; }
     #present-bar {
       display: flex; align-items: center; justify-content: center; gap: 0.6rem;
       padding: 0.4rem 0.8rem; font: 600 12px Inter, system-ui, sans-serif; color: #64748b;
@@ -382,6 +392,8 @@
     .present-stage .match-fig ~ .match-text:empty { display: none !important; }
     .present-stage .match-text, .present-stage .mp-part-prompt { border-color: transparent !important; }
     .present-stage .section-card .section-heading { border-bottom-width: 3px; }
+    .present-stage.present-grid { display: grid; column-gap: 48px; row-gap: 36px; align-items: start; }
+    .present-stage .present-cell { min-width: 0; }
     .present-title-slide { text-align: center; padding: 1rem 0; }
     .present-title { font: 700 30px 'STIX Two Text', Georgia, serif; color: #0f172a; margin-bottom: 1rem; }
     .present-directions { font-size: 19px; color: #1e293b; text-align: left; }

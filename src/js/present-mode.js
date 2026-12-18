@@ -7,14 +7,28 @@
      *   Esc : leave (leaving full screen also leaves present mode)
      * A section heading gets its own slide. The worksheet directions, if any, are the first slide.
      * Nothing on screen shows the answer key unless A is pressed; the answer slide is drawn only then.
+     * Feedback 2026-12-18: 1–4 questions per slide (keys 1–4 or the "Per slide" button; remembered on this device).
+     * Questions are grouped in order and a group never runs past a section heading. 2 sit side by side, 3 in a row,
+     * 4 in a 2 × 2 grid.
      */
     let presentState = null;
+    const PRESENT_PER_SLIDE_KEY = 'math_forge_present_per_slide';
 
-    function presentSlides() {
+    function presentPerSlide() {
+      const n = Number(localStorage.getItem(PRESENT_PER_SLIDE_KEY));
+      return n >= 1 && n <= 4 ? n : 1;
+    }
+
+    function presentSlides(perSlide) {
       const slides = [];
       const dir = worksheetDirectionsHTML();
-      if (richHasContent(dir)) slides.push({ kind: 'directions' });
-      problems.forEach((prob, index) => slides.push({ kind: isSection(prob) ? 'section' : 'question', prob, index }));
+      if (richHasContent(dir)) slides.push({ kind: 'directions', items: [] });
+      let group = null;
+      problems.forEach((prob, index) => {
+        if (isSection(prob)) { group = null; slides.push({ kind: 'section', items: [{ prob, index }] }); return; }
+        if (!group || group.items.length >= perSlide) { group = { kind: 'question', items: [] }; slides.push(group); }
+        group.items.push({ prob, index });
+      });
       return slides;
     }
 
@@ -29,7 +43,10 @@
       showAnswerKey = !!withKey;
       activeProblemId = null;
       let html;
-      try { html = renderProblemCardHTML(slide.prob, slide.index); }
+      try {
+        html = slide.items.length === 1 ? renderProblemCardHTML(slide.items[0].prob, slide.items[0].index)
+          : slide.items.map(it => `<div class="present-cell">${renderProblemCardHTML(it.prob, it.index)}</div>`).join('');
+      }
       finally { showAnswerKey = savedKey; activeProblemId = savedActive; }
       // The copy must not share the live figures' ids (drags and redraws look figures up by id) or be editable
       return html
@@ -40,12 +57,13 @@
     function startPresentMode() {
       if (presentState) return;
       if (typeof closeFigurePanel === 'function') closeFigurePanel();
-      const slides = presentSlides();
+      const perSlide = presentPerSlide();
+      const slides = presentSlides(perSlide);
       if (!slides.length) { showToast('Add a question first'); return; }
-      // Start on the question being edited, unless that's the first question (then start at the beginning)
+      // Start on the question being edited, unless that's on the first question slide (then start at the beginning)
       let at = 0;
       if (activeProblemId) {
-        const i = slides.findIndex(s => s.prob && s.prob.id === activeProblemId);
+        const i = presentSlideOf(slides, activeProblemId);
         const firstQ = slides.findIndex(s => s.kind === 'question');
         if (i > firstQ) at = i;
       }
@@ -61,7 +79,8 @@
           <span id="present-count"></span>
           <button type="button" data-present="next" title="Next (→)">›</button>
           <button type="button" data-present="key" id="present-key-btn" title="Show or hide the answer (A)">Answer</button>
-          <span class="present-hint">← → move · A answer · Esc exit</span>
+          <button type="button" data-present="per" id="present-per-btn" title="Questions on each slide: click to change, or press 1, 2, 3 or 4"></button>
+          <span class="present-hint">← → move · A answer · 1–4 per slide · Esc exit</span>
           <button type="button" data-present="exit" title="Leave present mode (Esc)">✕ Exit</button>
         </div>`;
       document.body.appendChild(overlay);
@@ -78,9 +97,10 @@
         if (act === 'prev') presentGo(presentState.at - 1);
         else if (act === 'next') presentGo(presentState.at + 1);
         else if (act === 'key') presentToggleKey();
+        else if (act === 'per') presentSetPerSlide(presentState.perSlide % 4 + 1);
         else if (act === 'exit') stopPresentMode();
       });
-      presentState = { slides, at, showKey: false, wentFullscreen: false };
+      presentState = { slides, at, perSlide, showKey: false, wentFullscreen: false };
       window.addEventListener('resize', presentFit);
       // Full screen if the browser allows it; present mode works in the window too
       const root = document.documentElement;
@@ -112,6 +132,25 @@
       presentDraw();
     }
 
+    function presentSlideOf(slides, probId) {
+      return slides.findIndex(s => s.items.some(it => it.prob.id === probId));
+    }
+
+    // Regroup, keeping the first question now on screen on screen
+    function presentSetPerSlide(n) {
+      if (!presentState || n === presentState.perSlide) return;
+      const cur = presentState.slides[presentState.at];
+      const keepId = cur.items.length ? cur.items[0].prob.id : null;
+      try { localStorage.setItem(PRESENT_PER_SLIDE_KEY, String(n)); } catch (err) {}
+      presentState.perSlide = n;
+      presentState.slides = presentSlides(n);
+      const i = keepId ? presentSlideOf(presentState.slides, keepId) : -1;
+      presentState.at = i >= 0 ? i : Math.min(presentState.at, presentState.slides.length - 1);
+      presentState.showKey = false;
+      logAction(`present mode: ${n} per slide`);
+      presentDraw();
+    }
+
     function presentToggleKey() {
       if (!presentState) return;
       const s = presentState.slides[presentState.at];
@@ -125,11 +164,19 @@
       if (!stage || !presentState) return;
       const { slides, at, showKey } = presentState;
       const slide = slides[at];
+      const cols = slide.kind === 'question' ? [1, 1, 2, 3, 2][slide.items.length] : 1;
       stage.classList.toggle('present-key', showKey);
+      stage.classList.toggle('present-grid', cols > 1);
+      stage.style.gridTemplateColumns = cols > 1 ? `repeat(${cols}, minmax(0, 1fr))` : '';
+      stage.dataset.cols = cols;
       stage.innerHTML = presentCardHTML(slide, showKey);
-      const qCount = slides.filter(s => s.kind === 'question').length;
-      const label = slide.kind === 'question' ? `Question ${questionNumber(slide.prob)} of ${qCount}`
+      growFractionParens(stage);
+      const qCount = problems.filter(p => !isSection(p)).length;
+      const nums = slide.items.map(it => questionNumber(it.prob));
+      const label = slide.kind === 'question'
+        ? (nums.length === 1 ? `Question ${nums[0]} of ${qCount}` : `Questions ${nums[0]}–${nums[nums.length - 1]} of ${qCount}`)
         : slide.kind === 'section' ? 'Section' : 'Directions';
+      document.getElementById('present-per-btn').textContent = `Per slide: ${presentState.perSlide}`;
       document.getElementById('present-count').textContent = `${label} · ${at + 1} / ${slides.length}`;
       const keyBtn = document.getElementById('present-key-btn');
       keyBtn.disabled = slide.kind !== 'question';
@@ -141,14 +188,18 @@
     // Size the slide to fill the screen (text stays sharp with zoom). A tall slide is also tried wider, since longer
     // lines make it shorter; the width that gives the biggest text wins.
     const PRESENT_WIDTHS = [760, 900, 1040, 1180];
+    const PRESENT_CELL_WIDTHS = [520, 620, 720, 820];   // each question's width when several share a slide
+    const PRESENT_CELL_GAP = 48;
     function presentFit() {
       const stage = document.getElementById('present-stage');
       const vp = document.getElementById('present-viewport');
       if (!stage || !vp) return;
       const availW = vp.clientWidth * 0.94, availH = vp.clientHeight * 0.92;
+      const cols = Number(stage.dataset.cols) || 1;
+      const widths = cols === 1 ? PRESENT_WIDTHS : PRESENT_CELL_WIDTHS.map(w => w * cols + PRESENT_CELL_GAP * (cols - 1));
       let best = null;
       stage.style.zoom = 1;
-      for (const width of PRESENT_WIDTHS) {
+      for (const width of widths) {
         stage.style.width = width + 'px';
         const z = Math.min(2.6, availW / stage.scrollWidth, availH / stage.scrollHeight);
         if (!best || z > best.z + 0.02) best = { width, z };
@@ -167,6 +218,7 @@
       else if (k === 'Home') { e.preventDefault(); presentGo(0); }
       else if (k === 'End') { e.preventDefault(); presentGo(presentState.slides.length - 1); }
       else if (k === 'a' || k === 'A') { e.preventDefault(); presentToggleKey(); }
+      else if (['1', '2', '3', '4'].includes(k) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); presentSetPerSlide(Number(k)); }
       else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); stopPresentMode(); }
       else if (!e.ctrlKey && !e.metaKey && !e.altKey && k.length === 1) e.preventDefault();   // typing never reaches the worksheet
       e.stopPropagation();

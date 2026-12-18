@@ -474,6 +474,63 @@
       else if (type === 'nthderiv') insertNthDerivative(args[0], args[1]);
     }
 
+    /*
+     * Feedback 2026-12-18 (5.1 spiral review Q2): parentheses right around a stacked fraction, like 44000(1/2)^t, grow to
+     * the fraction's height. This is display only: the tall ( ) are spans added after drawing and taken out again
+     * whenever the text is saved, so saved files keep plain ( ). Only a ( directly before and a ) directly after the
+     * same fraction count; a fraction written small in an exponent is left alone.
+     */
+    const PAREN_GAP = /[\u200b\u00a0 ]*$/;
+    function stripFractionParens(html) {
+      html = String(html || '');
+      if (!html.includes('math-paren')) return html;
+      const t = document.createElement('template');
+      t.innerHTML = html;
+      unwrapFractionParens(t.content);
+      return t.innerHTML;
+    }
+    function unwrapFractionParens(root) {
+      root.querySelectorAll('.math-paren-group').forEach(g => g.replaceWith(...g.childNodes));
+      root.querySelectorAll('span.math-paren').forEach(sp => sp.replaceWith(document.createTextNode(sp.textContent)));
+    }
+    function growFractionParens(root) {
+      if (!root || !root.querySelectorAll) return;
+      // Undo first, so a ( ) left over from a deleted fraction goes back to normal size
+      unwrapFractionParens(root);
+      root.normalize();
+      root.querySelectorAll('.math-frac').forEach(frac => {
+        if (frac.closest('sup, sub')) return;
+        const prev = frac.previousSibling, next = frac.nextSibling;
+        if (!prev || prev.nodeType !== 3 || !next || next.nodeType !== 3) return;
+        const before = prev.data.replace(PAREN_GAP, '');
+        const afterLead = next.data.match(/^[\u200b\u00a0 ]*/)[0];
+        if (!before.endsWith('(') || next.data.charAt(afterLead.length) !== ')') return;
+        const make = ch => {
+          const sp = document.createElement('span');
+          sp.className = 'math-paren';
+          sp.setAttribute('contenteditable', 'false');
+          sp.textContent = ch;
+          return sp;
+        };
+        // ( : split it off the end of the text before the fraction
+        const openAt = before.length - 1;
+        const openNode = prev.splitText(openAt);
+        openNode.splitText(1);
+        const openSpan = make('(');
+        openNode.replaceWith(openSpan);
+        // ) : split it off the start of the text after the fraction and put it right against the fraction, ahead of
+        // the invisible break mark the fraction shortcut leaves, so a line never breaks between the fraction and its )
+        const closeNode = afterLead.length ? next.splitText(afterLead.length) : next;
+        closeNode.splitText(1);
+        closeNode.remove();
+        // ( fraction ) never splits across lines
+        const group = document.createElement('span');
+        group.className = 'math-paren-group';
+        frac.replaceWith(group);
+        group.append(openSpan, frac, make(')'));   // any gap between ( and the fraction stays outside, before the group
+      });
+    }
+
     function syncProblemHTMLFromDOM(editableEl) {
       const probId = editableEl.getAttribute('data-prob-id');
       const field = editableEl.getAttribute('data-field');
@@ -490,12 +547,12 @@
       if (subIdx !== null && Array.isArray(prob[field])) {
         const idx = Number(subIdx);
         if (subKey) {
-          prob[field][idx][subKey] = editableEl.innerHTML;
+          prob[field][idx][subKey] = stripFractionParens(editableEl.innerHTML);
         } else {
-          prob[field][idx] = editableEl.innerHTML;
+          prob[field][idx] = stripFractionParens(editableEl.innerHTML);
         }
       } else {
-        prob[field] = editableEl.innerHTML;
+        prob[field] = stripFractionParens(editableEl.innerHTML);
       }
       persistWorksheetToStorage();
     }

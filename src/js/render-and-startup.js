@@ -351,12 +351,21 @@
       return ['1col', '4row', '2x2'].includes(prob.mcLayout) ? prob.mcLayout : mcAutoLayout(prob);
     }
 
+    document.addEventListener('focusout', (e) => {
+      const box = e.target.closest && e.target.closest('[data-rich-editable], #worksheet-directions');
+      if (!box || box.contains(e.relatedTarget)) return;
+      const root = box.closest('[data-rich-editable]:not([data-rich-editable] [data-rich-editable])') || box;
+      if (root.querySelector('.math-frac')) growFractionParens(root);
+    });
+
     function renderProblems() {
       const container = document.getElementById('problems-list');
       if (!container) return;
 
       enforceSingleOpenFigure();
       container.innerHTML = problems.map((prob, index) => safeProblemCardHTML(prob, index)).join('');
+      growFractionParens(container);
+      growFractionParens(document.getElementById('worksheet-directions'));
       refreshDirectionsPrintState();
       refreshFigurePanel();
 
@@ -373,6 +382,7 @@
       if (enforceSingleOpenFigure().some(id => id !== probId)) { renderProblems(); return; }
       const holder = document.createElement('div');
       holder.innerHTML = safeProblemCardHTML(problems[index], index).trim();
+      growFractionParens(holder);
       card.replaceWith(holder.firstElementChild);
       refreshFigurePanel();
       persistWorksheetToStorage();
