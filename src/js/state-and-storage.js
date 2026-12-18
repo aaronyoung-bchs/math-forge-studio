@@ -34,6 +34,7 @@
 
     // Title and directions from a save, a file or an undo snapshot
     function applyWorksheetMeta(saved, keepTitleIfMissing) {
+      readWorksheetFormatParts(saved);
       const titleEl = document.getElementById('worksheet-title-input');
       if (titleEl) {
         if (typeof saved.title === 'string' && saved.title) titleEl.value = saved.title;

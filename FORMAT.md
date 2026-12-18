@@ -1,0 +1,104 @@
+# The `.mathforge` file format
+
+A `.mathforge` file is one worksheet saved by Math Forge Studio (⋯ → Save File). It is a plain UTF-8 JSON
+file, so any text editor can open it. Everything the worksheet needs is inside the file, pictures included,
+so it opens anywhere, offline, with nothing else to download.
+
+This page describes **format version 1** (Build 2026-12-18k onward). The license in `LICENSE` covers the
+app's code. Worksheets and files you make with the app are yours.
+
+## The promise
+
+- **Every file keeps opening.** A newer version of the app opens every older file and draws it the same way.
+- **Nothing is renamed or removed.** New things are added as new optional fields, each with a default for
+  files that don't have it.
+- **Nothing you can't see is thrown away.** If a file has parts this version of the app doesn't know (it was
+  saved by a newer version), they're kept and written back when you save.
+- **No student data.** A worksheet file holds the worksheet and its answer key only. Results from grading
+  (planned) go in their own export, never in this file.
+
+## Top level
+
+```json
+{
+  "format": "mathforge",
+  "formatVersion": 1,
+  "app": "Math Forge Studio Alpha",
+  "version": 2,
+  "build": "Alpha v2 · Build 2026-12-18k",
+  "title": "5.1 Spiral Review",
+  "columns": 1,
+  "directions": "Show all work.",
+  "textSize": "standard",
+  "test": { "id": "U5-QUIZ", "version": "A" },
+  "problems": [ ... ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `format` | Always `"mathforge"`. |
+| `formatVersion` | The version of this format the file was written in. Missing means **0**: a file from before format versions existed. It is read the same way. |
+| `app`, `version`, `build` | Which app and build saved the file. For information only; the app never relies on them. |
+| `title` | The worksheet title. |
+| `columns` | `1` or `2`: the printed layout. |
+| `directions` | Worksheet directions, as HTML (see *Text* below). May be empty. |
+| `textSize` | `"standard"` or `"compact"`. |
+| `test` | *Optional.* Test details for grading (planned): `id` (short text naming the test) and `version` (one letter, for A/B forms). |
+| `problems` | The questions and section headings, in order. |
+
+## Questions (`problems`)
+
+Each entry is one question or one section heading. Settings left out take their starting value.
+
+| Field | Meaning |
+|---|---|
+| `id` | Text id, unique within the file. |
+| `qType` | `"open"`, `"mc"` (multiple choice), `"matching"`, `"graphing"`, `"multipart"`, `"proof"` or `"section"`. |
+| `questionHTML` | The question's text. For a section, its heading. |
+| `answerHTML` | The answer key text, shown only on the answer key. |
+| `workspaceSize` | Blank space for student work: `"compact"`, `"medium"` or `"large"`. |
+| `figures` | The question's figures (see *Figures*). |
+| `figPlace` | `"below"` or `"beside"` (one figure to the right of the text). |
+| `images` | Pictures: `{ "id", "src", "size" }`. `src` is always a `data:image/png`, `jpeg`, `gif` or `webp` base64 address, never a link. `size` is `"s"`, `"m"` or `"l"`. |
+| `mcChoices`, `mcLayout`, `mcCorrect`, `mcSelectAll`, `mcCorrectList` | Multiple choice: the choices (HTML), their layout (`"auto"`, `"2x2"`, `"1col"`, `"4row"`), the correct choice (0 = A), whether it's "select all that apply", and the correct choices when it is. |
+| `matchPairs`, `matchStyle` | Matching: rows of `{ "left", "right", "answerLetter", "leftFigures", "rightFigures" }`, and `"blank"` (letter blanks) or `"lines"` (draw lines). |
+| `multiParts`, `mpSpace` | Multi-part: parts of `{ "prompt", "answer", "figures" }`, and the space under each part (`"compact"`, `"medium"`, `"large"`). |
+| `proofGiven`, `proofProve`, `proofRows` | Two-column proof: the given, the statement to prove, and rows of `{ "statement", "reason", "hideStatement", "hideReason" }`. |
+| `graphKind`, `graphDiagram` | Graphing workspace: which grid, and its settings (a figure's settings, below). |
+| `directionsHTML` | Sections only: the section's directions. |
+| `points` | *Optional.* Points the question is worth, 0–1000. Missing means 1. |
+| `grading` | *Optional.* `"auto"` (read from the bubble sheet) or `"hand"` (graded by the teacher). Missing means `"auto"` for multiple choice and matching and `"hand"` for everything else. |
+
+A section heading saves only `id`, `qType`, `questionHTML` and `directionsHTML`.
+
+## Figures
+
+```json
+{ "id": "fig-mxt54f3fq8ico", "open": false, "diagram": { "shapeType": "quadrilateral", "quadPreset": "rectangle", "qTop": "19 in." } }
+```
+
+`open` says whether the figure's settings were open when saved. `diagram.shapeType` is one of `triangle`,
+`quadrilateral`, `circle`, `ngon`, `irregular`, `segaddition`, `transversal`, `angleaddition`, `linesrays`,
+`simcong`, `numberline`, `coordplane`, `table`, `matrix`, `boxplot`, `dotplot`, `histogram`, `stemleaf`,
+`distcurve`, `venn` and `tree`.
+
+To keep files small, `diagram` holds **only the settings that differ from their starting values**. The
+starting values are fixed for good (the app's format check fails if one changes), so a short `diagram`
+always draws the same figure. The full list of settings and their starting values is
+`getDefaultDiagramState` in `src/js/math-builders-and-defaults.js`.
+
+## Text
+
+Question text, answers, choices and directions are HTML, so the math formatting survives: stacked fractions
+are `<span class="math-frac">` with `math-frac-num` and `math-frac-den` parts, exponents are `<sup>`, roots,
+logarithms and absolute values are similar spans. When a file opens, anything that could run code is removed
+(scripts, frames, event attributes, `javascript:` links), along with pasted fonts and spacing. Bold, italics,
+color and math are kept.
+
+## Versions
+
+| formatVersion | First build | What changed |
+|---|---|---|
+| 0 | Alpha v2 | Files before format versions existed. The oldest ones keep one figure per question in `hasDiagram`, `diagram` and `diagramOpen`; the app turns that into a one-figure `figures` list when the file opens. |
+| 1 | 2026-12-18k | Adds `format` and `formatVersion`, the optional `test`, `points` and `grading`, and keeping parts the app doesn't know. Nothing was removed or renamed, so format 0 files read as before. |

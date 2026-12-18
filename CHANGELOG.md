@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-18k
+*Roadmap Step 10.4 · commit (pending)*
+
+**The `.mathforge` file is now a documented format that won't break.** Nothing changes on screen.
+- Files now say what they are: `format` and `formatVersion` (version 1). Older files count as version 0 and open exactly as before.
+- **Nothing is lost.** Parts of a file this version doesn't know (from a newer version of the app) are kept and written back when you save, at every level: the worksheet, questions, sections, figures and figure settings.
+- **Opening a newer file** shows a note that some parts may not show, but are kept.
+- **Grading details (for the planned Assay):** optional test details (`test`: an id and an A/B version letter), plus `points` and `grading` (machine or hand) on each question. There's no way to set them in the app yet. Wrong values are dropped when a file opens.
+- **FORMAT.md** describes the format for anyone who wants to read or write these files.
+
+---
+
 ## Build 2026-12-18j
 *Tester feedback 2026-12-18 (present mode layouts) · commit b93f9ba*
 

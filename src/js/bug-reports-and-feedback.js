@@ -5,7 +5,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-18j';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-18k';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -243,7 +243,9 @@
           applyWorksheetColumnsUI();
           renderProblems();
           persistWorksheetToStorage();
-          showToast('Loaded worksheet file');
+          showToast(worksheetFormatVersion(parsed) > MATHFORGE_FORMAT_VERSION
+            ? 'Loaded. This file was made with a newer version of Math Forge: some parts may not show here, but they are kept when you save.'
+            : 'Loaded worksheet file');
         } catch (err) {
           showToast('Could not read worksheet file');
         }

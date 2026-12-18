@@ -218,7 +218,13 @@
       const compactFigs = figs => (figs || []).map(f => ({ ...f, diagram: compactDiagram(f.diagram) }));
       return list.map(p => {
         // A section keeps only its own text; loading fills the rest back in
-        if (isSection(p)) return { id: p.id, qType: 'section', questionHTML: p.questionHTML || '', directionsHTML: p.directionsHTML || '' };
+        if (isSection(p)) {
+          // Step 10.4: settings a newer version added to a section are kept too
+          const own = new Set(Object.keys(createProblem(p.id)));
+          const extras = {};
+          for (const k of Object.keys(p)) if (!own.has(k) && k !== 'directionsHTML') extras[k] = p[k];
+          return { ...extras, id: p.id, qType: 'section', questionHTML: p.questionHTML || '', directionsHTML: p.directionsHTML || '' };
+        }
         const out = { ...p, figures: compactFigs(p.figures) };
         if (Array.isArray(p.multiParts)) {
           out.multiParts = p.multiParts.map(part => {
@@ -325,7 +331,7 @@
           let id = f.id;
           if (!id || seen.has(id)) id = newFigureId();
           seen.add(id);
-          return { id, open: f.open !== false, diagram: expandDiagram(f.diagram) };
+          return { ...f, id, open: f.open !== false, diagram: expandDiagram(f.diagram) };   // Step 10.4: other figure settings kept
         });
         prob.figures = cleanFigs(prob.figures);
         prob.figPlace = prob.figPlace === 'beside' ? 'beside' : 'below';
@@ -345,6 +351,13 @@
           .filter(im => im && isSafeImageSrc(im.src))
           .map(im => ({ id: im.id && !seen.has(im.id) ? im.id : newImageId(), src: im.src, size: IMAGE_SIZES[im.size] ? im.size : 'm' }));
         prob.images.forEach(im => seen.add(im.id));
+        // Step 10.4: grading details for Assay (optional). points: a number from 0 to 1000. grading: 'auto' or 'hand'.
+        // Missing means the default (problemPoints / problemGrading); a wrong value is dropped rather than guessed.
+        if (prob.points !== undefined) {
+          const n = typeof prob.points === 'number' || typeof prob.points === 'string' ? Number(prob.points) : NaN;
+          if (Number.isFinite(n) && n >= 0 && n <= 1000) prob.points = n; else delete prob.points;
+        }
+        if (prob.grading !== undefined && prob.grading !== 'auto' && prob.grading !== 'hand') delete prob.grading;
         // Multiple choice: keep the answer key pointing at choices that exist
         const choiceCount = Array.isArray(prob.mcChoices) ? prob.mcChoices.length : 0;
         const okIndex = n => Number.isInteger(n) && n >= 0 && n < choiceCount;
@@ -355,15 +368,66 @@
       });
     }
 
+    /*
+     * THE .MATHFORGE FORMAT (roadmap Step 10.4; the public description is FORMAT.md)
+     * formatVersion counts changes to the format itself, not app builds. Files from before Step 10.4 have none and
+     * are read as format 0. Rules that keep every old file opening:
+     *   - never rename or remove a field, and never change what a value means; add new optional fields instead;
+     *   - never change a starting value in getDefaultDiagramState or createProblem: figures save only the settings
+     *     that differ from those, so a changed default would quietly change old files (tools/format-check guards this);
+     *   - parts of a file this version doesn't know are kept and written back on save, so opening a newer file here
+     *     and saving it loses nothing.
+     */
+    const MATHFORGE_FORMAT_VERSION = 1;
+    const WORKSHEET_KNOWN_KEYS = new Set(['format', 'formatVersion', 'app', 'version', 'build', 'title', 'columns', 'directions', 'textSize', 'test', 'problems']);
+    let worksheetExtras = {};   // top-level parts of the open file this version doesn't use
+    let worksheetTest = null;   // Assay test details: { id, version }, or null
+
+    // Test details for Assay (optional): id = any short text, version = one letter for A/B forms
+    function normalizeTestInfo(t) {
+      if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
+      const out = {};
+      if (typeof t.id === 'string' && t.id.trim()) out.id = t.id.trim().slice(0, 64);
+      if (typeof t.version === 'string' && /^[A-Za-z]$/.test(t.version.trim())) out.version = t.version.trim().toUpperCase();
+      for (const k of Object.keys(t)) if (k !== 'id' && k !== 'version') out[k] = t[k];   // newer test details, kept as they are
+      return Object.keys(out).length ? out : null;
+    }
+
+    // Take the format's own parts out of a saved worksheet and remember the rest (called by applyWorksheetMeta)
+    function readWorksheetFormatParts(saved) {
+      worksheetExtras = {};
+      for (const k of Object.keys(saved || {})) if (!WORKSHEET_KNOWN_KEYS.has(k)) worksheetExtras[k] = saved[k];
+      worksheetTest = normalizeTestInfo(saved && saved.test);
+    }
+
+    // The format version a saved worksheet was written in (0 = before Step 10.4)
+    function worksheetFormatVersion(saved) {
+      const v = saved && saved.formatVersion;
+      return Number.isInteger(v) && v >= 0 ? v : 0;
+    }
+
+    // Grading defaults for Assay: a question the bubble sheet can read is machine-graded, worth 1 point
+    function problemGrading(prob) {
+      if (prob.grading === 'auto' || prob.grading === 'hand') return prob.grading;
+      return prob.qType === 'mc' || prob.qType === 'matching' ? 'auto' : 'hand';
+    }
+    function problemPoints(prob) {
+      return typeof prob.points === 'number' ? prob.points : 1;
+    }
+
     // A worksheet as saved: what localStorage, .mathforge files and undo snapshots hold
     function worksheetSnapshot(extra) {
       return {
+        format: 'mathforge',
+        formatVersion: MATHFORGE_FORMAT_VERSION,
         ...(extra || {}),
         title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
         columns: worksheetColumns,
         directions: worksheetDirectionsHTML(),
         textSize: worksheetTextSize,
-        problems: compactProblems(problems)
+        ...(worksheetTest ? { test: worksheetTest } : {}),
+        problems: compactProblems(problems),
+        ...worksheetExtras
       };
     }
 

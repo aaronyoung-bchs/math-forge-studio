@@ -408,6 +408,7 @@
       const titleInput = document.getElementById('worksheet-title-input');
       if (titleInput) titleInput.value = 'Untitled Worksheet';
       setWorksheetDirections('');
+      readWorksheetFormatParts({});   // a blank worksheet starts with no test details or kept extras
       worksheetTextSize = 'standard';
       applyTextSizeUI();
       worksheetColumns = 1;
