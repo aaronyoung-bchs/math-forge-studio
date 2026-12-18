@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18b
-*Aaron's suggestions, 2026-12-18 (fitting more on a page) · commit (pending)*
+*Aaron's suggestions, 2026-12-18 (fitting more on a page) · commit 7da6fbb*
 
 **New.**
 - **Compact text.** The new **Aa / Aa Compact** switch at the top shrinks the type to about 11 pt, uses normal line spacing instead of nearly double, and tightens the gaps between questions, on screen and on paper. Student writing space keeps its size. Saved with the worksheet; Undo works.
