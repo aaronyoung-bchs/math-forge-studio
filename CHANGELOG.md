@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18d
-*Tester feedback, 2026-12-18 (6.1 homework, triangle shortcut) · commit (pending)*
+*Tester feedback, 2026-12-18 (6.1 homework, triangle shortcut) · commit 9e00f56*
 
 **Fixed: the named-triangle shortcut (`tri ABC`) now works the way you type.** Before, it only converted when a plain capital-letter name was followed by a space.
 - Names with primes: `tri A'B'C'` → △A′B′C′ (also `angle B'` → ∠B′).
