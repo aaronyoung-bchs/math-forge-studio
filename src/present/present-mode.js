@@ -10,6 +10,9 @@
      * Feedback 2026-12-18: 1–4 questions per slide (keys 1–4 or the "Per slide" button; remembered on this device).
      * Questions are grouped in order and a group never runs past a section heading. 2 sit side by side, 3 in a row,
      * 4 in a 2 × 2 grid.
+     * Feedback 2026-12-18 (TV): + / − zoom in and out (A− and A+ on the bar, 0 resets; remembered on this device), for
+     * reading from the back of the room. Zooming in narrows the page so text rewraps bigger; if it still doesn't fit,
+     * the slide scrolls (↑ ↓ scroll first, then move to the next slide). Faint lines separate questions on a slide.
      */
     let presentState = null;
     const PRESENT_PER_SLIDE_KEY = 'math_forge_present_per_slide';
@@ -123,7 +126,10 @@
           <button type="button" data-present="key" id="present-key-btn" title="Show or hide the answer (A)">Answer</button>
           <button type="button" data-present="per" id="present-per-btn" title="Questions on each slide: click to change, or press 1, 2, 3 or 4"></button>
           <button type="button" data-present="layout" id="present-layout-btn" title="How the questions are arranged: click to change, or press L"></button>
-          <span class="present-hint">← → move · A answer · 1–4 per slide · L layout · Esc exit</span>
+          <button type="button" data-present="zoomout" id="present-zoomout-btn" title="Smaller text and pictures (−)">A−</button>
+          <span id="present-zoom"></span>
+          <button type="button" data-present="zoomin" id="present-zoomin-btn" title="Bigger text and pictures, for the back of the room (+)">A+</button>
+          <span class="present-hint">← → move · A answer · 1–4 per slide · L layout · + − zoom · Esc exit</span>
           <button type="button" data-present="exit" title="Leave present mode (Esc)">✕ Exit</button>
         </div>`;
       document.body.appendChild(overlay);
@@ -142,6 +148,8 @@
         else if (act === 'key') presentToggleKey();
         else if (act === 'per') presentSetPerSlide(presentState.perSlide % 4 + 1);
         else if (act === 'layout') presentCycleLayout();
+        else if (act === 'zoomin') presentStepZoom(1);
+        else if (act === 'zoomout') presentStepZoom(-1);
         else if (act === 'exit') stopPresentMode();
       });
       presentState = { slides, at, perSlide, showKey: false, wentFullscreen: false };
@@ -239,6 +247,41 @@
       presentFit();
     }
 
+    /*
+     * Zoom (feedback 2026-12-18, TV): a multiplier on top of the fit-to-screen size. 100% = the whole slide fits.
+     */
+    const PRESENT_ZOOM_KEY = 'math_forge_present_zoom';
+    const PRESENT_ZOOMS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+    function presentZoom() {
+      const z = Number(localStorage.getItem(PRESENT_ZOOM_KEY));
+      return PRESENT_ZOOMS.includes(z) ? z : 1;
+    }
+    function presentStepZoom(dir) {
+      if (!presentState) return;
+      const i = PRESENT_ZOOMS.indexOf(presentZoom());
+      const next = dir === 0 ? 1 : PRESENT_ZOOMS[Math.max(0, Math.min(PRESENT_ZOOMS.length - 1, i + dir))];
+      try { localStorage.setItem(PRESENT_ZOOM_KEY, String(next)); } catch (err) {}
+      logAction(`present mode: zoom ${Math.round(next * 100)}%`);
+      presentFit();
+    }
+
+    // Faint lines between the questions on a slide, halfway across the gaps, worked out from where each one landed
+    function presentMarkCells(stage) {
+      const cells = [...stage.querySelectorAll(':scope > .present-cell')];
+      if (cells.length < 2) return;
+      const box = cells.map(c => ({ l: c.offsetLeft, t: c.offsetTop, r: c.offsetLeft + c.offsetWidth, b: c.offsetTop + c.offsetHeight }));
+      const minL = Math.min(...box.map(b => b.l)), minT = Math.min(...box.map(b => b.t));
+      const maxR = Math.max(...box.map(b => b.r));
+      cells.forEach((c, i) => {
+        const b = box[i];
+        const rowBelow = box.some(o => o !== b && o.t > b.t + 1 && o.l < b.r && o.r > b.l);
+        c.classList.toggle('pc-left', b.l > minL + 1);
+        c.classList.toggle('pc-top', b.t > minT + 1);
+        c.classList.toggle('pc-notright', b.r < maxR - 1);
+        c.classList.toggle('pc-notbottom', rowBelow);
+      });
+    }
+
     // Size the slide to fill the screen (text stays sharp with zoom). A tall slide is also tried wider, since longer
     // lines make it shorter; the width that gives the biggest text wins.
     const PRESENT_WIDTHS = [760, 900, 1040, 1180];
@@ -259,16 +302,50 @@
         if (!best || z > best.z + 0.02) best = { width, z };
         if (availH / stage.scrollHeight >= availW / stage.scrollWidth) break;   // width already limits it: wider won't help
       }
-      stage.style.width = best.width + 'px';
-      stage.style.zoom = Math.max(0.5, best.z).toFixed(3);
+      let width = best.width, z = Math.max(0.5, best.z);
+      const m = presentZoom();
+      if (m > 1) {
+        // Bigger: narrow the page so lines rewrap and the text grows; whatever is still too tall scrolls
+        const target = z * m;
+        const minW = cols === 1 ? 440 : cols * 360 + PRESENT_CELL_GAP * (cols - 1);
+        width = Math.max(minW, Math.min(best.width, Math.floor(availW / target)));
+        stage.style.zoom = 1;
+        stage.style.width = width + 'px';
+        z = Math.min(target, availW / stage.scrollWidth);
+      }
+      stage.style.width = width + 'px';
+      stage.style.zoom = z.toFixed(3);
+      presentMarkCells(stage);
       vp.scrollTop = 0;
+      const label = document.getElementById('present-zoom');
+      if (label) label.textContent = `Zoom ${Math.round(m * 100)}%`;
+      const out = document.getElementById('present-zoomout-btn'), inn = document.getElementById('present-zoomin-btn');
+      if (out) out.disabled = m === PRESENT_ZOOMS[0];
+      if (inn) inn.disabled = m === PRESENT_ZOOMS[PRESENT_ZOOMS.length - 1];
+    }
+
+    // ↑ ↓ scroll a slide that's taller than the screen (zoomed in) before moving to the next or previous slide
+    function presentScrollOr(dir) {
+      const vp = document.getElementById('present-viewport');
+      const room = vp ? vp.scrollHeight - vp.clientHeight : 0;
+      if (vp && room > 2 && (dir > 0 ? vp.scrollTop < room - 2 : vp.scrollTop > 2)) {
+        vp.scrollBy({ top: dir * vp.clientHeight * 0.6, behavior: 'smooth' });
+        return;
+      }
+      presentGo(presentState.at + dir);
+      if (dir < 0 && vp) requestAnimationFrame(() => { vp.scrollTop = vp.scrollHeight; });   // back up: land on the bottom
     }
 
     document.addEventListener('keydown', (e) => {
       if (!presentState) return;
       const k = e.key;
-      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); presentGo(presentState.at + 1); }
-      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); presentGo(presentState.at - 1); }
+      if (k === 'ArrowDown') { e.preventDefault(); presentScrollOr(1); }
+      else if (k === 'ArrowUp') { e.preventDefault(); presentScrollOr(-1); }
+      else if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); presentGo(presentState.at + 1); }
+      else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); presentGo(presentState.at - 1); }
+      else if ((k === '+' || k === '=') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); presentStepZoom(1); }
+      else if ((k === '-' || k === '_') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); presentStepZoom(-1); }
+      else if (k === '0' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); presentStepZoom(0); }
       else if (k === 'Home') { e.preventDefault(); presentGo(0); }
       else if (k === 'End') { e.preventDefault(); presentGo(presentState.slides.length - 1); }
       else if (k === 'a' || k === 'A') { e.preventDefault(); presentToggleKey(); }

@@ -393,7 +393,19 @@
     .present-stage .match-text, .present-stage .mp-part-prompt { border-color: transparent !important; }
     .present-stage .section-card .section-heading { border-bottom-width: 3px; }
     .present-stage.present-grid { display: grid; column-gap: 48px; row-gap: 36px; align-items: start; }
-    .present-stage .present-cell { min-width: 0; }
+    .present-stage .present-cell { min-width: 0; position: relative; }
+    /* Faint lines between questions (feedback 2026-12-18, TV): halfway across the 48px column and 36px row gaps */
+    .present-stage .present-cell.pc-left::before {
+      content: ''; position: absolute; left: -24px; top: 0; bottom: 0; border-left: 1px solid #d3dae3;
+    }
+    .present-stage .present-cell.pc-left.pc-top::before { top: -18px; }
+    .present-stage .present-cell.pc-left.pc-notbottom::before { bottom: -18px; }
+    .present-stage .present-cell.pc-top::after {
+      content: ''; position: absolute; top: -18px; left: 0; right: 0; border-top: 1px solid #d3dae3;
+    }
+    .present-stage .present-cell.pc-top.pc-left::after { left: -24px; }
+    .present-stage .present-cell.pc-top.pc-notright::after { right: -24px; }
+    #present-zoom { min-width: 5.5em; text-align: center; }
     .present-title-slide { text-align: center; padding: 1rem 0; }
     .present-title { font: 700 30px 'STIX Two Text', Georgia, serif; color: #0f172a; margin-bottom: 1rem; }
     .present-directions { font-size: 19px; color: #1e293b; text-align: left; }

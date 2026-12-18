@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-18m
+*Feedback (present mode on a big TV) · commit (pending)*
+
+**Present mode: zoom for the back of the room, and faint lines between questions.**
+- **Zoom:** press **+** or **−**, or click **A+** / **A−** on the bar (100% to 300%). **0** goes back to 100%. Your choice is remembered on this device.
+  - Zooming in narrows the page so text rewraps bigger, the way a zoomed web page does.
+  - If a slide no longer fits, it scrolls. **↓** and **↑** scroll first, then move to the next or previous slide. **→**, Space and PageDown still go straight to the next slide.
+- **Faint lines** now separate the questions when a slide shows more than one.
+- **Fix:** an exponent right after parentheses around a fraction, like (½)ᵗ, no longer drops to the next line.
+
+---
+
 ## Build 2026-12-18l
 *Roadmap Step 10.5 · commit 19453b2*
 

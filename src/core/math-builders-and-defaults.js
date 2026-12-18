@@ -528,6 +528,11 @@
         group.className = 'math-paren-group';
         frac.replaceWith(group);
         group.append(openSpan, frac, make(')'));   // any gap between ( and the fraction stays outside, before the group
+        // An exponent right after the ) stays on its line too (feedback 2026-12-18: (1/2)ᵗ split when zoomed in on a TV).
+        // Only invisible break marks may sit between them; those stay where they are, after the group.
+        let after = group.nextSibling;
+        while (after && after.nodeType === 3 && /^[\u200b]*$/.test(after.data)) after = after.nextSibling;
+        if (after && after.nodeType === 1 && after.tagName === 'SUP') group.append(after);
       });
     }
 
