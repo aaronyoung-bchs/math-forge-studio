@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-18d
+*Tester feedback, 2026-12-18 (6.1 homework, triangle shortcut) · commit (pending)*
+
+**Fixed: the named-triangle shortcut (`tri ABC`) now works the way you type.** Before, it only converted when a plain capital-letter name was followed by a space.
+- Names with primes: `tri A'B'C'` → △A′B′C′ (also `angle B'` → ∠B′).
+- A period, comma, colon or closing bracket after the name converts it too, so `(tri DEF).` → (△DEF).
+- In a fraction or exponent box, pressing **Tab** after `tri XYZ` converts it on the way out, so `tri XYZ` Tab `tri PQR` gives △XYZ over △PQR. A space there no longer leaves a stray space inside the fraction.
+
+**New.** `~` then a space → ∼ (similar to), so `tri PQR ~ tri XYZ` → △PQR ∼ △XYZ. `~=` still gives ≅.
+
+---
+
 ## Build 2026-12-18c
 *Aaron's suggestion, 2026-12-18 (figure editing) · commit 7b8884c*
 

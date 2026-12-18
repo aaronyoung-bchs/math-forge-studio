@@ -32,6 +32,7 @@
       { regex: /\bcong\s$/i, rep: () => '≅ ', label: () => 'cong → ≅' },
       { regex: /~=\s$/, rep: () => '≅ ', label: () => '~= → ≅' },
       { regex: /\bsim\s$/i, rep: () => '∼ ', label: () => 'sim → ∼' },
+      { regex: /(^|[^~=<>!])~\s$/, rep: (m) => m[1] + '∼ ', label: () => '~ → ∼ (similar)' },   // feedback 2026-12-18; ~= stays ≅
       { regex: /\bperp\s$/i, rep: () => '⊥ ', label: () => 'perp → ⊥' },
       { regex: /\bpara\s$/i, rep: () => '∥ ', label: () => 'para → ∥' },
       { regex: /\/\/\s$/, rep: () => '∥ ', label: () => '// → ∥' },
@@ -54,7 +55,7 @@
     const LABEL_ONLY_SHORTCUTS = [
       { regex: /\bvec\(([A-Za-z]{1,3})\)$/, rep: (m) => withMark(m[1], VEC), label: (m) => `vec(${m[1]}) → ${withMark(m[1], VEC)}` },
       { regex: /([A-Za-z])\^\(([0-9nikm+-]{1,3})\)$/, rep: (m) => (toSuperscript(`(${m[2]})`) ? m[1] + toSuperscript(`(${m[2]})`) : null), label: (m) => `${m[1]}^(${m[2]}) → nth derivative` },
-      { regex: /\b([Aa]ngle|[Tt]ri)\s?([A-Z]{1,3})\s$/, rep: (m) => `${m[1].toLowerCase() === 'angle' ? '∠' : '△'}${m[2]} `, label: (m) => `${m[1]} ${m[2]}` }
+      { regex: /\b([Aa]ngle|[Tt]ri)\s?((?:[A-Z](?:['′]{1,2})?){1,3})\s$/, rep: (m) => `${m[1].toLowerCase() === 'angle' ? '∠' : '△'}${m[2].replace(/'/g, '′')} `, label: (m) => `${m[1]} ${m[2]}` }
     ];
 
     // Step 8.5: sqrt(…), cbrt(…), abs(…) and log_b(…) end at the ")" that matches their own "(", so sqrt((x+1)/2)
@@ -129,6 +130,39 @@
       sel.addRange(caret);
       syncProblemHTMLFromDOM(info.editableEl);
       showToast('Auto-format undone');
+      return true;
+    }
+
+    // tri / angle + a name of 1–3 capital letters, each with an optional prime, then the key that ends it
+    const NAMED_SHAPE_NAME = "((?:[A-Z](?:['′]{1,2})?){1,3})";
+    const NAMED_SHAPE_END = new RegExp(`\\b([Aa]ngle|[Tt]ri)\\s?${NAMED_SHAPE_NAME}([\\s.,;:!?)\\]])$`);
+    const NAMED_SHAPE_AT_END = new RegExp(`\\b([Aa]ngle|[Tt]ri)\\s?${NAMED_SHAPE_NAME}$`);
+    function namedShapeText(m) {
+      return (m[1].toLowerCase() === 'angle' ? '∠' : '△') + m[2].replace(/'/g, '′');
+    }
+
+    // Tab out of a fraction or exponent box right after "tri XYZ": convert it there, with no space (feedback 2026-12-18)
+    function finishNamedShapeAtCaret() {
+      if (!document.getElementById('toggle-autoreplace')?.checked) return false;
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || !sel.getRangeAt(0).collapsed) return false;
+      const range = sel.getRangeAt(0);
+      const node = range.startContainer;
+      if (node.nodeType !== Node.TEXT_NODE) return false;
+      const before = node.textContent.slice(0, range.startOffset);
+      const m = before.match(NAMED_SHAPE_AT_END);
+      if (!m) return false;
+      const named = namedShapeText(m);
+      const start = range.startOffset - m[0].length;
+      node.textContent = node.textContent.slice(0, start) + named + node.textContent.slice(range.startOffset);
+      const r = document.createRange();
+      r.setStart(node, start + named.length);
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      const root = node.parentElement && node.parentElement.closest('[data-prob-id]');
+      if (root) syncProblemHTMLFromDOM(root);
+      showToast(`Auto-formatted: ${named}`);
       return true;
     }
 
@@ -347,11 +381,16 @@
         return;
       }
 
-      // 8a. "angle" and "tri" are everyday words, so only convert them when a capital-letter name follows: angle ABC → ∠ABC, tri DEF → △DEF
-      const namedMatch = before.match(/\b([Aa]ngle|[Tt]ri)\s?([A-Z]{1,3})\s$/);
+      // 8a. "angle" and "tri" are everyday words, so only convert them when a capital-letter name follows: angle ABC → ∠ABC, tri DEF → △DEF.
+      // Feedback 2026-12-18: names may carry primes (tri A'B'C' → △A′B′C′), and a period, comma, colon or closing bracket
+      // after the name converts it too (the mark stays). Inside a fraction or exponent box no space is left behind.
+      const namedMatch = before.match(NAMED_SHAPE_END);
       if (namedMatch) {
-        const sym = namedMatch[1].toLowerCase() === 'angle' ? '∠' : '△';
-        replaceTextWithPlain(namedMatch[0].length, `${sym}${namedMatch[2]} `, `Auto-formatted: ${sym}${namedMatch[2]}`);
+        const named = namedShapeText(namedMatch);
+        const ender = namedMatch[3];
+        const inSlot = !!(node.parentElement && node.parentElement.closest('.math-frac-num, .math-frac-den, .math-edit-slot'));
+        const tail = /\s/.test(ender) ? (inSlot ? '' : ' ') : ender;
+        replaceTextWithPlain(namedMatch[0].length, named + tail, `Auto-formatted: ${named}`);
         return;
       }
 

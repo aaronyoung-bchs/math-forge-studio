@@ -197,6 +197,7 @@
 
       // Tab / Shift+Tab navigation inside inline math structures (fractions, roots, limits, etc.)
       if (e.key === 'Tab') {
+        finishNamedShapeAtCaret();   // "tri XYZ" typed in a fraction box converts on the way out
         const sel = window.getSelection();
         if (!sel || !sel.rangeCount) return;
         const container = sel.getRangeAt(0).startContainer;
