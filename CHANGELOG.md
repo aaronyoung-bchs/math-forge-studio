@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18h
-*Roadmap Step 9.1 · commit (pending)*
+*Roadmap Step 9.1 · commit 5db9355*
 
 **New: Present mode.** The **Present** button (next to Print / PDF) shows the worksheet full screen, one question at a time, drawn the way it prints and sized to fill the screen. Tall questions get a wider layout so their text stays as large as possible.
 - **→**, Space, Enter or Page Down: next. **←**, Backspace or Page Up: back. Home / End: first / last. Presentation clickers work too.
