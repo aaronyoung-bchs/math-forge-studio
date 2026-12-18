@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18a
-*Tester feedback, 2026-12-17 (directions and sections) · commit (pending)*
+*Tester feedback, 2026-12-17 (directions and sections) · commit 189b6a8*
 
 **New.**
 - **Directions box** under Name / Date / Period, for instructions that cover the whole worksheet. Shortcuts work in it. It prints only when you fill it in.
