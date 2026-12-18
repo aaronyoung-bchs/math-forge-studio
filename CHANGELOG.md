@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18f
-*Aaron's request, 2026-12-18 · commit (pending)*
+*Aaron's request, 2026-12-18 · commit 2e130f2*
 
 **Rotation for more figures.** Every figure in the Lines & Angles menu (segment addition, parallel lines and transversal, angle addition, intersecting lines and rays) and every Similarity & Congruence figure (bowtie, nested, shared side, side by side) can now be turned. Use the ↻ knob on the figure, or the Rotate box in its settings. Labels stay upright, the knob never prints, and drag handles still work at any angle.
 
