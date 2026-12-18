@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18m
-*Feedback (present mode on a big TV) · commit (pending)*
+*Feedback (present mode on a big TV) · commit d315ab1*
 
 **Present mode: zoom for the back of the room, and faint lines between questions.**
 - **Zoom:** press **+** or **−**, or click **A+** / **A−** on the bar (100% to 300%). **0** goes back to 100%. Your choice is remembered on this device.
