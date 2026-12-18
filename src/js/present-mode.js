@@ -14,6 +14,48 @@
     let presentState = null;
     const PRESENT_PER_SLIDE_KEY = 'math_forge_present_per_slide';
 
+    /*
+     * Feedback 2026-12-18 (second): slide layouts. 3 questions default to 2 on top and 1 wide below; L or the Layout
+     * button cycles the arrangements for the number of questions on the slide (remembered on this device).
+     * cols = grid columns; span = per question, [gridColumn, gridRow] ('' leaves it to the grid).
+     */
+    const PRESENT_LAYOUT_KEY = 'math_forge_present_layout';
+    const PRESENT_LAYOUTS = {
+      2: [
+        { id: 'side', name: 'Side by side', cols: 2, span: [] },
+        { id: 'stack', name: 'Stacked', cols: 1, span: [] },
+      ],
+      3: [
+        { id: '2-1', name: '2 + 1 wide', cols: 2, span: [null, null, ['1 / -1', '']] },
+        { id: '1-2', name: '1 wide + 2', cols: 2, span: [['1 / -1', ''], null, null] },
+        { id: 'tall', name: '1 tall + 2', cols: 2, span: [['1', '1 / span 2'], ['2', '1'], ['2', '2']] },
+        { id: 'row', name: 'In a row', cols: 3, span: [] },
+      ],
+      4: [{ id: 'grid', name: '2 × 2', cols: 2, span: [] }],
+    };
+    function presentLayoutChoices() {
+      try { return JSON.parse(localStorage.getItem(PRESENT_LAYOUT_KEY)) || {}; } catch (err) { return {}; }
+    }
+    function presentLayoutFor(n) {
+      const list = PRESENT_LAYOUTS[n];
+      if (!list) return null;
+      return list.find(l => l.id === presentLayoutChoices()[n]) || list[0];
+    }
+    function presentCycleLayout() {
+      if (!presentState) return;
+      const slide = presentState.slides[presentState.at];
+      const n = slide.kind === 'question' ? slide.items.length : 0;
+      const list = PRESENT_LAYOUTS[n];
+      if (!list || list.length < 2) return;
+      const cur = presentLayoutFor(n);
+      const next = list[(list.indexOf(cur) + 1) % list.length];
+      const choices = presentLayoutChoices();
+      choices[n] = next.id;
+      try { localStorage.setItem(PRESENT_LAYOUT_KEY, JSON.stringify(choices)); } catch (err) {}
+      logAction(`present mode: layout ${next.id} for ${n}`);
+      presentDraw();
+    }
+
     function presentPerSlide() {
       const n = Number(localStorage.getItem(PRESENT_PER_SLIDE_KEY));
       return n >= 1 && n <= 4 ? n : 1;
@@ -80,7 +122,8 @@
           <button type="button" data-present="next" title="Next (→)">›</button>
           <button type="button" data-present="key" id="present-key-btn" title="Show or hide the answer (A)">Answer</button>
           <button type="button" data-present="per" id="present-per-btn" title="Questions on each slide: click to change, or press 1, 2, 3 or 4"></button>
-          <span class="present-hint">← → move · A answer · 1–4 per slide · Esc exit</span>
+          <button type="button" data-present="layout" id="present-layout-btn" title="How the questions are arranged: click to change, or press L"></button>
+          <span class="present-hint">← → move · A answer · 1–4 per slide · L layout · Esc exit</span>
           <button type="button" data-present="exit" title="Leave present mode (Esc)">✕ Exit</button>
         </div>`;
       document.body.appendChild(overlay);
@@ -98,6 +141,7 @@
         else if (act === 'next') presentGo(presentState.at + 1);
         else if (act === 'key') presentToggleKey();
         else if (act === 'per') presentSetPerSlide(presentState.perSlide % 4 + 1);
+        else if (act === 'layout') presentCycleLayout();
         else if (act === 'exit') stopPresentMode();
       });
       presentState = { slides, at, perSlide, showKey: false, wentFullscreen: false };
@@ -164,13 +208,23 @@
       if (!stage || !presentState) return;
       const { slides, at, showKey } = presentState;
       const slide = slides[at];
-      const cols = slide.kind === 'question' ? [1, 1, 2, 3, 2][slide.items.length] : 1;
+      const layout = slide.kind === 'question' ? presentLayoutFor(slide.items.length) : null;
+      const cols = layout ? layout.cols : 1;
       stage.classList.toggle('present-key', showKey);
-      stage.classList.toggle('present-grid', cols > 1);
-      stage.style.gridTemplateColumns = cols > 1 ? `repeat(${cols}, minmax(0, 1fr))` : '';
+      stage.classList.toggle('present-grid', !!layout);
+      stage.style.gridTemplateColumns = layout ? `repeat(${cols}, minmax(0, 1fr))` : '';
       stage.dataset.cols = cols;
       stage.innerHTML = presentCardHTML(slide, showKey);
+      if (layout) stage.querySelectorAll(':scope > .present-cell').forEach((cell, i) => {
+        const sp = layout.span[i];
+        cell.style.gridColumn = sp ? sp[0] : '';
+        cell.style.gridRow = sp ? sp[1] : '';
+      });
       growFractionParens(stage);
+      const layoutBtn = document.getElementById('present-layout-btn');
+      const many = layout && PRESENT_LAYOUTS[slide.items.length].length > 1;
+      layoutBtn.textContent = `Layout: ${layout ? layout.name : '—'}`;
+      layoutBtn.disabled = !many;
       const qCount = problems.filter(p => !isSection(p)).length;
       const nums = slide.items.map(it => questionNumber(it.prob));
       const label = slide.kind === 'question'
@@ -218,6 +272,7 @@
       else if (k === 'Home') { e.preventDefault(); presentGo(0); }
       else if (k === 'End') { e.preventDefault(); presentGo(presentState.slides.length - 1); }
       else if (k === 'a' || k === 'A') { e.preventDefault(); presentToggleKey(); }
+      else if ((k === 'l' || k === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); presentCycleLayout(); }
       else if (['1', '2', '3', '4'].includes(k) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); presentSetPerSlide(Number(k)); }
       else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); stopPresentMode(); }
       else if (!e.ctrlKey && !e.metaKey && !e.altKey && k.length === 1) e.preventDefault();   // typing never reaches the worksheet
