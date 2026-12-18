@@ -20,7 +20,7 @@
               <option value="large" ${prob.workspaceSize === 'large' ? 'selected' : ''}>Large (Show Work Box)</option>
             </select>
           </div>
-          <div class="${showAnswerKey ? 'hidden' : 'block'} ${wsHeight} ${prob.workspaceSize === 'large' ? 'mt-2 border border-dashed border-slate-300 rounded-lg' : ''}"></div>
+          <div class="answer-space ${showAnswerKey ? 'hidden' : 'block'} ${wsHeight} ${prob.workspaceSize === 'large' ? 'mt-2 border border-dashed border-slate-300 rounded-lg' : ''}"></div>
           <div class="${showAnswerKey ? 'block' : 'hidden'} mt-3 rounded-lg bg-rose-50/90 border border-rose-200 px-3 py-2">
             <div class="text-[11px] font-bold uppercase tracking-wider text-rose-700 mb-0.5">Answer / Solution</div>
             <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="answerHTML" data-placeholder="Enter teacher solution steps or final answer..." oninput="handleSmartAutoFormat(this, event)" class="math-doc text-sm font-semibold text-rose-900 min-h-[24px]">${prob.answerHTML}</div>
@@ -210,7 +210,7 @@
           <div class="mt-3 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
             <div class="md:col-span-6 space-y-2">
               <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Workspace / Equation Notes</div>
-              <div class="${showAnswerKey ? 'hidden' : 'block'} h-36 border border-dashed border-slate-300 rounded-lg"></div>
+              <div class="answer-space ${showAnswerKey ? 'hidden' : 'block'} h-36 border border-dashed border-slate-300 rounded-lg"></div>
               <div class="${showAnswerKey ? 'block' : 'hidden'} rounded-lg bg-rose-50/90 border border-rose-200 px-3 py-2">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-rose-700 mb-0.5">Graph Answer Key Notes</div>
                 <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="answerHTML" data-placeholder="Enter key points, slope, intercepts, or interval..." oninput="handleSmartAutoFormat(this, event)" class="math-doc text-sm font-semibold text-rose-900 min-h-[36px]">${prob.answerHTML}</div>
@@ -258,7 +258,7 @@
                     ${prob.multiParts.length > 1 ? `<button type="button" onclick="removeTemplateItem('${id}', 'multipart', ${idx})" class="no-print text-slate-400 hover:text-rose-600 font-bold pt-1 cursor-pointer">×</button>` : ''}
                   </div>
                   ${partFigs.length ? `<div class="ml-7">${renderFigureListHTML(prob, partFigs)}</div>` : ''}
-                  <div class="${showAnswerKey ? 'hidden' : 'block'} ${partSpaceClass} ml-7"></div>
+                  <div class="answer-space ${showAnswerKey ? 'hidden' : 'block'} ${partSpaceClass} ml-7"></div>
                   <div class="${showAnswerKey ? 'block' : 'hidden'} ml-7 rounded-md bg-rose-50/90 border border-rose-200 px-2.5 py-1.5">
                     <span class="text-[10px] font-bold uppercase text-rose-700 mr-1.5">(${partLetter}) Key:</span>
                     <span contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="multiParts" data-sub-idx="${idx}" data-sub-key="answer" data-placeholder="Answer for (${partLetter})..." oninput="handleSmartAutoFormat(this, event)" class="math-doc text-sm font-semibold text-rose-900 inline-block min-w-[120px]">${part.answer}</span>

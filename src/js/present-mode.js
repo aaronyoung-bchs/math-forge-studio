@@ -1,0 +1,183 @@
+    /*
+     * PRESENT MODE (roadmap Step 9.1, Build 2026-12-18h)
+     * Shows the worksheet full screen, one question at a time, sized to fill the screen. Each slide is the question's
+     * own card, drawn the way it prints (no editing controls, no answer space), so it looks like the paper copy.
+     *   → / Space / PageDown / Enter : next        ← / PageUp / Backspace : previous
+     *   Home / End : first / last                   A : show or hide the answer (hidden again on every new slide)
+     *   Esc : leave (leaving full screen also leaves present mode)
+     * A section heading gets its own slide. The worksheet directions, if any, are the first slide.
+     * Nothing on screen shows the answer key unless A is pressed; the answer slide is drawn only then.
+     */
+    let presentState = null;
+
+    function presentSlides() {
+      const slides = [];
+      const dir = worksheetDirectionsHTML();
+      if (richHasContent(dir)) slides.push({ kind: 'directions' });
+      problems.forEach((prob, index) => slides.push({ kind: isSection(prob) ? 'section' : 'question', prob, index }));
+      return slides;
+    }
+
+    // A card drawn as it prints, with or without the answer key
+    function presentCardHTML(slide, withKey) {
+      if (slide.kind === 'directions') {
+        const title = (document.getElementById('worksheet-title-input')?.value || '').trim();
+        return `<div class="present-title-slide">${title ? `<div class="present-title">${escapeXML(title)}</div>` : ''}
+          <div class="present-directions math-doc"><span class="font-bold">Directions:</span> ${worksheetDirectionsHTML()}</div></div>`;
+      }
+      const savedKey = showAnswerKey, savedActive = activeProblemId;
+      showAnswerKey = !!withKey;
+      activeProblemId = null;
+      let html;
+      try { html = renderProblemCardHTML(slide.prob, slide.index); }
+      finally { showAnswerKey = savedKey; activeProblemId = savedActive; }
+      // The copy must not share the live figures' ids (drags and redraws look figures up by id) or be editable
+      return html
+        .replace(/\sid="svg-host-/g, ' data-present-host="')
+        .replace(/contenteditable="true"/g, 'contenteditable="false"');
+    }
+
+    function startPresentMode() {
+      if (presentState) return;
+      if (typeof closeFigurePanel === 'function') closeFigurePanel();
+      const slides = presentSlides();
+      if (!slides.length) { showToast('Add a question first'); return; }
+      // Start on the question being edited, unless that's the first question (then start at the beginning)
+      let at = 0;
+      if (activeProblemId) {
+        const i = slides.findIndex(s => s.prob && s.prob.id === activeProblemId);
+        const firstQ = slides.findIndex(s => s.kind === 'question');
+        if (i > firstQ) at = i;
+      }
+      const overlay = document.createElement('div');
+      overlay.id = 'present-overlay';
+      overlay.className = 'no-print';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-label', 'Present mode');
+      overlay.innerHTML = `
+        <div id="present-viewport"><div id="present-stage" class="present-stage"></div></div>
+        <div id="present-bar">
+          <button type="button" data-present="prev" title="Previous (←)">‹</button>
+          <span id="present-count"></span>
+          <button type="button" data-present="next" title="Next (→)">›</button>
+          <button type="button" data-present="key" id="present-key-btn" title="Show or hide the answer (A)">Answer</button>
+          <span class="present-hint">← → move · A answer · Esc exit</span>
+          <button type="button" data-present="exit" title="Leave present mode (Esc)">✕ Exit</button>
+        </div>`;
+      document.body.appendChild(overlay);
+      document.body.classList.add('presenting');
+      // Nothing typed while presenting may reach the worksheet: take focus off it
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      window.getSelection()?.removeAllRanges();
+      overlay.tabIndex = -1;
+      overlay.focus();
+      overlay.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-present]');
+        if (!b) return;
+        const act = b.getAttribute('data-present');
+        if (act === 'prev') presentGo(presentState.at - 1);
+        else if (act === 'next') presentGo(presentState.at + 1);
+        else if (act === 'key') presentToggleKey();
+        else if (act === 'exit') stopPresentMode();
+      });
+      presentState = { slides, at, showKey: false, wentFullscreen: false };
+      window.addEventListener('resize', presentFit);
+      // Full screen if the browser allows it; present mode works in the window too
+      const root = document.documentElement;
+      if (root.requestFullscreen && !document.fullscreenElement) {
+        root.requestFullscreen().then(() => { if (presentState) presentState.wentFullscreen = true; }).catch(() => {});
+      }
+      logAction(`present mode started (${slides.length} slides)`);
+      presentDraw();
+    }
+
+    function stopPresentMode() {
+      if (!presentState) return;
+      const wentFullscreen = presentState.wentFullscreen;
+      presentState = null;
+      window.removeEventListener('resize', presentFit);
+      document.getElementById('present-overlay')?.remove();
+      document.body.classList.remove('presenting');
+      if (wentFullscreen && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      logAction('present mode ended');
+    }
+
+    function presentGo(i) {
+      if (!presentState) return;
+      const n = presentState.slides.length;
+      const to = Math.max(0, Math.min(n - 1, i));
+      if (to === presentState.at) return;
+      presentState.at = to;
+      presentState.showKey = false;   // a new slide always starts without the answer
+      presentDraw();
+    }
+
+    function presentToggleKey() {
+      if (!presentState) return;
+      const s = presentState.slides[presentState.at];
+      if (s.kind !== 'question') return;
+      presentState.showKey = !presentState.showKey;
+      presentDraw();
+    }
+
+    function presentDraw() {
+      const stage = document.getElementById('present-stage');
+      if (!stage || !presentState) return;
+      const { slides, at, showKey } = presentState;
+      const slide = slides[at];
+      stage.classList.toggle('present-key', showKey);
+      stage.innerHTML = presentCardHTML(slide, showKey);
+      const qCount = slides.filter(s => s.kind === 'question').length;
+      const label = slide.kind === 'question' ? `Question ${questionNumber(slide.prob)} of ${qCount}`
+        : slide.kind === 'section' ? 'Section' : 'Directions';
+      document.getElementById('present-count').textContent = `${label} · ${at + 1} / ${slides.length}`;
+      const keyBtn = document.getElementById('present-key-btn');
+      keyBtn.disabled = slide.kind !== 'question';
+      keyBtn.textContent = showKey ? 'Hide answer' : 'Answer';
+      keyBtn.classList.toggle('present-key-on', showKey);
+      presentFit();
+    }
+
+    // Size the slide to fill the screen (text stays sharp with zoom). A tall slide is also tried wider, since longer
+    // lines make it shorter; the width that gives the biggest text wins.
+    const PRESENT_WIDTHS = [760, 900, 1040, 1180];
+    function presentFit() {
+      const stage = document.getElementById('present-stage');
+      const vp = document.getElementById('present-viewport');
+      if (!stage || !vp) return;
+      const availW = vp.clientWidth * 0.94, availH = vp.clientHeight * 0.92;
+      let best = null;
+      stage.style.zoom = 1;
+      for (const width of PRESENT_WIDTHS) {
+        stage.style.width = width + 'px';
+        const z = Math.min(2.6, availW / stage.scrollWidth, availH / stage.scrollHeight);
+        if (!best || z > best.z + 0.02) best = { width, z };
+        if (availH / stage.scrollHeight >= availW / stage.scrollWidth) break;   // width already limits it: wider won't help
+      }
+      stage.style.width = best.width + 'px';
+      stage.style.zoom = Math.max(0.5, best.z).toFixed(3);
+      vp.scrollTop = 0;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!presentState) return;
+      const k = e.key;
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); presentGo(presentState.at + 1); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); presentGo(presentState.at - 1); }
+      else if (k === 'Home') { e.preventDefault(); presentGo(0); }
+      else if (k === 'End') { e.preventDefault(); presentGo(presentState.slides.length - 1); }
+      else if (k === 'a' || k === 'A') { e.preventDefault(); presentToggleKey(); }
+      else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); stopPresentMode(); }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && k.length === 1) e.preventDefault();   // typing never reaches the worksheet
+      e.stopPropagation();
+    }, true);
+
+    // Belt and braces: any text input or paste while presenting is dropped
+    ['beforeinput', 'paste', 'drop'].forEach(type => document.addEventListener(type, (e) => {
+      if (presentState) { e.preventDefault(); e.stopPropagation(); }
+    }, true));
+
+    // Esc in full screen is taken by the browser to leave full screen: leave present mode with it
+    document.addEventListener('fullscreenchange', () => {
+      if (presentState && presentState.wentFullscreen && !document.fullscreenElement) stopPresentMode();
+    });

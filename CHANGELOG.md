@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-18h
+*Roadmap Step 9.1 · commit (pending)*
+
+**New: Present mode.** The **Present** button (next to Print / PDF) shows the worksheet full screen, one question at a time, drawn the way it prints and sized to fill the screen. Tall questions get a wider layout so their text stays as large as possible.
+- **→**, Space, Enter or Page Down: next. **←**, Backspace or Page Up: back. Home / End: first / last. Presentation clickers work too.
+- **A** shows or hides the answer. Every new slide starts with the answer hidden, even when the Answer Key switch is on.
+- **Esc** always leaves, and so does leaving full screen.
+- Worksheet directions get the first slide (with the title), and each section heading gets its own slide.
+- A faint bar at the bottom has the same controls for clicking. Nothing typed while presenting reaches the worksheet.
+
+---
+
 ## Build 2026-12-18g
 *Aaron's report, 2026-12-18 (photo of yv/4 not stacking) · commit 0c736e4*
 

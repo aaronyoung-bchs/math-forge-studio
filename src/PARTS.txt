@@ -35,4 +35,5 @@ js/figures/venn-and-tree.js
 js/figure-editor-panel.js
 js/png-export.js
 js/render-and-startup.js
+js/present-mode.js
 end.html

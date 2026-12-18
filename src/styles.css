@@ -348,6 +348,44 @@
       width: 150px !important;
       height: auto !important;
     }
+    /* Present mode (Step 9.1): one question at a time, drawn the way it prints, zoomed to fill the screen */
+    body.presenting { overflow: hidden; }
+    #present-overlay {
+      position: fixed; inset: 0; z-index: 200; background: #ffffff;
+      display: flex; flex-direction: column;
+    }
+    #present-viewport { flex: 1; overflow: auto; display: flex; padding: 2vh 0; }
+    #present-stage { width: 760px; margin: auto; pointer-events: none; }
+    #present-bar {
+      display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+      padding: 0.4rem 0.8rem; font: 600 12px Inter, system-ui, sans-serif; color: #64748b;
+      opacity: 0.45; transition: opacity 0.2s;
+    }
+    #present-bar:hover, #present-bar:focus-within { opacity: 1; }
+    #present-bar button {
+      border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 0.5rem;
+      padding: 0.15rem 0.65rem; cursor: pointer; font: inherit;
+    }
+    #present-bar button[data-present="prev"], #present-bar button[data-present="next"] { font-size: 18px; line-height: 1; padding: 0.05rem 0.6rem 0.2rem; }
+    #present-bar button:disabled { opacity: 0.35; cursor: default; }
+    #present-bar button.present-key-on { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+    #present-bar .present-hint { font-weight: 500; color: #94a3b8; }
+    .present-stage .print\:inline-flex { display: inline-flex !important; }   /* the printed choice letters */
+    .present-stage .no-print,
+    .present-stage .answer-space,
+    .present-stage .print-empty { display: none !important; }
+    .present-stage .problem-card {
+      border: none !important; box-shadow: none !important; padding: 0 !important; background: transparent !important;
+    }
+    .present-stage [contenteditable]:empty:before { content: none !important; }
+    .present-stage .problem-editable-box { border: none !important; background: transparent !important; padding: 0 !important; }
+    .present-stage .match-fig ~ .match-text:empty { display: none !important; }
+    .present-stage .match-text, .present-stage .mp-part-prompt { border-color: transparent !important; }
+    .present-stage .section-card .section-heading { border-bottom-width: 3px; }
+    .present-title-slide { text-align: center; padding: 1rem 0; }
+    .present-title { font: 700 30px 'STIX Two Text', Georgia, serif; color: #0f172a; margin-bottom: 1rem; }
+    .present-directions { font-size: 19px; color: #1e293b; text-align: left; }
+
     @media print {
       body {
         background: #ffffff !important;
