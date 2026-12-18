@@ -1,0 +1,27 @@
+Math Forge Studio
+Copyright (c) 2026 Aaron Young. All rights reserved.
+
+This repository is public so the app can be used at its website and so its
+code can be read. It is not open source yet.
+
+You may:
+  - use the app at its website, including to make worksheets, tests, slides
+    and other materials. What you make with the app is yours, and you may
+    use, share or sell it.
+  - read and study the code in this repository.
+
+You may not, without written permission from the copyright holder:
+  - copy, modify, merge, publish, distribute, sublicense or sell the code,
+    or any substantial part of it;
+  - host or offer the app, or a modified version of it, to others.
+
+Planned change: the code is expected to move to an open-source license (the
+GNU Affero General Public License v3) at a later date. Until a different
+LICENSE file is published here, the terms above apply.
+
+Contributions: pull requests and other code contributions are not being
+accepted at this time.
+
+THE APP AND CODE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE APP OR CODE.

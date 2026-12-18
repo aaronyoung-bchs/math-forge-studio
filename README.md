@@ -47,3 +47,8 @@ Spotted a bug? Open the ⋯ menu in the top-right corner of the app, click 🩺 
 Statistics & Data Displays: Dot plots, box-and-whisker plots, histograms, and normal distribution curves.
 3D Geometry Solids: Prisms, cylinders, pyramids, cones, and spheres with hidden dashed edges and slant heights.
 Printable Assessment Scaffolds: Built-in reference formula headers and custom grading rubrics.
+
+📄 License
+Copyright © 2026 Aaron Young. All rights reserved. See LICENSE.
+This repository is public so the app can be used at its website and its code can be read, but it is not open source yet. You're welcome to use the app, and anything you make with it (worksheets, tests, slides, .mathforge files) is yours to use, share or sell. Copying, changing, republishing or hosting the code requires written permission.
+The plan is to move the code to the GNU Affero General Public License v3 (AGPL-3.0) later. Code contributions (pull requests) aren't being accepted until then.
