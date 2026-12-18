@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18c
-*Aaron's suggestion, 2026-12-18 (figure editing) · commit (pending)*
+*Aaron's suggestion, 2026-12-18 (figure editing) · commit 7b8884c*
 
 **New.**
 - **Figure settings open in a side panel.** Click **Edit Figure** (or double-click a figure) and its settings open in a panel on the right, instead of stretching the worksheet open. The figure stays in its place, outlined in blue, and changes as you edit. The worksheet slides left to make room, and the panel starts under the toolbars so Print and Feedback stay reachable. On a narrow screen the panel is a sheet across the bottom half, and the figure scrolls up above it.
