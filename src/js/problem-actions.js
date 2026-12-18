@@ -29,6 +29,17 @@
       showToast('Added a section: type its heading and any directions');
     }
 
+    // Aaron 2026-12-18: a question's one figure goes beside its text or below it
+    function toggleFigurePlacement(probId) {
+      const prob = problems.find(p => p.id === probId);
+      if (!prob || isSection(prob)) return;
+      commitChange(probId, () => {
+        prob.figPlace = prob.figPlace === 'beside' ? 'below' : 'beside';
+        if (prob.figPlace === 'beside') closeFiguresInProblem(prob);
+      });
+      showToast(prob.figPlace === 'beside' ? 'Figure beside the text. Open Edit Figure and it moves below until you click Done.' : 'Figure below the text');
+    }
+
     function duplicateProblem(probId) {
       const idx = problems.findIndex(p => p.id === probId);
       if (idx === -1) return;
@@ -398,6 +409,8 @@
       const titleInput = document.getElementById('worksheet-title-input');
       if (titleInput) titleInput.value = 'Untitled Worksheet';
       setWorksheetDirections('');
+      worksheetTextSize = 'standard';
+      applyTextSizeUI();
       worksheetColumns = 1;
       applyWorksheetColumnsUI();
       problems = createBlankProblems();

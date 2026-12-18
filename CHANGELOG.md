@@ -8,6 +8,23 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-18b
+*Aaron's suggestions, 2026-12-18 (fitting more on a page) · commit (pending)*
+
+**New.**
+- **Compact text.** The new **Aa / Aa Compact** switch at the top shrinks the type to about 11 pt, uses normal line spacing instead of nearly double, and tightens the gaps between questions, on screen and on paper. Student writing space keeps its size. Saved with the worksheet; Undo works.
+- **Choices print as plain lettered text,** without boxes, so each choice is only as tall as its text.
+- **Auto choice layout** (the default for new questions): short answers share one row, medium ones use a 2×2 grid, and long sentences go one per line. Saved worksheets keep the layout they had; pick **Auto** in a question's Layout menu to switch it. **1 Row** is also a new layout choice.
+- **Figure beside the text.** A question with one figure gets a **⇥ Figure beside** button that moves the figure to the right of the question text. While you edit the figure it moves back below, then returns when you click Done. In 2 columns it stays below.
+
+**Fixed.**
+- A question's number no longer prints alone at the bottom of a column with the rest of the question in the next column.
+- Printing no longer adds a blank last page when the last question ends near the bottom.
+
+Your 5.1 homework with Compact, Auto choices and the Q1 and Q6 tables beside the text prints 5 pages in 1 column (was 6) and 3 in 2 columns (was 4). Questions are still never split across pages.
+
+---
+
 ## Build 2026-12-18a
 *Tester feedback, 2026-12-17 (directions and sections) · commit 189b6a8*
 

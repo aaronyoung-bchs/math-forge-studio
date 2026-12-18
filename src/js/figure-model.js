@@ -27,8 +27,9 @@
         questionHTML: '',
         answerHTML: '',
         figures: [],
+        figPlace: 'below',     // Aaron 2026-12-18: 'beside' puts a question's one figure to the right of its text
         images: [],
-        mcLayout: '2x2',
+        mcLayout: 'auto',      // Aaron 2026-12-18: new questions pick their choice layout (files keep theirs)
         mcCorrect: 0,
         mcSelectAll: false,     // Step 4.2: "Select all that apply" (square boxes, several correct answers)
         mcCorrectList: [],      // the correct choices when mcSelectAll is on
@@ -327,6 +328,7 @@
           return { id, open: f.open !== false, diagram: expandDiagram(f.diagram) };
         });
         prob.figures = cleanFigs(prob.figures);
+        prob.figPlace = prob.figPlace === 'beside' ? 'beside' : 'below';
         if (Array.isArray(prob.multiParts)) {
           prob.multiParts = prob.multiParts.map(part => ({ prompt: '', answer: '', ...(part || {}), figures: cleanFigs(part && part.figures) }));
         }
@@ -360,6 +362,7 @@
         title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
         columns: worksheetColumns,
         directions: worksheetDirectionsHTML(),
+        textSize: worksheetTextSize,
         problems: compactProblems(problems)
       };
     }

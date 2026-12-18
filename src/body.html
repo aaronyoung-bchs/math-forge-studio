@@ -27,6 +27,12 @@
           <button type="button" id="layout-btn-2col" onclick="setWorksheetColumns(2)" class="px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white transition cursor-pointer">2-Col</button>
         </div>
 
+        <!-- Text size (Aaron 2026-12-18): Compact fits more on a page -->
+        <div class="flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700 text-xs" title="Text size on screen and on paper. Compact uses smaller type and tighter spacing, so more fits on a page.">
+          <button type="button" id="text-btn-standard" onclick="setWorksheetTextSize('standard')" class="px-2.5 py-1 rounded-md font-semibold bg-indigo-600 text-white transition cursor-pointer">Aa</button>
+          <button type="button" id="text-btn-compact" onclick="setWorksheetTextSize('compact')" class="px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white transition cursor-pointer"><span class="text-[10px]">Aa</span> Compact</button>
+        </div>
+
         <!-- Teacher Answer Key Toggle -->
         <label class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-700 cursor-pointer text-xs font-medium select-none transition">
           <input type="checkbox" id="toggle-answer-key" checked="" class="accent-rose-500 w-3.5 h-3.5 rounded cursor-pointer">

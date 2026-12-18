@@ -5,6 +5,7 @@
      */
     let showAnswerKey = true;
     let worksheetColumns = 1;
+    let worksheetTextSize = 'standard';   // Aaron 2026-12-18: 'compact' = smaller text and tighter spacing, on screen and on paper
     let activeProblemId = 'prob-1';
     let lastActiveEditable = null;
     let savedSelectionRange = null;
@@ -39,6 +40,28 @@
         else if (!keepTitleIfMissing) titleEl.value = 'Untitled Worksheet';
       }
       setWorksheetDirections(saved.directions || '');
+      worksheetTextSize = saved.textSize === 'compact' ? 'compact' : 'standard';
+      applyTextSizeUI();
+    }
+
+    function setWorksheetTextSize(size) {
+      pushUndoState();
+      worksheetTextSize = size === 'compact' ? 'compact' : 'standard';
+      applyTextSizeUI();
+      persistWorksheetToStorage();
+      logAction(`text size → ${worksheetTextSize}`);
+      showToast(worksheetTextSize === 'compact' ? 'Compact text: smaller type and tighter spacing' : 'Standard text size');
+    }
+
+    function applyTextSizeUI() {
+      document.getElementById('worksheet-paper')?.classList.toggle('ws-compact', worksheetTextSize === 'compact');
+      const on = 'bg-indigo-600 text-white', off = 'text-slate-300 hover:text-white';
+      [['text-btn-standard', 'standard'], ['text-btn-compact', 'compact']].forEach(([btnId, size]) => {
+        const b = document.getElementById(btnId);
+        if (!b) return;
+        on.split(' ').forEach(c => b.classList.toggle(c, worksheetTextSize === size));
+        off.split(' ').forEach(c => b.classList.toggle(c, worksheetTextSize !== size));
+      });
     }
 
     function pushUndoState() {

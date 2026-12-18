@@ -30,7 +30,8 @@
 
       // 2. MULTIPLE CHOICE
       if (qType === 'mc') {
-        const gridClass = prob.mcLayout === '1col' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2';
+        const layout = mcEffectiveLayout(prob);
+        const gridClass = { '1col': 'grid-cols-1', '4row': 'grid-cols-2 sm:grid-cols-4', '2x2': 'grid-cols-1 sm:grid-cols-2' }[layout];
         const selectAll = prob.mcSelectAll === true;
         const correctList = prob.mcCorrectList || [];
         return `
@@ -38,6 +39,8 @@
             <div class="flex items-center gap-2">
               <span class="font-semibold text-slate-600">Layout:</span>
               <select onchange="updateProblemProp('${id}', 'mcLayout', this.value)" class="bg-white border border-slate-300 rounded px-2 py-0.5 font-medium">
+                <option value="auto" ${prob.mcLayout === 'auto' ? 'selected' : ''}>Auto (${{ '1col': '1 column', '4row': '1 row', '2x2': '2×2' }[mcAutoLayout(prob)]})</option>
+                <option value="4row" ${prob.mcLayout === '4row' ? 'selected' : ''}>1 Row (short answers)</option>
                 <option value="2x2" ${prob.mcLayout === '2x2' ? 'selected' : ''}>2×2 Grid</option>
                 <option value="1col" ${prob.mcLayout === '1col' ? 'selected' : ''}>1 Column</option>
               </select>
@@ -59,7 +62,7 @@
                 ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400'
                 : 'border-slate-200 bg-white';
               return `
-                <div class="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${highlightClass} transition">
+                <div class="mc-choice flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${highlightClass} transition">
                   ${selectAll ? `
                   <button type="button" onclick="toggleMcCorrect('${id}', ${idx})" title="${isCorrect ? 'Unmark' : 'Mark'} ${letter} as a correct answer" class="no-print w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold border transition cursor-pointer shrink-0 ${isCorrect ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-indigo-50'}">
                     ${letter}
@@ -334,6 +337,24 @@
       return '';
     }
 
+    // Aaron 2026-12-18: Auto picks the choice layout from the longest choice. Short answers share one row,
+    // medium ones a 2×2 grid, and long ones (sentences) go one per line, which is shorter than tall 2×2 boxes.
+    function mcAutoLayout(prob) {
+      const lens = (prob.mcChoices || []).map(html => {
+        const s = String(html || '');
+        const extra = /math-frac|<svg|<img/i.test(s) ? 6 : 0;   // stacked fractions and pictures need extra room
+        return s.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&[a-z]+;/g, 'x').replace(/\s+/g, ' ').trim().length + extra;
+      });
+      const longest = Math.max(0, ...lens);
+      if (lens.length <= 4 && longest <= 16) return '4row';
+      if (longest <= 45) return '2x2';
+      return '1col';
+    }
+
+    function mcEffectiveLayout(prob) {
+      return ['1col', '4row', '2x2'].includes(prob.mcLayout) ? prob.mcLayout : mcAutoLayout(prob);
+    }
+
     function renderProblems() {
       const container = document.getElementById('problems-list');
       if (!container) return;
@@ -464,8 +485,18 @@
         const qNum = questionNumber(prob);
         const isActiveCard = prob.id === activeProblemId;
         const figs = prob.figures || [];
-        const diagramSection = renderFigureListHTML(prob, figs);
         const hasFigure = figs.length > 0;
+        // Aaron 2026-12-18: one figure can sit beside the question text (while its settings are open it goes back below)
+        const canBeside = figs.length === 1;
+        const beside = canBeside && prob.figPlace === 'beside' && !figs[0].open;
+        const diagramSection = beside ? '' : renderFigureListHTML(prob, figs);
+        const promptHTML = `<div contenteditable="true" data-rich-editable="true" data-prob-id="${prob.id}" data-field="questionHTML" data-placeholder="Type prompt or '/' for figures & templates..." oninput="handleSmartAutoFormat(this, event)" class="problem-editable-box math-doc text-[17px] text-slate-900 min-h-[36px] rounded-lg px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-400 focus:bg-indigo-50/20 transition">${prob.questionHTML}</div>`;
+        const topBlock = beside ? `
+                <div class="fig-beside flex items-start gap-3">
+                  <div class="flex-1 min-w-0">${promptHTML}${renderPromptImagesHTML(prob)}</div>
+                  <div class="fig-beside-fig shrink-0 w-[44%] min-w-[170px]" data-figure-id="${figs[0].id}">${renderFigureBoxHTML(figs[0], {})}</div>
+                </div>` : `${promptHTML}
+                ${renderPromptImagesHTML(prob)}`;
 
         return `
           <div data-card-prob-id="${prob.id}" class="problem-card group relative rounded-xl border ${isActiveCard ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200/90'} bg-white p-4 hover:border-slate-300 transition">
@@ -489,6 +520,10 @@
                 <button onclick="addFigureToProblem('${prob.id}')" title="${hasFigure ? 'Add another figure to this question' : 'Add a figure to this question'}" class="px-2 py-1 rounded-md text-xs font-medium border transition cursor-pointer ${hasFigure ? 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
                   ${hasFigure ? '+ Another figure' : '+ Figure'}
                 </button>
+
+                ${canBeside ? `<button onclick="toggleFigurePlacement('${prob.id}')" title="${prob.figPlace === 'beside' ? 'Put the figure under the question text' : 'Put the figure to the right of the question text (saves space)'}" class="px-2 py-1 rounded-md text-xs font-medium border transition cursor-pointer ${prob.figPlace === 'beside' ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                  ${prob.figPlace === 'beside' ? '⇩ Figure below' : '⇥ Figure beside'}
+                </button>` : ''}
 
                 <button onclick="chooseImageForProblem('${prob.id}')" title="Add a picture to this question (or paste a screenshot into its prompt)" class="px-2 py-1 rounded-md text-xs font-medium border transition cursor-pointer bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100">
                   🖼 Image
@@ -516,9 +551,7 @@
               <span class="math-doc font-bold text-base text-slate-900 pt-1.5 select-none">${qNum}.</span>
 
               <div class="flex-1 min-w-0">
-                <div contenteditable="true" data-rich-editable="true" data-prob-id="${prob.id}" data-field="questionHTML" data-placeholder="Type prompt or '/' for figures & templates..." oninput="handleSmartAutoFormat(this, event)" class="problem-editable-box math-doc text-[17px] text-slate-900 min-h-[36px] rounded-lg px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-400 focus:bg-indigo-50/20 transition">${prob.questionHTML}</div>
-
-                ${renderPromptImagesHTML(prob)}
+                ${topBlock}
 
                 ${diagramSection}
 
