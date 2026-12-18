@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18g
-*Aaron's report, 2026-12-18 (photo of yv/4 not stacking) · commit (pending)*
+*Aaron's report, 2026-12-18 (photo of yv/4 not stacking) · commit 0c736e4*
 
 **Fixed: fractions with two or more letters now stack.** `yv/4`, `YZ/14`, `AB/BC` and `xy/2` followed by a space become stacked fractions. Before, any side with two letters in a row was treated as a word and left alone. Words and unit rates still stay as typed: `and/or`, `his/her`, `w/o`, `km/hr`, `mi/hr`.
 
