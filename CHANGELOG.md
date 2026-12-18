@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18k
-*Roadmap Step 10.4 · commit (pending)*
+*Roadmap Step 10.4 · commit 26133c3*
 
 **The `.mathforge` file is now a documented format that won't break.** Nothing changes on screen.
 - Files now say what they are: `format` and `formatVersion` (version 1). Older files count as version 0 and open exactly as before.
