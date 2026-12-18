@@ -479,6 +479,11 @@
       const field = editableEl.getAttribute('data-field');
       const subIdx = editableEl.getAttribute('data-sub-idx');
       const subKey = editableEl.getAttribute('data-sub-key');
+      if (probId === '__worksheet__') {   // the worksheet's general directions
+        refreshDirectionsPrintState();
+        persistWorksheetToStorage();
+        return;
+      }
       const prob = problems.find(p => p.id === probId);
       if (!prob || !field) return;
 

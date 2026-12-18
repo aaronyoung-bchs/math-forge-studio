@@ -54,6 +54,47 @@
       };
     }
 
+    // Tester feedback 2026-12-17: a section header sits in the question list as qType 'section'. It holds a heading
+    // (questionHTML) and directions (directionsHTML), takes no number, and questions keep counting across it.
+    function isSection(p) {
+      return !!p && p.qType === 'section';
+    }
+
+    function createSection(id) {
+      return { ...createProblem(id), qType: 'section', directionsHTML: '', figures: [], images: [] };
+    }
+
+    // A question's printed number: sections are skipped
+    function questionNumber(prob) {
+      let n = 0;
+      for (const p of problems) {
+        if (!isSection(p)) n++;
+        if (p === prob) return isSection(p) ? 0 : n;
+      }
+      return 0;
+    }
+
+    // Where a figure, picture or template aimed at this item goes: the item itself if it's a question; for a section,
+    // the first question after it (or before it). Unknown ids get the first question.
+    function questionFor(probId) {
+      const i = problems.findIndex(p => p.id === probId);
+      if (i >= 0 && !isSection(problems[i])) return problems[i];
+      if (i >= 0) {
+        const after = problems.slice(i + 1).find(p => !isSection(p));
+        if (after) return after;
+        const before = problems.slice(0, i).reverse().find(p => !isSection(p));
+        if (before) return before;
+      }
+      return problems.find(p => !isSection(p)) || null;
+    }
+
+    // True when rich text has something to print (not just tags, spaces or line breaks)
+    function richHasContent(html) {
+      const s = String(html || '');
+      if (/<(img|svg)\b/i.test(s)) return true;
+      return s.replace(/<[^>]*>/g, '').replace(/&nbsp;| |​/g, '').trim() !== '';
+    }
+
     function newFigureId() {
       return 'fig-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     }
@@ -175,6 +216,8 @@
     function compactProblems(list) {
       const compactFigs = figs => (figs || []).map(f => ({ ...f, diagram: compactDiagram(f.diagram) }));
       return list.map(p => {
+        // A section keeps only its own text; loading fills the rest back in
+        if (isSection(p)) return { id: p.id, qType: 'section', questionHTML: p.questionHTML || '', directionsHTML: p.directionsHTML || '' };
         const out = { ...p, figures: compactFigs(p.figures) };
         if (Array.isArray(p.multiParts)) {
           out.multiParts = p.multiParts.map(part => {
@@ -235,6 +278,13 @@
     }
 
     function normalizeProblems(list) {
+      const out = normalizeProblemList(list);
+      // A worksheet of only section headers still gets one question to type in
+      if (out.length && !out.some(p => !isSection(p))) out.push(createProblem('prob-' + Date.now().toString(36) + 'q'));
+      return out;
+    }
+
+    function normalizeProblemList(list) {
       const usedIds = new Set();
       return (Array.isArray(list) ? list : []).filter(p => p && typeof p === 'object' && !Array.isArray(p)).map((p, i) => {
         const prob = { ...createProblem(p.id || ('prob-' + Date.now() + '-' + i)), ...p };
@@ -253,7 +303,7 @@
         // Step 8.5: a damaged or hand-edited file can hold the wrong kind of list here, which used to stop the whole
         // worksheet from drawing. Wrong lists go back to the starting ones; empty entries are dropped.
         const fresh = createProblem(prob.id);
-        if (!['open', 'mc', 'matching', 'graphing', 'multipart', 'proof'].includes(prob.qType)) prob.qType = 'open';
+        if (!['open', 'mc', 'matching', 'graphing', 'multipart', 'proof', 'section'].includes(prob.qType)) prob.qType = 'open';
         for (const k of ['mcChoices', 'matchPairs', 'multiParts', 'proofRows']) if (!Array.isArray(prob[k])) prob[k] = fresh[k];
         prob.mcChoices = prob.mcChoices.map(c => (c === null || c === undefined || typeof c === 'object' ? '' : String(c)));
         for (const k of ['matchPairs', 'multiParts', 'proofRows']) {
@@ -262,6 +312,13 @@
         }
         for (const k of ['questionHTML', 'answerHTML', 'proofGiven', 'proofProve']) if (typeof prob[k] !== 'string') prob[k] = prob[k] == null || typeof prob[k] === 'object' ? '' : String(prob[k]);
         sanitizeProblemText(prob);
+        if (isSection(prob)) {
+          // A section shows no figures or pictures, so a file can't hide any there
+          prob.directionsHTML = sanitizeRichHTML(typeof prob.directionsHTML === 'string' ? prob.directionsHTML : '');
+          prob.figures = [];
+          prob.images = [];
+          delete prob.graphDiagram;
+        } else delete prob.directionsHTML;
         const seen = new Set();
         const cleanFigs = figs => (Array.isArray(figs) ? figs : []).filter(f => f && typeof f === 'object').map(f => {
           let id = f.id;
@@ -302,6 +359,7 @@
         ...(extra || {}),
         title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
         columns: worksheetColumns,
+        directions: worksheetDirectionsHTML(),
         problems: compactProblems(problems)
       };
     }

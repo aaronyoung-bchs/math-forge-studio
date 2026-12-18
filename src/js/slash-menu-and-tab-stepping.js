@@ -48,6 +48,7 @@
       { cmd: '/graph', label: 'Format: Side-by-Side Graphing', cat: 'Format', run: (id) => changeQuestionType(id, 'graphing') },
       { cmd: '/multi', label: 'Format: Multi-Part (a, b, c)', cat: 'Format', run: (id) => changeQuestionType(id, 'multipart') },
       { cmd: '/proof', label: 'Format: Two-Column Proof', cat: 'Format', run: (id) => changeQuestionType(id, 'proof') },
+      { cmd: '/section', label: 'Section heading + directions (above this question)', cat: 'Format', run: (id) => addSectionBlock(id) },
       { cmd: '/hyptest', label: 'Hypothesis Test (4 parts)', cat: 'Stats', run: (id) => applyMultiPartPreset(id, 'hypothesis') },
       { cmd: '/confint', label: 'Confidence Interval (4 parts)', cat: 'Stats', run: (id) => applyMultiPartPreset(id, 'interval') }
     ];
@@ -125,6 +126,8 @@
       const match = before.match(/(?:^|\s)(\/[a-z]*)$/i);
 
       if (!match) return closeSlashMenu();
+      // Section headings and directions are text only: no figures or formats there
+      if (editableEl.closest('[data-text-only]')) return closeSlashMenu();
 
       const probHolder = editableEl.closest('[data-prob-id]');
       slashState = {

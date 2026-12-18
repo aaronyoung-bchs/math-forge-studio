@@ -14,6 +14,21 @@
       showToast('Added new problem block');
     }
 
+    // Tester feedback 2026-12-17: a section header (heading + directions). beforeProbId puts it above that question
+    // (the /section command); without one it goes at the end.
+    function addSectionBlock(beforeProbId) {
+      const newId = 'sec-' + Date.now();
+      commitChange('all', () => {
+        const at = beforeProbId ? problems.findIndex(p => p.id === beforeProbId) : -1;
+        if (at >= 0) problems.splice(at, 0, createSection(newId));
+        else problems.push(createSection(newId));
+        activeProblemId = newId;
+      });
+      const heading = document.querySelector(`[data-prob-id="${newId}"][data-field="questionHTML"]`);
+      if (heading) heading.focus();
+      showToast('Added a section: type its heading and any directions');
+    }
+
     function duplicateProblem(probId) {
       const idx = problems.findIndex(p => p.id === probId);
       if (idx === -1) return;
@@ -25,7 +40,7 @@
         problems.splice(idx + 1, 0, copy);
         activeProblemId = copy.id;
       });
-      showToast(`Duplicated Problem ${idx + 1}`);
+      showToast(isSection(problems[idx]) ? 'Duplicated section' : `Duplicated Problem ${questionNumber(problems[idx])}`);
     }
 
     function moveProblem(probId, direction) {
@@ -40,8 +55,9 @@
     }
 
     function changeQuestionType(probId, newType) {
-      const prob = problems.find(p => p.id === probId);
+      const prob = questionFor(probId);
       if (!prob) return;
+      probId = prob.id;
       commitChange(probId, () => {
         prob.qType = newType;
         if (newType === 'graphing' && !prob.graphDiagram) {
@@ -88,8 +104,9 @@
     // Replace a multi-part question's parts with a preset. The stem is kept; Undo brings the old parts back.
     function applyMultiPartPreset(probId, key) {
       const preset = MULTIPART_PRESETS[key];
-      const prob = problems.find(p => p.id === probId);
+      const prob = questionFor(probId);
       if (!preset || !prob) return;
+      probId = prob.id;
       const hasText = html => String(html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;|\u200B/g, '').trim() !== '';
       const hadWork = (prob.multiParts || []).some(part => hasText(part.prompt) || hasText(part.answer) || (part.figures || []).length);
       commitChange(probId, () => {
@@ -341,12 +358,14 @@
     }
 
     function deleteProblem(probId) {
-      if (problems.length <= 1) {
+      const prob = problems.find(p => p.id === probId);
+      if (!prob) return;
+      if (!isSection(prob) && problems.filter(p => !isSection(p)).length <= 1) {
         showToast('Worksheet must have at least 1 problem');
         return;
       }
       commitChange('all', () => { problems = problems.filter(p => p.id !== probId); });
-      showToast('Removed problem block');
+      showToast(isSection(prob) ? 'Removed section (Undo brings it back)' : 'Removed problem block');
     }
 
     // Print a specific version regardless of what's on screen, then put the screen back the way it was
@@ -378,6 +397,7 @@
       pushUndoState();
       const titleInput = document.getElementById('worksheet-title-input');
       if (titleInput) titleInput.value = 'Untitled Worksheet';
+      setWorksheetDirections('');
       worksheetColumns = 1;
       applyWorksheetColumnsUI();
       problems = createBlankProblems();
@@ -501,14 +521,14 @@
     }
 
     function insertDiagramInProblem(probId, shapeType) {
-      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      const targetProb = questionFor(probId);
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => { placeFigureInProblem(targetProb, shapeType, target); });
       // Statistics figures keep the Statistics tab open (it used to jump back to Geometry)
       const statNames = { boxplot: 'a boxplot', dotplot: 'a dotplot', histogram: 'a histogram', stemleaf: 'a stem-and-leaf plot', distcurve: 'a normal curve', venn: 'a Venn diagram', tree: 'a probability tree' };
       if (!statNames[shapeType]) switchPaletteTab('geometry');
-      showToast(`Inserted ${statNames[shapeType] || `${shapeType} diagram`} in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+      showToast(`Inserted ${statNames[shapeType] || `${shapeType} diagram`} in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
     }
 
     function insertDiagramInActiveProblem(shapeType) {
@@ -516,17 +536,17 @@
       if (lastActiveEditable) {
         const holder = lastActiveEditable.closest('[data-prob-id]');
         if (holder) {
-          targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+          targetProb = questionFor(holder.getAttribute('data-prob-id'));
         }
       }
-      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (!targetProb) targetProb = questionFor(activeProblemId);
       if (!targetProb) return;
       insertDiagramInProblem(targetProb.id, shapeType);
     }
 
     // Step 6.6: /scatter and the Scatter button: a coordinate plane in the first quadrant with its data box open
     function insertScatterInProblem(probId) {
-      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      const targetProb = questionFor(probId);
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => {
@@ -541,22 +561,22 @@
           diag.cpShowNumbers = true;
         }
       });
-      showToast(`Inserted a scatterplot in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}: paste your data in its Scatterplot data box`);
+      showToast(`Inserted a scatterplot in Problem ${questionNumber(targetProb)}${targetWords(target)}: paste your data in its Scatterplot data box`);
     }
 
     function insertScatterInActiveProblem() {
       let targetProb = null;
       if (lastActiveEditable) {
         const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
       }
-      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (!targetProb) targetProb = questionFor(activeProblemId);
       if (targetProb) insertScatterInProblem(targetProb.id);
     }
 
     // Step 6.4: /tcurve is the Normal / t Curve figure set to a t curve (df 10, right of 2.228)
     function insertTCurveInProblem(probId) {
-      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      const targetProb = questionFor(probId);
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => {
@@ -564,11 +584,11 @@
         diag.dcDist = 't';
         diag.dcA = '2.228';
       });
-      showToast(`Inserted a t curve in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+      showToast(`Inserted a t curve in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
     }
 
     function insertSimilarityDiagramInProblem(probId, simMode) {
-      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      const targetProb = questionFor(probId);
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => {
@@ -594,10 +614,10 @@
       if (lastActiveEditable) {
         const holder = lastActiveEditable.closest('[data-prob-id]');
         if (holder) {
-          targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+          targetProb = questionFor(holder.getAttribute('data-prob-id'));
         }
       }
-      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (!targetProb) targetProb = questionFor(activeProblemId);
       if (!targetProb) return;
       insertSimilarityDiagramInProblem(targetProb.id, simMode);
     }
@@ -817,11 +837,11 @@
 
     // Step 6.7: /regout and /regression: a table in the regression output style
     function insertRegressionTableInProblem(probId) {
-      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      const targetProb = questionFor(probId);
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => fillRegressionPreset(placeFigureInProblem(targetProb, 'table', target).diagram));
-      showToast(`Inserted regression output in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}: type your own numbers over the examples`);
+      showToast(`Inserted regression output in Problem ${questionNumber(targetProb)}${targetWords(target)}: type your own numbers over the examples`);
     }
 
     // Turning a Total row or column on labels it "Total" when its header cell is empty
@@ -1107,21 +1127,21 @@
 
     // Step 8.2: insert a figure with some settings already chosen (the new circle modes, the X and the rays)
     function insertFigureWithSettings(probId, shapeType, settings, name) {
-      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      const targetProb = questionFor(probId);
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => { Object.assign(placeFigureInProblem(targetProb, shapeType, target).diagram, settings); });
       switchPaletteTab('geometry');
-      showToast(`Inserted ${name} in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+      showToast(`Inserted ${name} in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
     }
 
     function insertFigureWithSettingsInActiveProblem(shapeType, settings, name) {
       let targetProb = null;
       if (lastActiveEditable) {
         const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
       }
-      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (!targetProb) targetProb = questionFor(activeProblemId);
       if (targetProb) insertFigureWithSettings(targetProb.id, shapeType, settings, name);
     }
 
@@ -1140,29 +1160,29 @@
 
     // Step 8.1: /unitcircle and the Unit circle button: 150° with the exact point and a reference triangle
     function insertUnitCircleInProblem(probId) {
-      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      const targetProb = questionFor(probId);
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => {
         const d = placeFigureInProblem(targetProb, 'circle', target).diagram;
         d.circlePreset = 'unit';
       });
-      showToast(`Inserted a unit circle in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+      showToast(`Inserted a unit circle in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
     }
 
     function insertUnitCircleInActiveProblem() {
       let targetProb = null;
       if (lastActiveEditable) {
         const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
       }
-      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (!targetProb) targetProb = questionFor(activeProblemId);
       if (targetProb) insertUnitCircleInProblem(targetProb.id);
     }
 
     // Step 7.5: /parametric and the Parametric button: a circle of radius 2 drawn counterclockwise
     function insertParametricInProblem(probId) {
-      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      const targetProb = questionFor(probId);
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => {
@@ -1171,22 +1191,22 @@
           Object.assign(d, { cpGridType: 'rect', cpMin: -3, cpMax: 3, cpStep: 1, cpXPi: 0, cpSeparateY: false, cpShowNumbers: true, cpPoints: [], cpCurves: [{ expr: 'x = 2cos(t), y = 2sin(t)', domain: '0 <= t <= 2π', color: '#4f46e5', label: '', arrows: 2 }] });
         }
       });
-      showToast(`Inserted a parametric curve in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+      showToast(`Inserted a parametric curve in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
     }
 
     function insertParametricInActiveProblem() {
       let targetProb = null;
       if (lastActiveEditable) {
         const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
       }
-      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (!targetProb) targetProb = questionFor(activeProblemId);
       if (targetProb) insertParametricInProblem(targetProb.id);
     }
 
     // Step 7.4: /polar and the Polar graph button: r = 3cos(2θ) on a polar grid, ready to edit
     function insertPolarGraphInProblem(probId) {
-      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      const targetProb = questionFor(probId);
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => {
@@ -1195,22 +1215,22 @@
           Object.assign(d, { cpGridType: 'polar', cpPolarRMax: 4, cpPolarRStep: 1, cpPolarSpokes: 6, cpPolarPoints: '', cpShowNumbers: true, cpPoints: [], cpCurves: [{ expr: 'r = 3cos(2θ)', color: '#4f46e5', label: '' }] });
         }
       });
-      showToast(`Inserted a polar graph in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+      showToast(`Inserted a polar graph in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
     }
 
     function insertPolarGraphInActiveProblem() {
       let targetProb = null;
       if (lastActiveEditable) {
         const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
       }
-      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (!targetProb) targetProb = questionFor(activeProblemId);
       if (targetProb) insertPolarGraphInProblem(targetProb.id);
     }
 
     // Step 7.3: /slopefield and the Slope field button: dy/dx = x − y on a −3 to 3 grid, ready to edit
     function insertSlopeFieldInProblem(probId) {
-      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      const targetProb = questionFor(probId);
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => {
@@ -1219,16 +1239,16 @@
           Object.assign(d, { cpSlopeField: 'x - y', cpSlopeStart: '', cpCurves: [], cpPoints: [], cpXPi: 0, cpMin: -3, cpMax: 3, cpStep: 1, cpSeparateY: false, cpShowNumbers: true });
         }
       });
-      showToast(`Inserted a slope field in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+      showToast(`Inserted a slope field in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
     }
 
     function insertSlopeFieldInActiveProblem() {
       let targetProb = null;
       if (lastActiveEditable) {
         const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
       }
-      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (!targetProb) targetProb = questionFor(activeProblemId);
       if (targetProb) insertSlopeFieldInProblem(targetProb.id);
     }
 
@@ -1272,20 +1292,20 @@
 
     // Step 7.1: /sign and the Sign chart button (Calculus tab): a number line already in sign chart mode
     function insertSignChartInProblem(probId) {
-      const targetProb = problems.find(p => p.id === probId) || problems[0];
+      const targetProb = questionFor(probId);
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => { placeFigureInProblem(targetProb, 'numberline', target).diagram.nlMode = 'sign'; });
-      showToast(`Inserted a sign chart in Problem ${problems.indexOf(targetProb) + 1}${targetWords(target)}`);
+      showToast(`Inserted a sign chart in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
     }
 
     function insertSignChartInActiveProblem() {
       let targetProb = null;
       if (lastActiveEditable) {
         const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = problems.find(p => p.id === holder.getAttribute('data-prob-id'));
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
       }
-      if (!targetProb) targetProb = problems.find(p => p.id === activeProblemId) || problems[0];
+      if (!targetProb) targetProb = questionFor(activeProblemId);
       if (targetProb) insertSignChartInProblem(targetProb.id);
     }
 

@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-18a
+*Tester feedback, 2026-12-17 (directions and sections) · commit (pending)*
+
+**New.**
+- **Directions box** under Name / Date / Period, for instructions that cover the whole worksheet. Shortcuts work in it. It prints only when you fill it in.
+- **Section headers.** **+ Add Section** (at the bottom of the worksheet) adds a heading with its own directions, such as "Part B: Exponential Models. Round to the nearest hundredth." To put one above a question, type `/section` in that question. Sections aren't numbered, so questions keep counting across them (Part A has 1–5, Part B starts at 6). Move a section with its arrows. Deleting one leaves the questions in place.
+- **In 2 columns,** a section runs across the full page width, and the questions under it fill the two columns again. A heading is never left alone at the bottom of a page.
+
+Sections hold text and math only. A figure, picture or question format chosen while you're in a section goes into the question below it.
+
+---
+
 ## Build 2026-12-17a
 *Tester feedback, 2026-12-17 (5.1 homework) · commit ab9b24f*
 

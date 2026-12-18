@@ -152,6 +152,11 @@
       const box = e.target && e.target.closest ? e.target.closest('[data-rich-editable][data-prob-id]') : null;
       if (!box || !e.clipboardData) return;
       const item = [...e.clipboardData.items].find(it => it.kind === 'file' && /^image\//.test(it.type));
+      if (item && box.closest('[data-text-only]')) {
+        e.preventDefault();
+        showToast('Pictures go in a question: paste it into a question box, or use its 🖼 Image button.');
+        return;
+      }
       if (!item) {
         // Feedback 2026-12-17: pasted formatted text loses the other app's font and spacing (sanitizeRichHTML)
         const html = e.clipboardData.getData('text/html');

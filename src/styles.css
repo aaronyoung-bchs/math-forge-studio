@@ -286,6 +286,11 @@
       background: #94a3b8;
     }
 
+    /* Section headers (tester feedback 2026-12-17) run across both columns of a 2-column worksheet */
+    #problems-list > .section-card {
+      grid-column: 1 / -1;
+    }
+
     /* Print Stylesheet: Crisp Academic Worksheet Output */
     /* Drag handles: a finger on a handle drags it instead of scrolling the page */
     svg .cursor-move { touch-action: none; }
@@ -381,5 +386,31 @@
       }
       input.header-line-input {
         border-bottom: 1px solid #000 !important;
+      }
+      /* Directions and section headers (tester feedback 2026-12-17): only what was filled in prints */
+      #worksheet-directions-wrap.directions-empty,
+      .print-empty {
+        display: none !important;
+      }
+      #worksheet-directions {
+        border: none !important;
+        padding: 0.1rem 0 0 !important;
+      }
+      .section-card {
+        background: transparent !important;
+        padding: 0.4rem 0 0.1rem !important;
+        break-inside: avoid;
+        break-after: avoid;   /* a heading never sits alone at the bottom of a page or column */
+      }
+      .section-heading,
+      .section-directions {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+      /* In 2 columns a section runs across the page; the questions under it fill the two columns again */
+      #problems-list.md\:grid-cols-2 > .section-card {
+        column-span: all;
+        break-inside: avoid !important;
+        margin-bottom: 0.6rem !important;
       }
     }

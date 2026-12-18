@@ -13,6 +13,34 @@
     let undoStack = [];
     const STORAGE_KEY = 'math_forge_studio_alpha_v2';
 
+    // Tester feedback 2026-12-17: general directions under the Name / Date / Period line, saved with the worksheet
+    function worksheetDirectionsHTML() {
+      const el = document.getElementById('worksheet-directions');
+      return el ? el.innerHTML : '';
+    }
+
+    function setWorksheetDirections(html) {
+      const el = document.getElementById('worksheet-directions');
+      if (el) el.innerHTML = sanitizeRichHTML(typeof html === 'string' ? html : '');
+      refreshDirectionsPrintState();
+    }
+
+    // Empty directions take no room on paper; the screen keeps the box so there is somewhere to type
+    function refreshDirectionsPrintState() {
+      const el = document.getElementById('worksheet-directions');
+      if (el) el.closest('#worksheet-directions-wrap')?.classList.toggle('directions-empty', !richHasContent(el.innerHTML));
+    }
+
+    // Title and directions from a save, a file or an undo snapshot
+    function applyWorksheetMeta(saved, keepTitleIfMissing) {
+      const titleEl = document.getElementById('worksheet-title-input');
+      if (titleEl) {
+        if (typeof saved.title === 'string' && saved.title) titleEl.value = saved.title;
+        else if (!keepTitleIfMissing) titleEl.value = 'Untitled Worksheet';
+      }
+      setWorksheetDirections(saved.directions || '');
+    }
+
     function pushUndoState() {
       undoStack.push(JSON.stringify(worksheetSnapshot()));
       if (undoStack.length > 30) undoStack.shift();
@@ -26,8 +54,7 @@
       const prev = JSON.parse(undoStack.pop());
       problems = normalizeProblems(prev.problems);
       worksheetColumns = prev.columns === 2 ? 2 : 1;
-      const titleEl = document.getElementById('worksheet-title-input');
-      if (titleEl) titleEl.value = prev.title || 'Untitled Worksheet';
+      applyWorksheetMeta(prev, false);
       applyWorksheetColumnsUI();
       renderProblems();
       persistWorksheetToStorage();
@@ -88,8 +115,7 @@
           problems = normalizeProblems(parsed.problems);
           if (problems.length === 0) problems = createBlankProblems();
           worksheetColumns = parsed.columns === 2 ? 2 : 1;
-          const titleEl = document.getElementById('worksheet-title-input');
-          if (titleEl && typeof parsed.title === 'string' && parsed.title) titleEl.value = parsed.title;
+          applyWorksheetMeta(parsed, true);
           return true;
         }
       } catch (e) {

@@ -5,7 +5,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-17a';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-18a';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -120,6 +120,7 @@
         recentErrors,
         title: document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet',
         columns: worksheetColumns,
+        directions: worksheetDirectionsHTML(),
         answerKeyOn: showAnswerKey,
         // Pictures would make the report too long to paste, so each is listed by size only
         problems: compactProblems(problems).map(p => (p.images && p.images.length)
@@ -238,8 +239,7 @@
           pushUndoState();
           problems = loaded;
           worksheetColumns = parsed.columns === 2 ? 2 : 1;
-          const titleEl = document.getElementById('worksheet-title-input');
-          if (titleEl && typeof parsed.title === 'string' && parsed.title) titleEl.value = parsed.title;
+          applyWorksheetMeta(parsed, true);
           applyWorksheetColumnsUI();
           renderProblems();
           persistWorksheetToStorage();

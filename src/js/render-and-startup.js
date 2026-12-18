@@ -339,6 +339,7 @@
       if (!container) return;
 
       container.innerHTML = problems.map((prob, index) => safeProblemCardHTML(prob, index)).join('');
+      refreshDirectionsPrintState();
 
       // Every state change ends in a re-render, so saving here guarantees nothing is lost on refresh
       persistWorksheetToStorage();
@@ -425,13 +426,42 @@
       try {
         return renderProblemCardHTML(prob, index);
       } catch (err) {
-        recordError('question', (err && err.message) || String(err), `question ${index + 1}`);
-        return `<div data-card-prob-id="${escapeXML(String(prob && prob.id))}" class="problem-card no-print rounded-xl border border-rose-200 bg-rose-50 p-4 my-3 text-sm text-rose-800">Question ${index + 1} couldn't be shown. Press Undo, or <button type="button" onclick="deleteProblem('${escapeXML(String(prob && prob.id))}')" class="font-semibold underline">delete this question</button>.</div>`;
+        recordError('question', (err && err.message) || String(err), `item ${index + 1}`);
+        return `<div data-card-prob-id="${escapeXML(String(prob && prob.id))}" class="problem-card no-print rounded-xl border border-rose-200 bg-rose-50 p-4 my-3 text-sm text-rose-800">Item ${index + 1} couldn't be shown. Press Undo, or <button type="button" onclick="deleteProblem('${escapeXML(String(prob && prob.id))}')" class="font-semibold underline">delete this question</button>.</div>`;
       }
     }
 
+    // Tester feedback 2026-12-17: a section header card. Not numbered; spans both columns in a 2-column worksheet.
+    // Empty heading or directions print nothing (the gray hints are screen-only).
+    function renderSectionCardHTML(prob, index) {
+      const isActiveCard = prob.id === activeProblemId;
+      const id = prob.id;
+      return `
+          <div data-card-prob-id="${id}" class="problem-card section-card group relative rounded-xl border ${isActiveCard ? 'border-indigo-300 ring-1 ring-indigo-300' : 'border-slate-200/90'} bg-slate-50/70 px-4 pt-2 pb-3 hover:border-slate-300 transition">
+            <div class="no-print flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-md">Section</span>
+              <div class="flex items-center gap-1">
+                <button onclick="moveProblem('${id}', -1)" ${index === 0 ? 'disabled' : ''} title="Move Up" class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+                </button>
+                <button onclick="moveProblem('${id}', 1)" ${index === problems.length - 1 ? 'disabled' : ''} title="Move Down" class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <button onclick="deleteProblem('${id}')" title="Delete Section (the questions stay)" class="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+              </div>
+            </div>
+            <div contenteditable="true" data-rich-editable="true" data-text-only="true" data-prob-id="${id}" data-field="questionHTML" data-placeholder="Section heading, e.g. Part A: Graphing..." oninput="handleSmartAutoFormat(this, event)" class="section-heading math-doc ${richHasContent(prob.questionHTML) ? '' : 'print-empty'} text-[18px] font-bold text-slate-900 min-h-[30px] border-b-2 border-slate-800 px-1 py-0.5">${prob.questionHTML}</div>
+            <div contenteditable="true" data-rich-editable="true" data-text-only="true" data-prob-id="${id}" data-field="directionsHTML" data-placeholder="Directions for this section (optional)..." oninput="handleSmartAutoFormat(this, event)" class="section-directions math-doc ${richHasContent(prob.directionsHTML) ? '' : 'print-empty'} mt-1.5 text-[15px] text-slate-800 min-h-[26px] px-1">${prob.directionsHTML || ''}</div>
+          </div>
+        `;
+    }
+
     function renderProblemCardHTML(prob, index) {
+        if (isSection(prob)) return renderSectionCardHTML(prob, index);
         const qType = prob.qType || 'open';
+        const qNum = questionNumber(prob);
         const isActiveCard = prob.id === activeProblemId;
         const figs = prob.figures || [];
         const diagramSection = renderFigureListHTML(prob, figs);
@@ -442,7 +472,7 @@
             <div class="no-print flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-100">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
-                  #${index + 1}
+                  #${qNum}
                 </span>
 
                 <select onchange="changeQuestionType('${prob.id}', this.value)" aria-label="Question Format" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-indigo-400">
@@ -483,7 +513,7 @@
             </div>
 
             <div class="flex items-start gap-2.5">
-              <span class="math-doc font-bold text-base text-slate-900 pt-1.5 select-none">${index + 1}.</span>
+              <span class="math-doc font-bold text-base text-slate-900 pt-1.5 select-none">${qNum}.</span>
 
               <div class="flex-1 min-w-0">
                 <div contenteditable="true" data-rich-editable="true" data-prob-id="${prob.id}" data-field="questionHTML" data-placeholder="Type prompt or '/' for figures & templates..." oninput="handleSmartAutoFormat(this, event)" class="problem-editable-box math-doc text-[17px] text-slate-900 min-h-[36px] rounded-lg px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-400 focus:bg-indigo-50/20 transition">${prob.questionHTML}</div>
@@ -507,6 +537,7 @@
       if (titleInput) {
         titleInput.addEventListener('input', persistWorksheetToStorage);
       }
+      refreshDirectionsPrintState();
 
       const buildLabel = document.getElementById('app-build-label');
       if (buildLabel) buildLabel.textContent = APP_BUILD;
@@ -525,7 +556,7 @@
 
       const restored = loadWorksheetFromStorage();
       if (restored) {
-        activeProblemId = problems[0].id;
+        activeProblemId = (problems.find(p => !isSection(p)) || problems[0]).id;
         applyWorksheetColumnsUI();
       }
       renderProblems();
