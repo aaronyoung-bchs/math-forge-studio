@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-18e
-*Tester feedback, 2026-12-18 (6.1 homework, figure ideas) · commit (pending)*
+*Tester feedback, 2026-12-18 (6.1 homework, figure ideas) · commit d34caea*
 
 **New: rotate a shape by dragging.** While a triangle, quadrilateral, regular or irregular polygon has its settings open, a round ↻ knob sits in the figure's top-right corner. Drag it around the figure to turn it, in 5° steps. Labels stay upright, and the Rotate box in the panel follows. The knob never prints. Undo puts the old angle back.
 
