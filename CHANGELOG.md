@@ -8,6 +8,16 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-18l
+*Roadmap Step 10.5 · commit (pending)*
+
+**Behind the scenes: the code is now split into a shared engine and apps.** Nothing changes on screen.
+- `src/core/` holds what every future app will share: math typing, the question and figure model, the `.mathforge` format, every figure, the figure editor and dragging. `src/anvil/` is the worksheet app, and `src/present/` is present mode.
+- Each app has its own parts list in `src/builds/`, and `tools/build.py` builds them all.
+- The editing code for figures (settings, points, curves, table cells, plots) moved into the shared engine, so a later app can open the same figure editor.
+
+---
+
 ## Build 2026-12-18k
 *Roadmap Step 10.4 · commit 26133c3*
 

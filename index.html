@@ -1315,7 +1315,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-18k';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-18l';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -3611,77 +3611,6 @@
       renderProblem(probId);
     }
 
-    // Window settings (Step 5.1). Turning "Separate y" on starts the y window as a copy of the x window.
-    function setCoordWindowProp(d, prop, val) {
-      // Step 5.3: x labels in multiples of π. Switching on starts a −2π to 2π window; switching off rounds back to whole numbers.
-      if (prop === 'cpXPi') {
-        const mode = Number(val) === 2 || Number(val) === 4 ? Number(val) : 0;
-        const wasPi = d.cpXPi === 2 || d.cpXPi === 4;
-        d.cpXPi = mode;
-        if (mode && !wasPi) {
-          const yW = getCoordWindow({ ...d, cpXPi: 0 });
-          d.cpMin = -2 * Math.PI; d.cpMax = 2 * Math.PI;
-          if (!d.cpSeparateY) { d.cpSeparateY = true; d.cpYMin = Math.max(-5, yW.yMin); d.cpYMax = Math.min(5, yW.yMax); d.cpYStep = 1; }
-        } else if (!mode && wasPi) {
-          d.cpMin = Math.floor(d.cpMin); d.cpMax = Math.ceil(d.cpMax); d.cpStep = 1;
-        }
-        return;
-      }
-      // x Min/Max typed in units of π while π labels are on
-      if (prop === 'cpMinPi' || prop === 'cpMaxPi') {
-        const n = Number(val);
-        if (!Number.isFinite(n)) return;
-        d[prop === 'cpMinPi' ? 'cpMin' : 'cpMax'] = n * Math.PI;
-        return;
-      }
-      if (prop === 'cpSeparateY') {
-        d.cpSeparateY = !!val;
-        if (d.cpSeparateY) {
-          const W = getCoordWindow({ ...d, cpSeparateY: false });
-          d.cpYMin = W.xMin; d.cpYMax = W.xMax; d.cpYStep = W.xStep;
-        }
-        return;
-      }
-      if (/Step$/.test(prop)) {
-        const n = Number(val);
-        if (!(n > 0)) return;
-        d[prop] = n;
-        return;
-      }
-      if (prop === 'cpXTitle' || prop === 'cpYTitle' || prop === 'cpMidline') { d[prop] = String(val); return; }
-      d[prop] = typeof val === 'number' ? val : Number(val);
-    }
-
-    function updateCoordWindow(figId, prop, val) {
-      const ref = findFigure(figId);
-      if (!ref) return;
-      setCoordWindowProp(ref.fig.diagram, prop, val);
-      renderProblem(ref.prob.id);
-    }
-
-    // Step 6.6: set the x and y windows to fit the pasted data (undoable), and name the axes from a header row
-    function fitCoordWindowToData(figId) {
-      const ref = findFigure(figId);
-      if (!ref) return;
-      const d = ref.fig.diagram;
-      const { pairs, header } = parseXYData(d.cpData);
-      if (!pairs.length) { showToast('Paste some x, y pairs first'); return; }
-      commitChange(ref.prob.id, () => {
-        const fx = fitAxisToData(Math.min(...pairs.map(p => p.x)), Math.max(...pairs.map(p => p.x)));
-        const fy = fitAxisToData(Math.min(...pairs.map(p => p.y)), Math.max(...pairs.map(p => p.y)));
-        d.cpXPi = 0;
-        d.cpMin = fx.min; d.cpMax = fx.max; d.cpStep = fx.step;
-        d.cpSeparateY = true;
-        d.cpYMin = fy.min; d.cpYMax = fy.max; d.cpYStep = fy.step;
-        d.cpShowNumbers = true;
-        if (header && header.length >= 2) {
-          if (!String(d.cpXTitle || '').trim()) d.cpXTitle = header[0];
-          if (!String(d.cpYTitle || '').trim()) d.cpYTitle = header[1];
-        }
-      });
-      showToast('Window fits the data (Undo puts it back)');
-    }
-
     function addTemplateItem(probId, kind) {
       const prob = problems.find(p => p.id === probId);
       if (!prob) return;
@@ -3917,20 +3846,6 @@
       showToast('Figure removed. Press Undo to get it back.');
     }
 
-    // A figure stores settings for every figure type, so switching types keeps the rest: going back restores what you had.
-    // Defaults fill in any setting an older saved worksheet doesn't have yet.
-    function switchDiagramType(existing, shapeType) {
-      if (!existing) return getDefaultDiagramState(shapeType);
-      return { ...getDefaultDiagramState(shapeType), ...existing, shapeType };
-    }
-
-    function resetDiagramToDefaults(figId) {
-      const ref = findFigure(figId);
-      if (!ref) return;
-      commitChange(ref.prob.id, () => { ref.fig.diagram = getDefaultDiagramState(ref.fig.diagram.shapeType); });
-      showToast('Figure reset to its starting settings. Press Undo to get yours back.');
-    }
-
     function toggleDiagramControls(figId) {
       const ref = findFigure(figId);
       if (!ref) return;
@@ -4074,6 +3989,238 @@
       if (!targetProb) targetProb = questionFor(activeProblemId);
       if (!targetProb) return;
       insertSimilarityDiagramInProblem(targetProb.id, simMode);
+    }
+
+    // Step 6.7: /regout and /regression: a table in the regression output style
+    function insertRegressionTableInProblem(probId) {
+      const targetProb = questionFor(probId);
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => fillRegressionPreset(placeFigureInProblem(targetProb, 'table', target).diagram));
+      showToast(`Inserted regression output in Problem ${questionNumber(targetProb)}${targetWords(target)}: type your own numbers over the examples`);
+    }
+
+    // Step 8.2: insert a figure with some settings already chosen (the new circle modes, the X and the rays)
+    function insertFigureWithSettings(probId, shapeType, settings, name) {
+      const targetProb = questionFor(probId);
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => { Object.assign(placeFigureInProblem(targetProb, shapeType, target).diagram, settings); });
+      switchPaletteTab('geometry');
+      showToast(`Inserted ${name} in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
+    }
+
+    function insertFigureWithSettingsInActiveProblem(shapeType, settings, name) {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = questionFor(activeProblemId);
+      if (targetProb) insertFigureWithSettings(targetProb.id, shapeType, settings, name);
+    }
+
+    // Step 8.1: /unitcircle and the Unit circle button: 150° with the exact point and a reference triangle
+    function insertUnitCircleInProblem(probId) {
+      const targetProb = questionFor(probId);
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => {
+        const d = placeFigureInProblem(targetProb, 'circle', target).diagram;
+        d.circlePreset = 'unit';
+      });
+      showToast(`Inserted a unit circle in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
+    }
+
+    function insertUnitCircleInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = questionFor(activeProblemId);
+      if (targetProb) insertUnitCircleInProblem(targetProb.id);
+    }
+
+    // Step 7.5: /parametric and the Parametric button: a circle of radius 2 drawn counterclockwise
+    function insertParametricInProblem(probId) {
+      const targetProb = questionFor(probId);
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => {
+        const d = placeFigureInProblem(targetProb, 'coordplane', target).diagram;
+        if (!(d.cpCurves || []).some(c => compileParametric(c.expr))) {
+          Object.assign(d, { cpGridType: 'rect', cpMin: -3, cpMax: 3, cpStep: 1, cpXPi: 0, cpSeparateY: false, cpShowNumbers: true, cpPoints: [], cpCurves: [{ expr: 'x = 2cos(t), y = 2sin(t)', domain: '0 <= t <= 2π', color: '#4f46e5', label: '', arrows: 2 }] });
+        }
+      });
+      showToast(`Inserted a parametric curve in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
+    }
+
+    function insertParametricInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = questionFor(activeProblemId);
+      if (targetProb) insertParametricInProblem(targetProb.id);
+    }
+
+    // Step 7.4: /polar and the Polar graph button: r = 3cos(2θ) on a polar grid, ready to edit
+    function insertPolarGraphInProblem(probId) {
+      const targetProb = questionFor(probId);
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => {
+        const d = placeFigureInProblem(targetProb, 'coordplane', target).diagram;
+        if (d.cpGridType !== 'polar') {
+          Object.assign(d, { cpGridType: 'polar', cpPolarRMax: 4, cpPolarRStep: 1, cpPolarSpokes: 6, cpPolarPoints: '', cpShowNumbers: true, cpPoints: [], cpCurves: [{ expr: 'r = 3cos(2θ)', color: '#4f46e5', label: '' }] });
+        }
+      });
+      showToast(`Inserted a polar graph in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
+    }
+
+    function insertPolarGraphInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = questionFor(activeProblemId);
+      if (targetProb) insertPolarGraphInProblem(targetProb.id);
+    }
+
+    // Step 7.3: /slopefield and the Slope field button: dy/dx = x − y on a −3 to 3 grid, ready to edit
+    function insertSlopeFieldInProblem(probId) {
+      const targetProb = questionFor(probId);
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => {
+        const d = placeFigureInProblem(targetProb, 'coordplane', target).diagram;
+        if (!String(d.cpSlopeField || '').trim()) {
+          Object.assign(d, { cpSlopeField: 'x - y', cpSlopeStart: '', cpCurves: [], cpPoints: [], cpXPi: 0, cpMin: -3, cpMax: 3, cpStep: 1, cpSeparateY: false, cpShowNumbers: true });
+        }
+      });
+      showToast(`Inserted a slope field in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
+    }
+
+    function insertSlopeFieldInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = questionFor(activeProblemId);
+      if (targetProb) insertSlopeFieldInProblem(targetProb.id);
+    }
+
+    // Step 7.1: /sign and the Sign chart button (Calculus tab): a number line already in sign chart mode
+    function insertSignChartInProblem(probId) {
+      const targetProb = questionFor(probId);
+      if (!targetProb) return;
+      const target = activeFigureTarget(targetProb);
+      commitChange('all', () => { placeFigureInProblem(targetProb, 'numberline', target).diagram.nlMode = 'sign'; });
+      showToast(`Inserted a sign chart in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
+    }
+
+    function insertSignChartInActiveProblem() {
+      let targetProb = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
+      }
+      if (!targetProb) targetProb = questionFor(activeProblemId);
+      if (targetProb) insertSignChartInProblem(targetProb.id);
+    }
+    /*
+     * FIGURE ACTIONS (roadmap Step 10.5: moved out of anvil/problem-actions.js unchanged)
+     * Everything that edits a figure once it exists: its settings, points, curves, table cells, plots, and
+     * redrawing it. Part of the shared engine, so any app that shows figures can use the figure editor.
+     * Each app supplies renderProblem(id) and renderProblems() (see src/builds/anvil.txt).
+     */
+    // Window settings (Step 5.1). Turning "Separate y" on starts the y window as a copy of the x window.
+    function setCoordWindowProp(d, prop, val) {
+      // Step 5.3: x labels in multiples of π. Switching on starts a −2π to 2π window; switching off rounds back to whole numbers.
+      if (prop === 'cpXPi') {
+        const mode = Number(val) === 2 || Number(val) === 4 ? Number(val) : 0;
+        const wasPi = d.cpXPi === 2 || d.cpXPi === 4;
+        d.cpXPi = mode;
+        if (mode && !wasPi) {
+          const yW = getCoordWindow({ ...d, cpXPi: 0 });
+          d.cpMin = -2 * Math.PI; d.cpMax = 2 * Math.PI;
+          if (!d.cpSeparateY) { d.cpSeparateY = true; d.cpYMin = Math.max(-5, yW.yMin); d.cpYMax = Math.min(5, yW.yMax); d.cpYStep = 1; }
+        } else if (!mode && wasPi) {
+          d.cpMin = Math.floor(d.cpMin); d.cpMax = Math.ceil(d.cpMax); d.cpStep = 1;
+        }
+        return;
+      }
+      // x Min/Max typed in units of π while π labels are on
+      if (prop === 'cpMinPi' || prop === 'cpMaxPi') {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return;
+        d[prop === 'cpMinPi' ? 'cpMin' : 'cpMax'] = n * Math.PI;
+        return;
+      }
+      if (prop === 'cpSeparateY') {
+        d.cpSeparateY = !!val;
+        if (d.cpSeparateY) {
+          const W = getCoordWindow({ ...d, cpSeparateY: false });
+          d.cpYMin = W.xMin; d.cpYMax = W.xMax; d.cpYStep = W.xStep;
+        }
+        return;
+      }
+      if (/Step$/.test(prop)) {
+        const n = Number(val);
+        if (!(n > 0)) return;
+        d[prop] = n;
+        return;
+      }
+      if (prop === 'cpXTitle' || prop === 'cpYTitle' || prop === 'cpMidline') { d[prop] = String(val); return; }
+      d[prop] = typeof val === 'number' ? val : Number(val);
+    }
+
+    function updateCoordWindow(figId, prop, val) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      setCoordWindowProp(ref.fig.diagram, prop, val);
+      renderProblem(ref.prob.id);
+    }
+
+    // Step 6.6: set the x and y windows to fit the pasted data (undoable), and name the axes from a header row
+    function fitCoordWindowToData(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      const d = ref.fig.diagram;
+      const { pairs, header } = parseXYData(d.cpData);
+      if (!pairs.length) { showToast('Paste some x, y pairs first'); return; }
+      commitChange(ref.prob.id, () => {
+        const fx = fitAxisToData(Math.min(...pairs.map(p => p.x)), Math.max(...pairs.map(p => p.x)));
+        const fy = fitAxisToData(Math.min(...pairs.map(p => p.y)), Math.max(...pairs.map(p => p.y)));
+        d.cpXPi = 0;
+        d.cpMin = fx.min; d.cpMax = fx.max; d.cpStep = fx.step;
+        d.cpSeparateY = true;
+        d.cpYMin = fy.min; d.cpYMax = fy.max; d.cpYStep = fy.step;
+        d.cpShowNumbers = true;
+        if (header && header.length >= 2) {
+          if (!String(d.cpXTitle || '').trim()) d.cpXTitle = header[0];
+          if (!String(d.cpYTitle || '').trim()) d.cpYTitle = header[1];
+        }
+      });
+      showToast('Window fits the data (Undo puts it back)');
+    }
+
+    // A figure stores settings for every figure type, so switching types keeps the rest: going back restores what you had.
+    // Defaults fill in any setting an older saved worksheet doesn't have yet.
+    function switchDiagramType(existing, shapeType) {
+      if (!existing) return getDefaultDiagramState(shapeType);
+      return { ...getDefaultDiagramState(shapeType), ...existing, shapeType };
+    }
+
+    function resetDiagramToDefaults(figId) {
+      const ref = findFigure(figId);
+      if (!ref) return;
+      commitChange(ref.prob.id, () => { ref.fig.diagram = getDefaultDiagramState(ref.fig.diagram.shapeType); });
+      showToast('Figure reset to its starting settings. Press Undo to get yours back.');
     }
 
     // While a figure is being dragged, redraw at most once per screen frame and save only when the drag ends (audit B1)
@@ -4308,15 +4455,6 @@
         d.tblBlanks = [];
         d.tblRegS = '3.124'; d.tblRegRSq = '88.8%'; d.tblRegRSqAdj = '88.2%';
       }
-    }
-
-    // Step 6.7: /regout and /regression: a table in the regression output style
-    function insertRegressionTableInProblem(probId) {
-      const targetProb = questionFor(probId);
-      if (!targetProb) return;
-      const target = activeFigureTarget(targetProb);
-      commitChange('all', () => fillRegressionPreset(placeFigureInProblem(targetProb, 'table', target).diagram));
-      showToast(`Inserted regression output in Problem ${questionNumber(targetProb)}${targetWords(target)}: type your own numbers over the examples`);
     }
 
     // Turning a Total row or column on labels it "Total" when its header cell is empty
@@ -4600,26 +4738,6 @@
       });
     }
 
-    // Step 8.2: insert a figure with some settings already chosen (the new circle modes, the X and the rays)
-    function insertFigureWithSettings(probId, shapeType, settings, name) {
-      const targetProb = questionFor(probId);
-      if (!targetProb) return;
-      const target = activeFigureTarget(targetProb);
-      commitChange('all', () => { Object.assign(placeFigureInProblem(targetProb, shapeType, target).diagram, settings); });
-      switchPaletteTab('geometry');
-      showToast(`Inserted ${name} in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
-    }
-
-    function insertFigureWithSettingsInActiveProblem(shapeType, settings, name) {
-      let targetProb = null;
-      if (lastActiveEditable) {
-        const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
-      }
-      if (!targetProb) targetProb = questionFor(activeProblemId);
-      if (targetProb) insertFigureWithSettings(targetProb.id, shapeType, settings, name);
-    }
-
     // Step 8.1: the unit circle's angle box takes degrees or radians; the drawing updates as you type, the editor stays put
     function updateUnitCircleAngle(figId, raw) {
       const ref = findFigure(figId);
@@ -4631,100 +4749,6 @@
       ref.fig.diagram.ucAngle = Math.max(-1080, Math.min(1080, deg));
       refreshDiagramSVG(figId);
       persistWorksheetToStorage();
-    }
-
-    // Step 8.1: /unitcircle and the Unit circle button: 150° with the exact point and a reference triangle
-    function insertUnitCircleInProblem(probId) {
-      const targetProb = questionFor(probId);
-      if (!targetProb) return;
-      const target = activeFigureTarget(targetProb);
-      commitChange('all', () => {
-        const d = placeFigureInProblem(targetProb, 'circle', target).diagram;
-        d.circlePreset = 'unit';
-      });
-      showToast(`Inserted a unit circle in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
-    }
-
-    function insertUnitCircleInActiveProblem() {
-      let targetProb = null;
-      if (lastActiveEditable) {
-        const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
-      }
-      if (!targetProb) targetProb = questionFor(activeProblemId);
-      if (targetProb) insertUnitCircleInProblem(targetProb.id);
-    }
-
-    // Step 7.5: /parametric and the Parametric button: a circle of radius 2 drawn counterclockwise
-    function insertParametricInProblem(probId) {
-      const targetProb = questionFor(probId);
-      if (!targetProb) return;
-      const target = activeFigureTarget(targetProb);
-      commitChange('all', () => {
-        const d = placeFigureInProblem(targetProb, 'coordplane', target).diagram;
-        if (!(d.cpCurves || []).some(c => compileParametric(c.expr))) {
-          Object.assign(d, { cpGridType: 'rect', cpMin: -3, cpMax: 3, cpStep: 1, cpXPi: 0, cpSeparateY: false, cpShowNumbers: true, cpPoints: [], cpCurves: [{ expr: 'x = 2cos(t), y = 2sin(t)', domain: '0 <= t <= 2π', color: '#4f46e5', label: '', arrows: 2 }] });
-        }
-      });
-      showToast(`Inserted a parametric curve in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
-    }
-
-    function insertParametricInActiveProblem() {
-      let targetProb = null;
-      if (lastActiveEditable) {
-        const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
-      }
-      if (!targetProb) targetProb = questionFor(activeProblemId);
-      if (targetProb) insertParametricInProblem(targetProb.id);
-    }
-
-    // Step 7.4: /polar and the Polar graph button: r = 3cos(2θ) on a polar grid, ready to edit
-    function insertPolarGraphInProblem(probId) {
-      const targetProb = questionFor(probId);
-      if (!targetProb) return;
-      const target = activeFigureTarget(targetProb);
-      commitChange('all', () => {
-        const d = placeFigureInProblem(targetProb, 'coordplane', target).diagram;
-        if (d.cpGridType !== 'polar') {
-          Object.assign(d, { cpGridType: 'polar', cpPolarRMax: 4, cpPolarRStep: 1, cpPolarSpokes: 6, cpPolarPoints: '', cpShowNumbers: true, cpPoints: [], cpCurves: [{ expr: 'r = 3cos(2θ)', color: '#4f46e5', label: '' }] });
-        }
-      });
-      showToast(`Inserted a polar graph in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
-    }
-
-    function insertPolarGraphInActiveProblem() {
-      let targetProb = null;
-      if (lastActiveEditable) {
-        const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
-      }
-      if (!targetProb) targetProb = questionFor(activeProblemId);
-      if (targetProb) insertPolarGraphInProblem(targetProb.id);
-    }
-
-    // Step 7.3: /slopefield and the Slope field button: dy/dx = x − y on a −3 to 3 grid, ready to edit
-    function insertSlopeFieldInProblem(probId) {
-      const targetProb = questionFor(probId);
-      if (!targetProb) return;
-      const target = activeFigureTarget(targetProb);
-      commitChange('all', () => {
-        const d = placeFigureInProblem(targetProb, 'coordplane', target).diagram;
-        if (!String(d.cpSlopeField || '').trim()) {
-          Object.assign(d, { cpSlopeField: 'x - y', cpSlopeStart: '', cpCurves: [], cpPoints: [], cpXPi: 0, cpMin: -3, cpMax: 3, cpStep: 1, cpSeparateY: false, cpShowNumbers: true });
-        }
-      });
-      showToast(`Inserted a slope field in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
-    }
-
-    function insertSlopeFieldInActiveProblem() {
-      let targetProb = null;
-      if (lastActiveEditable) {
-        const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
-      }
-      if (!targetProb) targetProb = questionFor(activeProblemId);
-      if (targetProb) insertSlopeFieldInProblem(targetProb.id);
     }
 
     // Step 7.1: sign chart edits. Typing and ticking refresh only the drawing (keeps focus); add/remove are undoable.
@@ -4763,25 +4787,6 @@
         d.nlSignPoints = points.filter((_, k) => k !== i);
         d.nlSignIntervals = intervals.filter((_, k) => k !== i + 1);   // the interval to its right merges into the left one
       });
-    }
-
-    // Step 7.1: /sign and the Sign chart button (Calculus tab): a number line already in sign chart mode
-    function insertSignChartInProblem(probId) {
-      const targetProb = questionFor(probId);
-      if (!targetProb) return;
-      const target = activeFigureTarget(targetProb);
-      commitChange('all', () => { placeFigureInProblem(targetProb, 'numberline', target).diagram.nlMode = 'sign'; });
-      showToast(`Inserted a sign chart in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
-    }
-
-    function insertSignChartInActiveProblem() {
-      let targetProb = null;
-      if (lastActiveEditable) {
-        const holder = lastActiveEditable.closest('[data-prob-id]');
-        if (holder) targetProb = questionFor(holder.getAttribute('data-prob-id'));
-      }
-      if (!targetProb) targetProb = questionFor(activeProblemId);
-      if (targetProb) insertSignChartInProblem(targetProb.id);
     }
 
     function addBoxplot(figId) {
@@ -4842,6 +4847,33 @@
       persistWorksheetToStorage();
     }
 
+    // Point names some figures store but show no settings box for: [key, index or letter or null, default]
+    function figureNameSlots(d) {
+      const arr = (key, defs) => defs.map((def, i) => [key, i, def]);
+      const t = d.shapeType;
+      if (t === 'quadrilateral') return ['qA', 'qB', 'qC', 'qD'].map((k, i) => [k, null, 'ABCD'[i]]);
+      if (t === 'circle') return [['cCenter', null, 'O'], ['cA', null, 'A'], ['cB', null, 'B'], ['cC', null, 'C']];
+      if (t === 'segaddition') return arr('saPoints', (d.saPoints || []).map(() => ''));
+      if (t === 'angleaddition') return [['aaVertex', null, 'O'], ...arr('aaRays', (d.aaRays || []).map(() => ''))];
+      if (t === 'transversal') return [...arr('plLabels', (d.plLabels || []).map(() => '')), ...arr('trLabels', (d.trLabels || []).map(() => ''))];
+      if (t === 'simcong' && (d.simMode || 'bowtie') === 'sbs') return [...arr('sbsLabels1', ['A', 'B', 'C', 'D']), ...arr('sbsLabels2', ['D', 'E', 'F', 'G'])];
+      return [];
+    }
+
+    // A stand-in for a settings box, so a stored name renames the same way a box does
+    function nameSlotBox(figId, [key, idx, def]) {
+      const ref = findFigure(figId);
+      const d = ref.fig.diagram;
+      const cur = idx === null ? d[key] : (d[key] || [])[idx];
+      const box = { value: String(cur != null && cur !== '' ? cur : def), placeholder: '' };
+      box.oninput = () => {
+        const v = String(box.value).slice(0, 8);
+        if (idx === null) d[key] = v;
+        else { if (!Array.isArray(d[key])) d[key] = []; d[key][idx] = v; }
+        refreshDiagramSVG(figId);
+      };
+      return box;
+    }
     /**
      * ============================================================================
      * IMAGES IN QUESTION PROMPTS (roadmap Step 3.4)
@@ -11657,34 +11689,6 @@
       });
       if (hit) openLabelRename(host.id.slice('svg-host-'.length), hit, texts);
     });
-
-    // Point names some figures store but show no settings box for: [key, index or letter or null, default]
-    function figureNameSlots(d) {
-      const arr = (key, defs) => defs.map((def, i) => [key, i, def]);
-      const t = d.shapeType;
-      if (t === 'quadrilateral') return ['qA', 'qB', 'qC', 'qD'].map((k, i) => [k, null, 'ABCD'[i]]);
-      if (t === 'circle') return [['cCenter', null, 'O'], ['cA', null, 'A'], ['cB', null, 'B'], ['cC', null, 'C']];
-      if (t === 'segaddition') return arr('saPoints', (d.saPoints || []).map(() => ''));
-      if (t === 'angleaddition') return [['aaVertex', null, 'O'], ...arr('aaRays', (d.aaRays || []).map(() => ''))];
-      if (t === 'transversal') return [...arr('plLabels', (d.plLabels || []).map(() => '')), ...arr('trLabels', (d.trLabels || []).map(() => ''))];
-      if (t === 'simcong' && (d.simMode || 'bowtie') === 'sbs') return [...arr('sbsLabels1', ['A', 'B', 'C', 'D']), ...arr('sbsLabels2', ['D', 'E', 'F', 'G'])];
-      return [];
-    }
-
-    // A stand-in for a settings box, so a stored name renames the same way a box does
-    function nameSlotBox(figId, [key, idx, def]) {
-      const ref = findFigure(figId);
-      const d = ref.fig.diagram;
-      const cur = idx === null ? d[key] : (d[key] || [])[idx];
-      const box = { value: String(cur != null && cur !== '' ? cur : def), placeholder: '' };
-      box.oninput = () => {
-        const v = String(box.value).slice(0, 8);
-        if (idx === null) d[key] = v;
-        else { if (!Array.isArray(d[key])) d[key] = []; d[key][idx] = v; }
-        refreshDiagramSVG(figId);
-      };
-      return box;
-    }
 
     function openLabelRename(figId, hit, texts) {
       const ref = findFigure(figId);

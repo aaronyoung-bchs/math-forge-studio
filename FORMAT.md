@@ -86,7 +86,7 @@ A section heading saves only `id`, `qType`, `questionHTML` and `directionsHTML`.
 To keep files small, `diagram` holds **only the settings that differ from their starting values**. The
 starting values are fixed for good (the app's format check fails if one changes), so a short `diagram`
 always draws the same figure. The full list of settings and their starting values is
-`getDefaultDiagramState` in `src/js/math-builders-and-defaults.js`.
+`getDefaultDiagramState` in `src/core/math-builders-and-defaults.js`.
 
 ## Text
 

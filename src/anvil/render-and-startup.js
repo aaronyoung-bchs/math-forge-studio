@@ -527,34 +527,6 @@
       if (hit) openLabelRename(host.id.slice('svg-host-'.length), hit, texts);
     });
 
-    // Point names some figures store but show no settings box for: [key, index or letter or null, default]
-    function figureNameSlots(d) {
-      const arr = (key, defs) => defs.map((def, i) => [key, i, def]);
-      const t = d.shapeType;
-      if (t === 'quadrilateral') return ['qA', 'qB', 'qC', 'qD'].map((k, i) => [k, null, 'ABCD'[i]]);
-      if (t === 'circle') return [['cCenter', null, 'O'], ['cA', null, 'A'], ['cB', null, 'B'], ['cC', null, 'C']];
-      if (t === 'segaddition') return arr('saPoints', (d.saPoints || []).map(() => ''));
-      if (t === 'angleaddition') return [['aaVertex', null, 'O'], ...arr('aaRays', (d.aaRays || []).map(() => ''))];
-      if (t === 'transversal') return [...arr('plLabels', (d.plLabels || []).map(() => '')), ...arr('trLabels', (d.trLabels || []).map(() => ''))];
-      if (t === 'simcong' && (d.simMode || 'bowtie') === 'sbs') return [...arr('sbsLabels1', ['A', 'B', 'C', 'D']), ...arr('sbsLabels2', ['D', 'E', 'F', 'G'])];
-      return [];
-    }
-
-    // A stand-in for a settings box, so a stored name renames the same way a box does
-    function nameSlotBox(figId, [key, idx, def]) {
-      const ref = findFigure(figId);
-      const d = ref.fig.diagram;
-      const cur = idx === null ? d[key] : (d[key] || [])[idx];
-      const box = { value: String(cur != null && cur !== '' ? cur : def), placeholder: '' };
-      box.oninput = () => {
-        const v = String(box.value).slice(0, 8);
-        if (idx === null) d[key] = v;
-        else { if (!Array.isArray(d[key])) d[key] = []; d[key][idx] = v; }
-        refreshDiagramSVG(figId);
-      };
-      return box;
-    }
-
     function openLabelRename(figId, hit, texts) {
       const ref = findFigure(figId);
       if (!ref) return;

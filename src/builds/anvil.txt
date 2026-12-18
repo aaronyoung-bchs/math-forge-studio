@@ -1,0 +1,50 @@
+# The Anvil worksheet app (the site's index.html), with present mode.
+# output: index.html
+#
+# Files are joined in this order into one page; all the JavaScript lands in one <script> and shares one scope,
+# so a file can only use a const/let from an earlier file while the page loads (functions can be used anywhere).
+# core/    the shared engine: math typing, the question/figure model and .mathforge format, every figure, the
+#          figure editor, dragging, pictures, PNG export, saving, undo and bug reports
+# anvil/   the worksheet app: the page itself, question cards, worksheet actions and startup
+# present/ present mode
+# The order below is the order the app has always loaded in; keep it unless a change needs otherwise.
+anvil/head.html
+anvil/styles.css
+anvil/body.html
+core/state-and-storage.js
+core/bug-reports-and-feedback.js
+core/math-builders-and-defaults.js
+core/figure-model.js
+core/slash-menu-and-tab-stepping.js
+core/smart-shortcuts.js
+core/toolbar-insertion.js
+anvil/problem-actions.js
+core/figure-actions.js
+core/prompt-images.js
+core/equation-compiler.js
+core/drag-engine.js
+core/figures/shared.js
+core/figures/triangle.js
+core/figures/similarity-congruence.js
+core/figures/quadrilateral.js
+core/figures/circle.js
+core/figures/regular-polygon.js
+core/figures/irregular-polygon.js
+core/figures/segment-addition.js
+core/figures/parallel-lines.js
+core/figures/angle-addition.js
+core/figures/lines-and-rays.js
+core/figures/polygon-extras.js
+core/figures/number-line.js
+core/figures/coordinate-plane.js
+core/figures/table-and-matrix.js
+core/figures/boxplot.js
+core/figures/dotplot-histogram.js
+core/figures/stem-leaf.js
+core/figures/distribution-curve.js
+core/figures/venn-and-tree.js
+core/figure-editor-panel.js
+core/png-export.js
+anvil/render-and-startup.js
+present/present-mode.js
+anvil/end.html
