@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19a
-*Roadmap Step 11.1 · commit (pending)*
+*Roadmap Step 11.1 · commit 0a9348c*
 
 **New: Print / PDF → Print Bubble Sheet.** It prints one answer sheet for the worksheet, so multiple-choice and matching answers can later be read from scans (the reader comes in a later build).
 - Name the test and pick its version (A–H). Both are saved with the worksheet.
