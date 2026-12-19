@@ -363,6 +363,12 @@
           const g = normalizeGridIn(prob.gridIn);
           if (g) prob.gridIn = g; else delete prob.gridIn;
         }
+        // Step 11.2c: learning target and standard codes (lists of short text). Empty lists are left out.
+        for (const k of ['targets', 'standards']) {
+          if (prob[k] === undefined) continue;
+          const tags = normalizeTagList(prob[k]);
+          if (tags.length) prob[k] = tags; else delete prob[k];
+        }
         // Multiple choice: keep the answer key pointing at choices that exist
         const choiceCount = Array.isArray(prob.mcChoices) ? prob.mcChoices.length : 0;
         const okIndex = n => Number.isInteger(n) && n >= 0 && n < choiceCount;
@@ -383,8 +389,10 @@
      *   - parts of a file this version doesn't know are kept and written back on save, so opening a newer file here
      *     and saving it loses nothing.
      */
-    const MATHFORGE_FORMAT_VERSION = 3;   // 2 (Build 2026-12-19b): adds the optional gridIn on questions; 3 (Build 2026-12-19e): forms B–H
-    const WORKSHEET_KNOWN_KEYS = new Set(['format', 'formatVersion', 'app', 'version', 'build', 'title', 'columns', 'directions', 'textSize', 'test', 'problems', 'forms', 'openForm']);
+    // 2 (Build 2026-12-19b): adds the optional gridIn on questions; 3 (Build 2026-12-19e): forms B–H;
+    // 4 (Build 2026-12-19f): learning targets and standards on questions, and the worksheet's target list
+    const MATHFORGE_FORMAT_VERSION = 4;
+    const WORKSHEET_KNOWN_KEYS = new Set(['format', 'formatVersion', 'app', 'version', 'build', 'title', 'columns', 'directions', 'textSize', 'test', 'problems', 'forms', 'openForm', 'targetList']);
     let worksheetExtras = {};   // top-level parts of the open file this version doesn't use
     let worksheetTest = null;   // Assay test details: { id, version }, or null
 
@@ -403,6 +411,7 @@
       worksheetExtras = {};
       for (const k of Object.keys(saved || {})) if (!WORKSHEET_KNOWN_KEYS.has(k)) worksheetExtras[k] = saved[k];
       worksheetTest = normalizeTestInfo(saved && saved.test);
+      worksheetTargetList = normalizeTargetList(saved && saved.targetList);   // Step 11.2c (core/targets.js)
       readWorksheetForms(saved);   // Step 11.2b: forms B–H, and the one that was on screen (core/forms.js)
     }
 
@@ -434,6 +443,7 @@
         textSize: worksheetTextSize,
         ...(worksheetTest ? { test: worksheetTest } : {}),
         problems: compactProblems(formAList()),   // always Form A, whichever form is on screen
+        ...(worksheetTargetList ? { targetList: worksheetTargetList } : {}),
         ...(worksheetForms.length ? { forms: worksheetForms.map(formForFile), openForm: activeFormLetter } : {}),
         ...worksheetExtras
       };

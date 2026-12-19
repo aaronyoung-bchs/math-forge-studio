@@ -17,6 +17,7 @@ core/math-builders-and-defaults.js
 core/figure-model.js
 core/grid-in.js
 core/forms.js
+core/targets.js
 core/slash-menu-and-tab-stepping.js
 core/smart-shortcuts.js
 core/toolbar-insertion.js
@@ -52,5 +53,6 @@ anvil/render-and-startup.js
 anvil/bubble-sheet-dialog.js
 anvil/answer-keys.js
 anvil/forms-panel.js
+anvil/tag-questions.js
 present/present-mode.js
 anvil/end.html

@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19f
+*Roadmap Step 11.2c · commit (pending)*
+
+**Tag questions with learning targets and standards.** ⋯ → **Tag Questions** opens one table with a row per question. Type a target code (5.2, or 5.2a for one skill in a lesson), and the question's KAS standards fill in from your target list. Type over them for a question that doesn't fit its target.
+- **Target lists** are CSV files: Unit, Target, Name, Standards. Import a course's list once; it stays in your browser and is saved with each worksheet that uses it. The app ships no lists.
+- **Template** downloads a blank list, and **Copy AI prompt** copies a prompt that turns your own targets and standards into a list with any AI chat (check every row; never paste student information). See TARGET-LISTS.md.
+- A tagged question shows its targets beside its number on screen. Tags don't print on the student copy.
+- On a worksheet with forms, tags are set on Form A and every form finds them through the question mapping.
+- File format 4: `targets` and `standards` on questions, `targetList` on the worksheet.
+
+---
+
 ## Build 2026-12-19e
 *Roadmap Step 11.2b · commit b896fb1*
 

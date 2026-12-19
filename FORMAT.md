@@ -48,6 +48,7 @@ app's code. Worksheets and files you make with the app are yours.
 | `problems` | The questions and section headings, in order. With `forms`, this is **Form A**. |
 | `forms` | *Optional.* Forms B–H of the same test (see *Forms* below). |
 | `openForm` | *Optional.* The letter of the form that was on screen when the file was saved. |
+| `targetList` | *Optional.* The worksheet's learning targets: `course` and `targets`, a list of `{ unit, code, name, standards }`. It says once which standards each target teaches. See TARGET-LISTS.md for the CSV template teachers import. |
 
 ## Forms
 
@@ -89,6 +90,8 @@ Each entry is one question or one section heading. Settings left out take their 
 | `points` | *Optional.* Points the question is worth, 0–1000. Missing means 1. |
 | `grading` | *Optional.* `"auto"` (read from the bubble sheet) or `"hand"` (graded by the teacher). Missing means `"auto"` for multiple choice, matching and open response with a `gridIn`, and `"hand"` for everything else. |
 | `gridIn` | *Optional, open response only (format 2).* A grid-in answer read from the bubble sheet: `answer` (the correct value as text: `"12"`, `"-0.25"`, `"2/3"`), and optionally `also` (up to 8 more accepted values) and `tolerance` (a number above 0). Any equal form is right (1/2 = .5 = 2/4). When the exact decimal doesn't fit in the 5 boxes (2/3, 1/32), a decimal that fills every box, cut off or rounded, is also right (.6666 or .6667 for 2/3), as on the SAT; shorter decimals (.66) are not. Students grid up to 5 characters, plus a minus sign in its own first box (so 6 for a negative answer, as on the digital SAT). |
+| `targets` | *Optional (format 4).* Learning target codes, as typed: `["5.2", "5.2a"]`. A code ending in a letter also counts toward the code without it (`5.2a` toward `5.2`). On a worksheet with forms, tags are kept on Form A's questions; other forms find them through the question mapping. |
+| `standards` | *Optional (format 4).* Standard codes for this question, only when they differ from its targets'. Missing means the question's standards are its targets' standards from `targetList`. |
 
 A section heading saves only `id`, `qType`, `questionHTML` and `directionsHTML`.
 
@@ -124,3 +127,4 @@ color and math are kept.
 | 1 | 2026-12-18k | Adds `format` and `formatVersion`, the optional `test`, `points` and `grading`, and keeping parts the app doesn't know. Nothing was removed or renamed, so format 0 files read as before. |
 | 2 | 2026-12-19b | Adds the optional `gridIn` on open-response questions, which makes them read from the bubble sheet. Nothing was removed or renamed, so format 0 and 1 files read as before; a format 1 build keeps `gridIn` as a part it doesn't know. |
 | 3 | 2026-12-19e | Adds the optional `forms` and `openForm`. Nothing was removed or renamed. An older build opens Form A and keeps `forms` as a part it doesn't know. |
+| 4 | 2026-12-19f | Adds the optional `targets` and `standards` on questions and `targetList` on the worksheet. Nothing was removed or renamed; older builds keep them as parts they don't know. |
