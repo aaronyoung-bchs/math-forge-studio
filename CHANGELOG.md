@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19b
-*Roadmap Step 11.2 · commit (pending)*
+*Roadmap Step 11.2 · commit ec8c653*
 
 **New: grid-in number answers, and an Answer Key Check.**
 - **Grid-in:** on an Open Response question, set **Bubble sheet** to **Grid-in number answer** and type the answer (like 12, -0.25 or 2/3).
