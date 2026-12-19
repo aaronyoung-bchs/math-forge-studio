@@ -37,12 +37,17 @@
       const summary = document.getElementById('bubble-sheet-summary');
       const lines = [];
       if (!layout.rows.length) {
-        lines.push('<p class="text-rose-700 font-semibold">Nothing on this worksheet can go on a bubble sheet yet. Multiple choice (including select all that apply) and matching questions go on the sheet.</p>');
+        lines.push('<p class="text-rose-700 font-semibold">Nothing on this worksheet can go on a bubble sheet yet. Multiple choice (including select all that apply), matching, and open response set to a grid-in answer go on the sheet.</p>');
       } else {
-        lines.push(`<p><b>${layout.rows.length} answer row${layout.rows.length === 1 ? '' : 's'}:</b> ${escapeXML(bubbleSheetRowSummary(layout.rows))}</p>`);
+        const grids = layout.rows.filter(r => r.kind === 'grid').length;
+        lines.push(`<p><b>${layout.rows.length} answer${layout.rows.length === 1 ? '' : 's'}:</b> ${escapeXML(bubbleSheetRowSummary(layout.rows))}${grids ? ` <span class="text-slate-500">(${grids} grid-in${grids === 1 ? '' : 's'})</span>` : ''}</p>`);
         if (!layout.fits) {
-          lines.push(`<p class="text-rose-700 font-semibold">Too many rows for one page: this sheet holds ${layout.capacity} rows of this width. Split the test into two worksheets.</p>`);
+          lines.push(`<p class="text-rose-700 font-semibold">Too much for one page. With ${layout.gridCols} grid-in column${layout.gridCols === 1 ? '' : 's'}, this sheet holds ${layout.capacity} lettered rows and at most ${layout.gridCapacity} grid-ins. Split the test into two worksheets.</p>`);
         }
+        const bad = answerKeyProblemCount();
+        lines.push(bad
+          ? `<p class="text-rose-700 font-semibold">${bad} answer key problem${bad === 1 ? '' : 's'}. <button type="button" onclick="openAnswerKeyCheck()" class="underline cursor-pointer">Check answer key</button></p>`
+          : `<p><button type="button" onclick="openAnswerKeyCheck()" class="text-indigo-700 underline cursor-pointer">Check answer key</button></p>`);
       }
       if (layout.teacherGraded.length) {
         lines.push(`<p><b>Graded by you, not on the sheet:</b> ${layout.teacherGraded.join(', ')}. Students answer these on the test itself.</p>`);

@@ -358,6 +358,11 @@
           if (Number.isFinite(n) && n >= 0 && n <= 1000) prob.points = n; else delete prob.points;
         }
         if (prob.grading !== undefined && prob.grading !== 'auto' && prob.grading !== 'hand') delete prob.grading;
+        // Step 11.2: a grid-in answer (open response read from the bubble sheet). A broken one is dropped, not guessed.
+        if (prob.gridIn !== undefined) {
+          const g = normalizeGridIn(prob.gridIn);
+          if (g) prob.gridIn = g; else delete prob.gridIn;
+        }
         // Multiple choice: keep the answer key pointing at choices that exist
         const choiceCount = Array.isArray(prob.mcChoices) ? prob.mcChoices.length : 0;
         const okIndex = n => Number.isInteger(n) && n >= 0 && n < choiceCount;
@@ -378,7 +383,7 @@
      *   - parts of a file this version doesn't know are kept and written back on save, so opening a newer file here
      *     and saving it loses nothing.
      */
-    const MATHFORGE_FORMAT_VERSION = 1;
+    const MATHFORGE_FORMAT_VERSION = 2;   // 2 (Build 2026-12-19b): adds the optional gridIn on questions
     const WORKSHEET_KNOWN_KEYS = new Set(['format', 'formatVersion', 'app', 'version', 'build', 'title', 'columns', 'directions', 'textSize', 'test', 'problems']);
     let worksheetExtras = {};   // top-level parts of the open file this version doesn't use
     let worksheetTest = null;   // Assay test details: { id, version }, or null
@@ -409,6 +414,7 @@
     // Grading defaults for Assay: a question the bubble sheet can read is machine-graded, worth 1 point
     function problemGrading(prob) {
       if (prob.grading === 'auto' || prob.grading === 'hand') return prob.grading;
+      if (prob.qType === 'open' && prob.gridIn) return 'auto';   // Step 11.2: a grid-in is read from the bubble sheet
       return prob.qType === 'mc' || prob.qType === 'matching' ? 'auto' : 'hand';
     }
     function problemPoints(prob) {

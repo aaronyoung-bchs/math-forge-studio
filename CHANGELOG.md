@@ -8,6 +8,22 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19b
+*Roadmap Step 11.2 · commit (pending)*
+
+**New: grid-in number answers, and an Answer Key Check.**
+- **Grid-in:** on an Open Response question, set **Bubble sheet** to **Grid-in number answer** and type the answer (like 12, -0.25 or 2/3).
+  - You can add other values that are also right, and a ± tolerance.
+  - On the bubble sheet, students write up to 5 characters and fill a bubble under each (minus sign, fraction bar, decimal point, 0–9).
+- **How grid-ins are graded** (printed on the sheet for students):
+  - Any equal form counts: 1/2, .5 and 2/4 are all right.
+  - For an answer that doesn't end, like 2/3, a decimal with 2 or more places counts (.66 or .67).
+  - Mixed numbers can't be gridded.
+- **Answer Key Check** (in Print / PDF, and linked from the bubble sheet dialog) lists every answer the bubble sheet grades, with its key. It flags anything that looks wrong: a blank key choice, a missing matching letter, a grid-in that can't be read. It also warns if every multiple-choice key is A. Click a row to jump to that question.
+- Worksheet files now save as format 2. Older builds still open them.
+
+---
+
 ## Build 2026-12-19a
 *Roadmap Step 11.1 · commit 0a9348c*
 

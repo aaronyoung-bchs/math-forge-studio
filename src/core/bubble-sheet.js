@@ -32,8 +32,14 @@
       maxCols: 5,
       answersTop: 300,       // center of the first answer row
       idPitchX: 20, idPitchY: 16, idTop: 112, idRight: 538,   // ID grid: center of the 0 row, center of the last column
-      codeBits: 24, codeCell: 10, codePitch: 13, codeLeft: 66, codeTop: 178
+      codeBits: 24, codeCell: 10, codePitch: 13, codeLeft: 66, codeTop: 178,
+      // Grid-in blocks (Step 11.2): a box per character, then a column of bubbles under each box. Two blocks stack in
+      // one column of the page; grid-in columns sit to the right of the lettered rows.
+      gridR: 5.5, gridPitchX: 15, gridPitchY: 14, gridBlockH: 216, gridColW: 123, gridTop: 293
     };
+    // The bubbles down each grid-in column, top to bottom. The minus sign is only in the first column, and the fraction
+    // bar isn't in the first column (an answer can't start with it).
+    const GRID_IN_SYMBOLS = ['−', '/', '.', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
     // The answer rows: which questions go on the sheet, in worksheet order, numbered as printed (sections skipped)
     function bubbleSheetRows(list) {
@@ -48,6 +54,8 @@
         const pairs = Array.isArray(p.matchPairs) ? p.matchPairs.length : 0;
         if (auto && p.qType === 'mc' && choices >= 2) {
           rows.push({ q: n, label: String(n), probId: p.id, kind: p.mcSelectAll ? 'selectall' : 'mc', letters: letters(choices) });
+        } else if (auto && p.qType === 'open' && p.gridIn) {
+          rows.push({ q: n, label: String(n), probId: p.id, kind: 'grid', letters: [], cols: GRID_IN_COLUMNS });
         } else if (auto && p.qType === 'matching' && pairs) {
           for (let i = 0; i < pairs; i++) {
             rows.push({ q: n, label: n + String.fromCharCode(97 + i), probId: p.id, item: i, kind: 'match', letters: letters(pairs) });
@@ -62,7 +70,7 @@
     // A 16-bit check number for a test ID and its rows (FNV-1a, folded), so a sheet from an older edit is caught
     function bubbleSheetCheck(testId, rows) {
       const sig = BUBBLE_LAYOUT_VERSION + '|' + BUBBLE_ID_DIGITS + '|' + (testId || '') + '|' +
-        rows.map(r => r.label + ':' + r.letters.length + (r.kind === 'selectall' ? '+' : '')).join(',');
+        rows.map(r => r.label + ':' + (r.kind === 'grid' ? 'g' + r.cols : r.letters.length + (r.kind === 'selectall' ? '+' : ''))).join(',');
       let h = 0x811c9dc5;
       for (let i = 0; i < sig.length; i++) {
         h ^= sig.charCodeAt(i);
@@ -108,24 +116,49 @@
       const bits = bubbleSheetCodeBits(testVersion, check);
       const codeCells = bits.map((bit, i) => ({ bit, x: G.codeLeft + i * G.codePitch, y: G.codeTop, size: G.codeCell }));
 
-      // Answer columns all share the widest row's width; rows fill down a column, then the next
-      const maxLetters = Math.max(2, ...rows.map(r => r.letters.length));
+      // Grid-in blocks take the right-hand columns, two blocks to a column. Lettered rows share what's left: their
+      // columns all have the widest row's width, and rows fill down a column, then the next. (With no grid-ins this
+      // is exactly the first bubble sheet layout.)
+      const letterRows = rows.filter(r => r.kind !== 'grid');
+      const gridRows = rows.filter(r => r.kind === 'grid');
       const span = G.right - G.left + G.colGap;
-      const cols = Math.max(1, Math.min(G.maxCols, Math.floor(span / (G.labelW + maxLetters * G.pitch + G.colGap))));
+      const gridCols = Math.ceil(gridRows.length / 2);
+      const letterSpan = span - gridCols * G.gridColW;
+      const maxLetters = Math.max(2, ...letterRows.map(r => r.letters.length));
+      const cols = letterRows.length || !gridCols
+        ? Math.max(0, Math.min(G.maxCols, Math.floor(letterSpan / (G.labelW + maxLetters * G.pitch + G.colGap))))
+        : 0;
       const perCol = Math.floor((G.bottom - G.r - G.answersTop) / G.pitch) + 1;
-      const stride = span / cols;
-      rows.forEach((row, i) => {
+      const stride = cols ? letterSpan / cols : 0;
+      letterRows.forEach((row, i) => {
         const x0 = G.left + Math.floor(i / perCol) * stride;
         const y = G.answersTop + (i % perCol) * G.pitch;
         row.labelX = x0 + G.labelW - 8;
         row.y = y;
         row.bubbles = row.letters.map((letter, j) => ({ letter, x: x0 + G.labelW + G.r + j * G.pitch, y }));
       });
+      gridRows.forEach((row, i) => {
+        const x0 = G.left + (cols ? letterSpan : 0) + Math.floor(i / 2) * G.gridColW;
+        const top = G.gridTop + (i % 2) * G.gridBlockH;
+        row.labelX = x0 + G.labelW - 8;
+        row.y = top + 11;
+        row.top = top;
+        row.columns = Array.from({ length: row.cols }, (_, c) => {
+          const x = x0 + G.labelW + G.gridR + c * G.gridPitchX;
+          return {
+            x, boxY: top,
+            bubbles: GRID_IN_SYMBOLS.map((symbol, k) => ({ symbol, x, y: top + 25 + k * G.gridPitchY }))
+              .filter(b => !(b.symbol === '−' && c > 0) && !(b.symbol === '/' && c === 0))
+          };
+        });
+      });
 
+      const capacity = cols * perCol;
+      const fits = (!letterRows.length || (cols >= 1 && letterRows.length <= capacity)) && gridCols * G.gridColW <= span;
       return {
         layoutVersion: BUBBLE_LAYOUT_VERSION, testId, testVersion, check, bits,
         corners, tab, idColumns, codeCells, rows, teacherGraded,
-        cols, perCol, capacity: cols * perCol, fits: rows.length <= cols * perCol
+        cols, perCol, capacity, gridCols, gridCapacity: Math.floor(span / G.gridColW) * 2, fits
       };
     }
 
@@ -165,13 +198,18 @@
       for (const c of layout.codeCells) if (c.bit) o.push(`<rect x="${c.x}" y="${c.y}" width="${c.size}" height="${c.size}"/>`);
       o.push(text(G.codeLeft, G.codeTop + G.codeCell + 13, 'Sheet code: do not write here', 7, 'fill="#777"'));
       o.push(text(G.left, 222, 'Use a pencil. Fill each bubble completely. Erase changes cleanly.', 9));
-      let y = 236;
+      let y = 234;
       if (layout.rows.some(r => r.kind === 'selectall')) {
-        o.push(text(G.left, y, 'Square boxes: fill every correct answer.', 9));
-        y += 14;
+        o.push(text(G.left, y, 'Square boxes: fill every correct answer.', 8.5));
+        y += 12;
+      }
+      if (layout.rows.some(r => r.kind === 'grid')) {
+        o.push(text(G.left, y, 'Grid-in: write one character per box, then fill its bubble. No mixed numbers.', 8.5));
+        o.push(text(G.left, y + 12, 'An answer that doesn\u2019t end, like 2/3: give 2 or more decimal places (.66 or .67).', 8.5));
+        y += 24;
       }
       if (layout.teacherGraded.length) {
-        o.push(text(G.left, y, clip('Answer on the test, not here: ' + layout.teacherGraded.join(', '), 70), 9, 'fill="#444"'));
+        o.push(text(G.left, y, clip('Answer on the test, not here: ' + layout.teacherGraded.join(', '), 70), 8.5, 'fill="#444"'));
       }
 
       // Student ID (right): a box to write each digit, then bubbles 0–9 below it
@@ -186,10 +224,20 @@
       }
 
       // Answers
-      o.push(`<line x1="${G.left}" y1="272" x2="${G.right}" y2="272" stroke="#000" stroke-width="0.8"/>`);
-      o.push(text(G.left, 287, 'Answers', 10, 'font-weight="700"'));
+      o.push(`<line x1="${G.left}" y1="279" x2="${G.right}" y2="279" stroke="#000" stroke-width="0.8"/>`);
       for (const row of layout.rows) {
-        if (!row.bubbles || row.y > G.bottom) continue;   // past the page: the dialog refuses to print these
+        if (row.kind !== 'grid' || !row.columns || row.columns[0].x > G.right) continue;
+        o.push(text(row.labelX, row.y + 3.5, row.label, 10, 'font-weight="700" text-anchor="end"'));
+        for (const col of row.columns) {
+          o.push(`<rect x="${col.x - 7}" y="${col.boxY}" width="14" height="14" fill="none" stroke="#000" stroke-width="0.8"/>`);
+          for (const b of col.bubbles) {
+            o.push(`<circle cx="${b.x}" cy="${b.y}" r="${G.gridR}" fill="none" stroke="#000" stroke-width="0.7"/>`);
+            o.push(text(b.x, b.y + (b.symbol === '.' ? 1.2 : 2.2), b.symbol, b.symbol === '.' ? 9 : 6.2, 'fill="#888" text-anchor="middle"'));
+          }
+        }
+      }
+      for (const row of layout.rows) {
+        if (!row.bubbles || row.y > G.bottom || row.bubbles.some(b => b.x > G.right)) continue;   // off the page: the dialog refuses to print these
         o.push(text(row.labelX, row.y + 3.5, row.label, 10, 'font-weight="700" text-anchor="end"'));
         for (const b of row.bubbles) {
           if (row.kind === 'selectall') {

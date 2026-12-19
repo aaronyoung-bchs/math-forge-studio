@@ -12,18 +12,25 @@
         const heightMap = { compact: 'h-10', medium: 'h-20', large: 'h-36' };
         const wsHeight = heightMap[prob.workspaceSize || 'medium'] || 'h-20';
         return `
-          <div class="no-print mt-2 flex items-center gap-2 text-[11px] text-slate-500">
+          <div class="no-print mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
             <span class="font-semibold">Student Workspace:</span>
             <select onchange="updateProblemProp('${id}', 'workspaceSize', this.value)" class="bg-slate-50 border border-slate-200 rounded px-2 py-0.5 text-slate-700 font-medium">
               <option value="compact" ${prob.workspaceSize === 'compact' ? 'selected' : ''}>Compact (1 line)</option>
               <option value="medium" ${(prob.workspaceSize || 'medium') === 'medium' ? 'selected' : ''}>Medium (Standard)</option>
               <option value="large" ${prob.workspaceSize === 'large' ? 'selected' : ''}>Large (Show Work Box)</option>
             </select>
+            <span class="font-semibold ml-2">Bubble sheet:</span>
+            <select onchange="setGridInMode('${id}', this.value === 'grid')" title="Grid-in: students bubble a number answer on the bubble sheet, and it's graded from the scan" class="bg-slate-50 border border-slate-200 rounded px-2 py-0.5 text-slate-700 font-medium">
+              <option value="written" ${prob.gridIn ? '' : 'selected'}>Not on it (you grade it)</option>
+              <option value="grid" ${prob.gridIn ? 'selected' : ''}>Grid-in number answer</option>
+            </select>
           </div>
+          ${prob.gridIn ? renderGridInSetupHTML(prob) : ''}
           <div class="answer-space ${showAnswerKey ? 'hidden' : 'block'} ${wsHeight} ${prob.workspaceSize === 'large' ? 'mt-2 border border-dashed border-slate-300 rounded-lg' : ''}"></div>
           <div class="${showAnswerKey ? 'block' : 'hidden'} mt-3 rounded-lg bg-rose-50/90 border border-rose-200 px-3 py-2">
             <div class="text-[11px] font-bold uppercase tracking-wider text-rose-700 mb-0.5">Answer / Solution</div>
             <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="answerHTML" data-placeholder="Enter teacher solution steps or final answer..." oninput="handleSmartAutoFormat(this, event)" class="math-doc text-sm font-semibold text-rose-900 min-h-[24px]">${prob.answerHTML}</div>
+            ${prob.gridIn ? `<div id="gridin-key-${id}" class="text-xs text-rose-800 mt-1">${escapeXML(gridInKeyText(prob.gridIn))}</div>` : ''}
           </div>
         `;
       }

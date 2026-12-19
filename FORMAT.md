@@ -44,7 +44,7 @@ app's code. Worksheets and files you make with the app are yours.
 | `columns` | `1` or `2`: the printed layout. |
 | `directions` | Worksheet directions, as HTML (see *Text* below). May be empty. |
 | `textSize` | `"standard"` or `"compact"`. |
-| `test` | *Optional.* Test details for grading (planned): `id` (short text naming the test) and `version` (one letter, for A/B forms). |
+| `test` | *Optional.* Test details for grading: `id` (short text naming the test) and `version` (one letter, for A/B forms). |
 | `problems` | The questions and section headings, in order. |
 
 ## Questions (`problems`)
@@ -68,7 +68,8 @@ Each entry is one question or one section heading. Settings left out take their 
 | `graphKind`, `graphDiagram` | Graphing workspace: which grid, and its settings (a figure's settings, below). |
 | `directionsHTML` | Sections only: the section's directions. |
 | `points` | *Optional.* Points the question is worth, 0–1000. Missing means 1. |
-| `grading` | *Optional.* `"auto"` (read from the bubble sheet) or `"hand"` (graded by the teacher). Missing means `"auto"` for multiple choice and matching and `"hand"` for everything else. |
+| `grading` | *Optional.* `"auto"` (read from the bubble sheet) or `"hand"` (graded by the teacher). Missing means `"auto"` for multiple choice, matching and open response with a `gridIn`, and `"hand"` for everything else. |
+| `gridIn` | *Optional, open response only (format 2).* A grid-in answer read from the bubble sheet: `answer` (the correct value as text: `"12"`, `"-0.25"`, `"2/3"`), and optionally `also` (up to 8 more accepted values) and `tolerance` (a number above 0). Any equal form is right (1/2 = .5 = 2/4). A value with no short exact decimal, like 2/3, also accepts a decimal with at least 2 places, cut off or rounded (.66, .67). Students grid up to 5 characters, with a minus sign only in the first box. |
 
 A section heading saves only `id`, `qType`, `questionHTML` and `directionsHTML`.
 
@@ -102,3 +103,4 @@ color and math are kept.
 |---|---|---|
 | 0 | Alpha v2 | Files before format versions existed. The oldest ones keep one figure per question in `hasDiagram`, `diagram` and `diagramOpen`; the app turns that into a one-figure `figures` list when the file opens. |
 | 1 | 2026-12-18k | Adds `format` and `formatVersion`, the optional `test`, `points` and `grading`, and keeping parts the app doesn't know. Nothing was removed or renamed, so format 0 files read as before. |
+| 2 | 2026-12-19b | Adds the optional `gridIn` on open-response questions, which makes them read from the bubble sheet. Nothing was removed or renamed, so format 0 and 1 files read as before; a format 1 build keeps `gridIn` as a part it doesn't know. |
