@@ -375,6 +375,7 @@
       growFractionParens(document.getElementById('worksheet-directions'));
       refreshDirectionsPrintState();
       refreshFigurePanel();
+      refreshFormsUI();   // Step 11.2b: form tabs, the linked-form banner and lock
 
       // Every state change ends in a re-render, so saving here guarantees nothing is lost on refresh
       persistWorksheetToStorage();
@@ -391,6 +392,7 @@
       holder.innerHTML = safeProblemCardHTML(problems[index], index).trim();
       growFractionParens(holder);
       card.replaceWith(holder.firstElementChild);
+      applyFormLock();
       refreshFigurePanel();
       persistWorksheetToStorage();
     }

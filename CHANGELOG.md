@@ -8,6 +8,22 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19e
+*Roadmap Step 11.2b · commit (pending)*
+
+**Multiple forms (A–H) in one worksheet.** A new **Forms** button opens a side panel. Pick how many forms in all (up to 8) and what kind:
+- **Shuffled versions** 🔗 follow Form A. You edit only Form A, and every linked form updates while keeping its own shuffle. A question added on Form A lands at a random spot in its section on each linked form; a deleted one is removed. A linked form shows "This form follows Form A: edit there" and can't be edited itself.
+- **Forms I'll change** are copies you edit on their own, for new numbers.
+- Shuffle options: question order (within each section), section order, and answer choices (multiple choice and matching). The answer key moves with the choices, and choices like "All of the above" stay last.
+
+**Form tabs** sit at the bottom of the toolbar. Each form other than A has **Shuffle questions**, **Shuffle choices**, **Section order too**, **Unlink** (linked forms: becomes a copy you can change; asks first) and **Delete form**.
+- The form on screen is what prints, presents and goes on the bubble sheet, and its letter prints beside the title. The bubble sheet takes its version letter from the tab.
+- **Print / PDF → Print All Forms** prints every form's student copy, answer key or bubble sheet in one go.
+- Every copied question remembers which Form A question it came from, for item analysis later.
+- Files: Form A stays in `problems`; the other forms are in a new `forms` part (format 3). Older builds open Form A and keep the forms.
+
+---
+
 ## Build 2026-12-19d
 *Feedback (bubble sheet) · commit 3ce5314*
 

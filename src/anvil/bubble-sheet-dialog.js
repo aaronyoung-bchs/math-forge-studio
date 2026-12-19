@@ -22,6 +22,10 @@
       idIn.value = (worksheetTest && worksheetTest.id) || worksheetTitleText().slice(0, 64);
       verIn.value = (worksheetTest && worksheetTest.version) || 'A';
       if (!verIn.value) verIn.value = 'A';   // a saved letter past the list's end
+      // Step 11.2b: with forms, the version is the form on screen
+      verIn.disabled = worksheetForms.length > 0;
+      verIn.title = verIn.disabled ? 'The form on screen. Switch form tabs for another, or use Print / PDF → Print All Forms.' : '';
+      if (verIn.disabled) verIn.value = activeFormLetter;
       refreshBubbleSheetDialog();
       modal.classList.remove('hidden');
       idIn.focus();
@@ -52,6 +56,7 @@
       if (layout.teacherGraded.length) {
         lines.push(`<p><b>Graded by you, not on the sheet:</b> ${layout.teacherGraded.join(', ')}. Students answer these on the test itself.</p>`);
       }
+      if (worksheetForms.length) lines.push(`<p class="text-slate-600">This is Form ${activeFormLetter}'s sheet. Print / PDF → Print All Forms prints every form's.</p>`);
       if (!bubbleDialogTest().id) lines.push('<p class="text-rose-700 font-semibold">Give the test a name or ID.</p>');
       summary.innerHTML = lines.join('');
       document.getElementById('bubble-sheet-preview').innerHTML = bubbleSheetSVG(layout, worksheetTitleText());
@@ -63,14 +68,24 @@
       const test = bubbleDialogTest();
       if (!test.id) { showToast('Give the test a name or ID first'); return; }
       // Keep the test details with the worksheet (undoable), along with any newer details a later version stored
-      const next = normalizeTestInfo({ ...(worksheetTest || {}), id: test.id, version: test.version });
-      if (JSON.stringify(next) !== JSON.stringify(worksheetTest)) commitChange(null, () => { worksheetTest = next; });
-      const layout = bubbleSheetLayout(problems, worksheetTest);
+      // With forms (Step 11.2b) the letter comes from the tab, so only the test's name is kept
+      const next = normalizeTestInfo({ ...(worksheetTest || {}), id: test.id, ...(worksheetForms.length ? {} : { version: test.version }) });
+      if (JSON.stringify(next) !== JSON.stringify(worksheetTest)) {
+        // Saved straight away, not with commitChange, so a linked form (which can't be edited) can still print its sheet
+        pushUndoState();
+        worksheetTest = next;
+        persistWorksheetToStorage();
+      }
+      const layout = bubbleSheetLayout(problems, { ...(worksheetTest || {}), version: test.version });
       if (!layout.rows.length || !layout.fits) return;
-
-      const holder = document.getElementById('bubble-sheet-print');
-      holder.innerHTML = bubbleSheetSVG(layout, worksheetTitleText());
       closeBubbleSheetDialog();
+      printBubblePages([bubbleSheetSVG(layout, worksheetTitleText())]);
+    }
+
+    // Print one or more bubble sheets, one per page
+    function printBubblePages(svgs) {
+      const holder = document.getElementById('bubble-sheet-print');
+      holder.innerHTML = svgs.map(svg => `<div class="bubble-page">${svg}</div>`).join('');
       // The sheet is drawn edge to edge at true size, so the page has no margins while it prints
       const pageStyle = document.createElement('style');
       pageStyle.id = 'bubble-sheet-page-style';

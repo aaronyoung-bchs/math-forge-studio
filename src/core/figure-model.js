@@ -383,8 +383,8 @@
      *   - parts of a file this version doesn't know are kept and written back on save, so opening a newer file here
      *     and saving it loses nothing.
      */
-    const MATHFORGE_FORMAT_VERSION = 2;   // 2 (Build 2026-12-19b): adds the optional gridIn on questions
-    const WORKSHEET_KNOWN_KEYS = new Set(['format', 'formatVersion', 'app', 'version', 'build', 'title', 'columns', 'directions', 'textSize', 'test', 'problems']);
+    const MATHFORGE_FORMAT_VERSION = 3;   // 2 (Build 2026-12-19b): adds the optional gridIn on questions; 3 (Build 2026-12-19e): forms B–H
+    const WORKSHEET_KNOWN_KEYS = new Set(['format', 'formatVersion', 'app', 'version', 'build', 'title', 'columns', 'directions', 'textSize', 'test', 'problems', 'forms', 'openForm']);
     let worksheetExtras = {};   // top-level parts of the open file this version doesn't use
     let worksheetTest = null;   // Assay test details: { id, version }, or null
 
@@ -403,6 +403,7 @@
       worksheetExtras = {};
       for (const k of Object.keys(saved || {})) if (!WORKSHEET_KNOWN_KEYS.has(k)) worksheetExtras[k] = saved[k];
       worksheetTest = normalizeTestInfo(saved && saved.test);
+      readWorksheetForms(saved);   // Step 11.2b: forms B–H, and the one that was on screen (core/forms.js)
     }
 
     // The format version a saved worksheet was written in (0 = before Step 10.4)
@@ -432,7 +433,8 @@
         directions: worksheetDirectionsHTML(),
         textSize: worksheetTextSize,
         ...(worksheetTest ? { test: worksheetTest } : {}),
-        problems: compactProblems(problems),
+        problems: compactProblems(formAList()),   // always Form A, whichever form is on screen
+        ...(worksheetForms.length ? { forms: worksheetForms.map(formForFile), openForm: activeFormLetter } : {}),
         ...worksheetExtras
       };
     }
@@ -440,6 +442,12 @@
     // Audit D3: one way to finish a change. Takes the undo snapshot, makes the change,
     // then redraws (one question, or 'all') and saves. Return false from change() to cancel.
     function commitChange(redraw, change, options) {
+      // Step 11.2b: a linked form is rebuilt from Form A, so it can't be edited itself
+      if (activeFormIsLinked()) {
+        // after the caller's own message ("Added..."), which would otherwise replace this one
+        setTimeout(() => showToast('This form follows Form A: edit there, or Unlink this form to change it on its own'), 0);
+        return false;
+      }
       const undo = !options || options.undo !== false;
       if (undo) pushUndoState();
       const result = change();

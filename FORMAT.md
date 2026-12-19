@@ -44,8 +44,27 @@ app's code. Worksheets and files you make with the app are yours.
 | `columns` | `1` or `2`: the printed layout. |
 | `directions` | Worksheet directions, as HTML (see *Text* below). May be empty. |
 | `textSize` | `"standard"` or `"compact"`. |
-| `test` | *Optional.* Test details for grading: `id` (short text naming the test) and `version` (one letter, for A/B forms). |
-| `problems` | The questions and section headings, in order. |
+| `test` | *Optional.* Test details for grading: `id` (short text naming the test) and `version` (one letter, for a worksheet without `forms`). |
+| `problems` | The questions and section headings, in order. With `forms`, this is **Form A**. |
+| `forms` | *Optional.* Forms B–H of the same test (see *Forms* below). |
+| `openForm` | *Optional.* The letter of the form that was on screen when the file was saved. |
+
+## Forms
+
+A worksheet can have up to 8 forms, A–H (the most a bubble sheet tells apart). Form A is `problems`. Each entry in `forms` is one more form:
+
+| Field | Meaning |
+|---|---|
+| `letter` | `"B"` to `"H"`, each used once. |
+| `linked` | `true`: a shuffled version that follows Form A. `false`: a form of its own, with its own `problems`. |
+| `shuffleQuestions`, `shuffleSections`, `shuffleChoices` | `true` or `false`: which shuffles the form uses. |
+| `order` | *Linked forms.* The ids of Form A's questions and sections in this form's order. |
+| `choiceOrders` | *Linked forms.* For each shuffled question id, the new choice order: position `k` holds the Form A choice number (from 0) shown there. For matching, this is the right-hand column. |
+| `problems` | *Forms of their own.* The form's questions, written like `problems` above. |
+
+**Question mapping.** A question on any form keeps the `id` of the Form A question it came from, through shuffles and edits. A question with an id that isn't in Form A was added on that form alone.
+
+**Linked forms** store only their shuffle. To read one, take Form A's questions in `order` (a Form A question missing from `order` was added later; it belongs in its section, at any spot), drop ids Form A no longer has, and reorder each question's choices by `choiceOrders`, moving the answer key with them. Questions stay in their own section; the sections move only when `shuffleSections` is true, and questions before the first section stay first. A multiple-choice last choice like "All of the above" stays last. A choice order whose length no longer matches the question is made again.
 
 ## Questions (`problems`)
 
@@ -104,3 +123,4 @@ color and math are kept.
 | 0 | Alpha v2 | Files before format versions existed. The oldest ones keep one figure per question in `hasDiagram`, `diagram` and `diagramOpen`; the app turns that into a one-figure `figures` list when the file opens. |
 | 1 | 2026-12-18k | Adds `format` and `formatVersion`, the optional `test`, `points` and `grading`, and keeping parts the app doesn't know. Nothing was removed or renamed, so format 0 files read as before. |
 | 2 | 2026-12-19b | Adds the optional `gridIn` on open-response questions, which makes them read from the bubble sheet. Nothing was removed or renamed, so format 0 and 1 files read as before; a format 1 build keeps `gridIn` as a part it doesn't know. |
+| 3 | 2026-12-19e | Adds the optional `forms` and `openForm`. Nothing was removed or renamed. An older build opens Form A and keeps `forms` as a part it doesn't know. |

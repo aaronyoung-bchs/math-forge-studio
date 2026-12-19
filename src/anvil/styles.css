@@ -414,8 +414,22 @@
     #bubble-sheet-print { display: none; }
     @media print {
       body.printing-bubble-sheet > *:not(#bubble-sheet-print) { display: none !important; }
-      body.printing-bubble-sheet #bubble-sheet-print { display: block !important; width: 8.5in; height: 10.98in; overflow: hidden; }
-      #bubble-sheet-print > svg { display: block; width: 8.5in; height: 11in; }
+      body.printing-bubble-sheet #bubble-sheet-print { display: block !important; width: 8.5in; }
+      /* One sheet per page (Step 11.2b prints every form's); a hair under 11in so no blank page follows */
+      #bubble-sheet-print > .bubble-page { width: 8.5in; height: 10.98in; overflow: hidden; break-after: page; }
+      #bubble-sheet-print > .bubble-page:last-child { break-after: auto; }
+      #bubble-sheet-print > .bubble-page > svg { display: block; width: 8.5in; height: 11in; }
+    }
+
+    /* Step 11.2b: a linked form can't be edited (it follows Form A) */
+    #problems-list.form-locked > * { pointer-events: none; }
+    /* Print All Forms: each form's paper, one after another, each starting a new page */
+    #all-forms-print { display: none; }
+    @media print {
+      body.printing-all-forms #workspace-container { display: none !important; }
+      body.printing-all-forms #all-forms-print { display: block !important; }
+      #all-forms-print > .form-print-copy + .form-print-copy { break-before: page; }
+      /* the copies keep the paper's id, so the paper's print rules above apply to them too */
     }
 
     @media print {
