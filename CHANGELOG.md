@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19e
-*Roadmap Step 11.2b · commit (pending)*
+*Roadmap Step 11.2b · commit b896fb1*
 
 **Multiple forms (A–H) in one worksheet.** A new **Forms** button opens a side panel. Pick how many forms in all (up to 8) and what kind:
 - **Shuffled versions** 🔗 follow Form A. You edit only Form A, and every linked form updates while keeping its own shuffle. A question added on Form A lands at a random spot in its section on each linked form; a deleted one is removed. A linked form shows "This form follows Form A: edit there" and can't be edited itself.
