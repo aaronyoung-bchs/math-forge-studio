@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19g
-*Roadmap Step 11.3 · commit (pending)*
+*Roadmap Step 11.3 · commit e45d0af*
 
 **Grade Scans: the first piece of Assay.** Print / PDF → **Grade Scans (Assay)** opens a new page, `assay.html`, that reads scanned bubble sheets and grades them. Everything happens in your browser: scans are never uploaded.
 - **Pick the quiz:** the worksheet open in the builder, or its .mathforge file. With forms, each sheet's code says which form it is, so a mixed stack grades correctly.
