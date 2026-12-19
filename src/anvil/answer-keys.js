@@ -26,7 +26,7 @@
       if (issues.length) return `<span class="text-rose-700 font-semibold">${escapeXML(issues.join('. '))}</span>`;
       // Show the teacher's own form when it fits in the boxes (0.125 as .125), otherwise the shortest one that does
       const typed = String(gridIn.answer).trim().replace(/[\u2212\u2013]/g, '-').replace(/^(-?)0\./, '$1.');
-      const form = typed.length <= GRID_IN_COLUMNS ? typed : gridInShortestForm(parseGridValue(gridIn.answer));
+      const form = typed.replace(/^-/, '').length <= GRID_IN_COLUMNS ? typed : gridInShortestForm(parseGridValue(gridIn.answer));
       // A long decimal counts only when it fills every box (the SAT rule), so show those forms too
       const v = parseGridValue(gridIn.answer);
       const fills = gridNeedsFill(v) ? [...new Set([gridFillForm(v, false), gridFillForm(v, true)].filter(f => f && f !== form))] : [];

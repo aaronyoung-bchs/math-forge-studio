@@ -12,13 +12,14 @@
      *     test ID and the sheet's rows. The reader uses it to tell an A sheet from a B sheet and to catch a sheet printed
      *     before the test was edited. It never holds answers. (The roadmap first planned a QR code; a row of squares is
      *     read by the same code that reads bubbles, so the reader needs no QR library.)
-     *   - a 6-digit student ID grid, digits 0–9 down each column;
+     *   - a student ID grid for the last 4 digits of the school ID (Aaron, 2026-12-19: other school programs use the
+     *     same 4), digits 0–9 down each column;
      *   - one row of lettered bubbles per answer the reader can grade: multiple choice (round, one answer), select all
      *     that apply (square boxes, any number), and matching (one row per item: 4a, 4b, ...).
      * Questions graded by the teacher are left off and listed in the header.
      */
     const BUBBLE_LAYOUT_VERSION = 1;
-    const BUBBLE_ID_DIGITS = 6;
+    const BUBBLE_ID_DIGITS = 4;
     const BUBBLE_GEOM = {
       pageW: 612, pageH: 792,
       margin: 36,            // corner squares sit 0.5 in from each edge (most printers can't print closer)
@@ -33,12 +34,14 @@
       answersTop: 300,       // center of the first answer row
       idPitchX: 20, idPitchY: 16, idTop: 112, idRight: 538,   // ID grid: center of the 0 row, center of the last column
       codeBits: 24, codeCell: 10, codePitch: 13, codeLeft: 66, codeTop: 178,
-      // Grid-in blocks (Step 11.2): a box per character, then a column of bubbles under each box. Two blocks stack in
-      // one column of the page; grid-in columns sit to the right of the lettered rows.
-      gridR: 5.5, gridPitchX: 15, gridPitchY: 14, gridBlockH: 216, gridColW: 123, gridTop: 293
+      // Grid-in blocks (Step 11.2): a box per character, then a column of bubbles under each box. The first column is
+      // only for a minus sign, so a negative answer still gets 5 characters (as on the digital SAT). Two blocks stack
+      // in one column of the page; grid-in columns sit to the right of the lettered rows. (Revised 2026-12-19 in
+      // Build 19d, before any sheet with grid-ins was used, so the layout stays version 1.)
+      gridR: 5.5, gridPitchX: 14, gridPitchY: 14, gridBlockH: 216, gridColW: 123, gridTop: 293
     };
-    // The bubbles down each grid-in column, top to bottom. The minus sign is only in the first column, and the fraction
-    // bar isn't in the first column (an answer can't start with it).
+    // The bubbles down each grid-in column, top to bottom. The first column holds only the minus sign; the fraction bar
+    // isn't in the first character column either (an answer can't start with it).
     const GRID_IN_SYMBOLS = ['−', '/', '.', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
     // The answer rows: which questions go on the sheet, in worksheet order, numbered as printed (sections skipped)
@@ -55,7 +58,7 @@
         if (auto && p.qType === 'mc' && choices >= 2) {
           rows.push({ q: n, label: String(n), probId: p.id, kind: p.mcSelectAll ? 'selectall' : 'mc', letters: letters(choices) });
         } else if (auto && p.qType === 'open' && p.gridIn) {
-          rows.push({ q: n, label: String(n), probId: p.id, kind: 'grid', letters: [], cols: GRID_IN_COLUMNS });
+          rows.push({ q: n, label: String(n), probId: p.id, kind: 'grid', letters: [], cols: GRID_IN_COLUMNS + 1 });
         } else if (auto && p.qType === 'matching' && pairs) {
           for (let i = 0; i < pairs; i++) {
             rows.push({ q: n, label: n + String.fromCharCode(97 + i), probId: p.id, item: i, kind: 'match', letters: letters(pairs) });
@@ -148,7 +151,7 @@
           return {
             x, boxY: top,
             bubbles: GRID_IN_SYMBOLS.map((symbol, k) => ({ symbol, x, y: top + 25 + k * G.gridPitchY }))
-              .filter(b => !(b.symbol === '−' && c > 0) && !(b.symbol === '/' && c === 0))
+              .filter(b => (c === 0 ? b.symbol === '−' : b.symbol !== '−') && !(b.symbol === '/' && c === 1))
           };
         });
       });
@@ -204,7 +207,7 @@
         y += 12;
       }
       if (layout.rows.some(r => r.kind === 'grid')) {
-        o.push(text(G.left, y, 'Grid-in: write one character per box, then fill its bubble. No mixed numbers.', 8.5));
+        o.push(text(G.left, y, 'Grid-in: one character per box, minus sign in the first box. No mixed numbers.', 8.5));
         o.push(text(G.left, y + 12, 'Long decimals: fill every box (.6666 or .6667 for 2/3), or grid the fraction.', 8.5));
         y += 24;
       }
@@ -214,7 +217,8 @@
 
       // Student ID (right): a box to write each digit, then bubbles 0–9 below it
       const idMid = (layout.idColumns[0].x + layout.idColumns[layout.idColumns.length - 1].x) / 2;
-      o.push(text(idMid, 76, 'Student ID', 10, 'font-weight="700" text-anchor="middle"'));
+      o.push(text(idMid, 69, 'Student ID', 10, 'font-weight="700" text-anchor="middle"'));
+      o.push(text(idMid, 79, 'last ' + BUBBLE_ID_DIGITS + ' digits', 7, 'fill="#555" text-anchor="middle"'));
       for (const col of layout.idColumns) {
         o.push(`<rect x="${col.x - 8}" y="84" width="16" height="16" fill="none" stroke="#000" stroke-width="0.8"/>`);
         for (const b of col.bubbles) {

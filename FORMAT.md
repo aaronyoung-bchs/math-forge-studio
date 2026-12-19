@@ -69,7 +69,7 @@ Each entry is one question or one section heading. Settings left out take their 
 | `directionsHTML` | Sections only: the section's directions. |
 | `points` | *Optional.* Points the question is worth, 0–1000. Missing means 1. |
 | `grading` | *Optional.* `"auto"` (read from the bubble sheet) or `"hand"` (graded by the teacher). Missing means `"auto"` for multiple choice, matching and open response with a `gridIn`, and `"hand"` for everything else. |
-| `gridIn` | *Optional, open response only (format 2).* A grid-in answer read from the bubble sheet: `answer` (the correct value as text: `"12"`, `"-0.25"`, `"2/3"`), and optionally `also` (up to 8 more accepted values) and `tolerance` (a number above 0). Any equal form is right (1/2 = .5 = 2/4). When the exact decimal doesn't fit in the 5 boxes (2/3, 1/32), a decimal that fills every box, cut off or rounded, is also right (.6666 or .6667 for 2/3), as on the SAT; shorter decimals (.66) are not. Students grid up to 5 characters, with a minus sign only in the first box. |
+| `gridIn` | *Optional, open response only (format 2).* A grid-in answer read from the bubble sheet: `answer` (the correct value as text: `"12"`, `"-0.25"`, `"2/3"`), and optionally `also` (up to 8 more accepted values) and `tolerance` (a number above 0). Any equal form is right (1/2 = .5 = 2/4). When the exact decimal doesn't fit in the 5 boxes (2/3, 1/32), a decimal that fills every box, cut off or rounded, is also right (.6666 or .6667 for 2/3), as on the SAT; shorter decimals (.66) are not. Students grid up to 5 characters, plus a minus sign in its own first box (so 6 for a negative answer, as on the digital SAT). |
 
 A section heading saves only `id`, `qType`, `questionHTML` and `directionsHTML`.
 

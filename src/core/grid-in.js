@@ -1,20 +1,21 @@
     /*
      * GRID-IN ANSWERS (roadmap Step 11.2)
      * An open-response question can take a grid-in answer, read from the bubble sheet: the student writes up to 5
-     * characters (digits, a decimal point, a fraction bar, and a minus sign in the first box) and fills the bubble
-     * under each one. The question holds  gridIn: { answer: '2/3', also: ['-2/3'], tolerance: 0.01 }  (also and
+     * characters (digits, a decimal point, a fraction bar), plus a minus sign in its own first box, and fills the
+     * bubble under each one. So, as on the digital SAT, a positive answer has 5 characters and a negative one 6. The question holds  gridIn: { answer: '2/3', also: ['-2/3'], tolerance: 0.01 }  (also and
      * tolerance are optional).
      *
      * How a student's answer is graded (printed on the sheet in short form, and used by the reader in Step 11.3):
      *   - any form of the same value is right: 1/2, .5, 0.5 and 2/4 are all one half;
      *   - the SAT rule for long decimals (Aaron, 2026-12-19): when the value's exact decimal doesn't fit in the 5 boxes
      *     (2/3, or 1/32 = .03125), a decimal that fills every box, cut off or rounded at its last place, is right too:
-     *     .6666, .6667, 0.666 and 0.667 for 2/3, and -.666 or -.667 for -2/3. Shorter ones (.66, .67) are wrong;
+     *     .6666, .6667, 0.666 and 0.667 for 2/3, and -.6666 or -.6667 for -2/3. Shorter ones (.66, .67) are wrong.
+     *     A leading zero is optional (0.125 = .125), but it takes a box;
      *   - with a tolerance, anything within it is right;
      *   - "Also accept" values are right too, for a question with more than one answer (x = 2 or x = -3).
      * Mixed numbers (1 1/2) can't be gridded, so students write 3/2 or 1.5.
      */
-    const GRID_IN_COLUMNS = 5;
+    const GRID_IN_COLUMNS = 5;   // character boxes, not counting the minus sign's own box
     const GRID_IN_MAX_TEXT = 16;   // longest value a teacher may type as the key
 
     function gcdInt(a, b) {
@@ -73,14 +74,14 @@
     // Does a decimal answer for this value have to be cut off or rounded (its exact decimal won't fit in the boxes)?
     function gridNeedsFill(v) {
       const exact = gridExactDecimal(v);
-      return !exact || exact.length > GRID_IN_COLUMNS;
+      return !exact || exact.replace(/^-/, '').length > GRID_IN_COLUMNS;
     }
 
     // The decimal that fills every box, cut off or rounded (2/3 → .6666 or .6667), or null if there's no room for one
     function gridFillForm(v, round) {
       const sign = v.num < 0 ? '-' : '';
       const whole = Math.floor(Math.abs(v.num) / v.den);
-      const places = GRID_IN_COLUMNS - sign.length - (whole ? String(whole).length : 0) - 1;
+      const places = GRID_IN_COLUMNS - (whole ? String(whole).length : 0) - 1;
       if (places < 1) return null;
       return sign + Math.abs(gridValueAt(v, places, round)).toFixed(places).replace(/^0\./, '.');
     }
@@ -97,7 +98,7 @@
         if (s.num * t.den === t.num * s.den) return true;
         const tv = t.num / t.den;
         if (tol && Math.abs(sv - tv) <= tol + 1e-12) return true;
-        if (s.places !== null && s.places >= 1 && typed.length === GRID_IN_COLUMNS && gridNeedsFill(t)) {
+        if (s.places !== null && s.places >= 1 && typed.replace(/^-/, '').length === GRID_IN_COLUMNS && gridNeedsFill(t)) {
           if (Math.abs(sv - gridValueAt(t, s.places, false)) < 1e-9 || Math.abs(sv - gridValueAt(t, s.places, true)) < 1e-9) return true;
         }
       }
@@ -113,7 +114,7 @@
       const exact = gridExactDecimal(v);
       if (exact) forms.push(exact);
       if (gridNeedsFill(v)) forms.push(gridFillForm(v, true) || '');
-      const fits = forms.filter(f => f.length <= GRID_IN_COLUMNS).sort((a, b) => a.length - b.length);
+      const fits = forms.filter(f => f && f.replace(/^-/, '').length <= GRID_IN_COLUMNS).sort((a, b) => a.length - b.length);
       return fits.length ? fits[0] : null;
     }
 

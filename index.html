@@ -1394,7 +1394,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-19c';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-19d';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -2699,20 +2699,21 @@
     /*
      * GRID-IN ANSWERS (roadmap Step 11.2)
      * An open-response question can take a grid-in answer, read from the bubble sheet: the student writes up to 5
-     * characters (digits, a decimal point, a fraction bar, and a minus sign in the first box) and fills the bubble
-     * under each one. The question holds  gridIn: { answer: '2/3', also: ['-2/3'], tolerance: 0.01 }  (also and
+     * characters (digits, a decimal point, a fraction bar), plus a minus sign in its own first box, and fills the
+     * bubble under each one. So, as on the digital SAT, a positive answer has 5 characters and a negative one 6. The question holds  gridIn: { answer: '2/3', also: ['-2/3'], tolerance: 0.01 }  (also and
      * tolerance are optional).
      *
      * How a student's answer is graded (printed on the sheet in short form, and used by the reader in Step 11.3):
      *   - any form of the same value is right: 1/2, .5, 0.5 and 2/4 are all one half;
      *   - the SAT rule for long decimals (Aaron, 2026-12-19): when the value's exact decimal doesn't fit in the 5 boxes
      *     (2/3, or 1/32 = .03125), a decimal that fills every box, cut off or rounded at its last place, is right too:
-     *     .6666, .6667, 0.666 and 0.667 for 2/3, and -.666 or -.667 for -2/3. Shorter ones (.66, .67) are wrong;
+     *     .6666, .6667, 0.666 and 0.667 for 2/3, and -.6666 or -.6667 for -2/3. Shorter ones (.66, .67) are wrong.
+     *     A leading zero is optional (0.125 = .125), but it takes a box;
      *   - with a tolerance, anything within it is right;
      *   - "Also accept" values are right too, for a question with more than one answer (x = 2 or x = -3).
      * Mixed numbers (1 1/2) can't be gridded, so students write 3/2 or 1.5.
      */
-    const GRID_IN_COLUMNS = 5;
+    const GRID_IN_COLUMNS = 5;   // character boxes, not counting the minus sign's own box
     const GRID_IN_MAX_TEXT = 16;   // longest value a teacher may type as the key
 
     function gcdInt(a, b) {
@@ -2771,14 +2772,14 @@
     // Does a decimal answer for this value have to be cut off or rounded (its exact decimal won't fit in the boxes)?
     function gridNeedsFill(v) {
       const exact = gridExactDecimal(v);
-      return !exact || exact.length > GRID_IN_COLUMNS;
+      return !exact || exact.replace(/^-/, '').length > GRID_IN_COLUMNS;
     }
 
     // The decimal that fills every box, cut off or rounded (2/3 → .6666 or .6667), or null if there's no room for one
     function gridFillForm(v, round) {
       const sign = v.num < 0 ? '-' : '';
       const whole = Math.floor(Math.abs(v.num) / v.den);
-      const places = GRID_IN_COLUMNS - sign.length - (whole ? String(whole).length : 0) - 1;
+      const places = GRID_IN_COLUMNS - (whole ? String(whole).length : 0) - 1;
       if (places < 1) return null;
       return sign + Math.abs(gridValueAt(v, places, round)).toFixed(places).replace(/^0\./, '.');
     }
@@ -2795,7 +2796,7 @@
         if (s.num * t.den === t.num * s.den) return true;
         const tv = t.num / t.den;
         if (tol && Math.abs(sv - tv) <= tol + 1e-12) return true;
-        if (s.places !== null && s.places >= 1 && typed.length === GRID_IN_COLUMNS && gridNeedsFill(t)) {
+        if (s.places !== null && s.places >= 1 && typed.replace(/^-/, '').length === GRID_IN_COLUMNS && gridNeedsFill(t)) {
           if (Math.abs(sv - gridValueAt(t, s.places, false)) < 1e-9 || Math.abs(sv - gridValueAt(t, s.places, true)) < 1e-9) return true;
         }
       }
@@ -2811,7 +2812,7 @@
       const exact = gridExactDecimal(v);
       if (exact) forms.push(exact);
       if (gridNeedsFill(v)) forms.push(gridFillForm(v, true) || '');
-      const fits = forms.filter(f => f.length <= GRID_IN_COLUMNS).sort((a, b) => a.length - b.length);
+      const fits = forms.filter(f => f && f.replace(/^-/, '').length <= GRID_IN_COLUMNS).sort((a, b) => a.length - b.length);
       return fits.length ? fits[0] : null;
     }
 
@@ -11420,13 +11421,14 @@
      *     test ID and the sheet's rows. The reader uses it to tell an A sheet from a B sheet and to catch a sheet printed
      *     before the test was edited. It never holds answers. (The roadmap first planned a QR code; a row of squares is
      *     read by the same code that reads bubbles, so the reader needs no QR library.)
-     *   - a 6-digit student ID grid, digits 0–9 down each column;
+     *   - a student ID grid for the last 4 digits of the school ID (Aaron, 2026-12-19: other school programs use the
+     *     same 4), digits 0–9 down each column;
      *   - one row of lettered bubbles per answer the reader can grade: multiple choice (round, one answer), select all
      *     that apply (square boxes, any number), and matching (one row per item: 4a, 4b, ...).
      * Questions graded by the teacher are left off and listed in the header.
      */
     const BUBBLE_LAYOUT_VERSION = 1;
-    const BUBBLE_ID_DIGITS = 6;
+    const BUBBLE_ID_DIGITS = 4;
     const BUBBLE_GEOM = {
       pageW: 612, pageH: 792,
       margin: 36,            // corner squares sit 0.5 in from each edge (most printers can't print closer)
@@ -11441,12 +11443,14 @@
       answersTop: 300,       // center of the first answer row
       idPitchX: 20, idPitchY: 16, idTop: 112, idRight: 538,   // ID grid: center of the 0 row, center of the last column
       codeBits: 24, codeCell: 10, codePitch: 13, codeLeft: 66, codeTop: 178,
-      // Grid-in blocks (Step 11.2): a box per character, then a column of bubbles under each box. Two blocks stack in
-      // one column of the page; grid-in columns sit to the right of the lettered rows.
-      gridR: 5.5, gridPitchX: 15, gridPitchY: 14, gridBlockH: 216, gridColW: 123, gridTop: 293
+      // Grid-in blocks (Step 11.2): a box per character, then a column of bubbles under each box. The first column is
+      // only for a minus sign, so a negative answer still gets 5 characters (as on the digital SAT). Two blocks stack
+      // in one column of the page; grid-in columns sit to the right of the lettered rows. (Revised 2026-12-19 in
+      // Build 19d, before any sheet with grid-ins was used, so the layout stays version 1.)
+      gridR: 5.5, gridPitchX: 14, gridPitchY: 14, gridBlockH: 216, gridColW: 123, gridTop: 293
     };
-    // The bubbles down each grid-in column, top to bottom. The minus sign is only in the first column, and the fraction
-    // bar isn't in the first column (an answer can't start with it).
+    // The bubbles down each grid-in column, top to bottom. The first column holds only the minus sign; the fraction bar
+    // isn't in the first character column either (an answer can't start with it).
     const GRID_IN_SYMBOLS = ['−', '/', '.', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
     // The answer rows: which questions go on the sheet, in worksheet order, numbered as printed (sections skipped)
@@ -11463,7 +11467,7 @@
         if (auto && p.qType === 'mc' && choices >= 2) {
           rows.push({ q: n, label: String(n), probId: p.id, kind: p.mcSelectAll ? 'selectall' : 'mc', letters: letters(choices) });
         } else if (auto && p.qType === 'open' && p.gridIn) {
-          rows.push({ q: n, label: String(n), probId: p.id, kind: 'grid', letters: [], cols: GRID_IN_COLUMNS });
+          rows.push({ q: n, label: String(n), probId: p.id, kind: 'grid', letters: [], cols: GRID_IN_COLUMNS + 1 });
         } else if (auto && p.qType === 'matching' && pairs) {
           for (let i = 0; i < pairs; i++) {
             rows.push({ q: n, label: n + String.fromCharCode(97 + i), probId: p.id, item: i, kind: 'match', letters: letters(pairs) });
@@ -11556,7 +11560,7 @@
           return {
             x, boxY: top,
             bubbles: GRID_IN_SYMBOLS.map((symbol, k) => ({ symbol, x, y: top + 25 + k * G.gridPitchY }))
-              .filter(b => !(b.symbol === '−' && c > 0) && !(b.symbol === '/' && c === 0))
+              .filter(b => (c === 0 ? b.symbol === '−' : b.symbol !== '−') && !(b.symbol === '/' && c === 1))
           };
         });
       });
@@ -11612,7 +11616,7 @@
         y += 12;
       }
       if (layout.rows.some(r => r.kind === 'grid')) {
-        o.push(text(G.left, y, 'Grid-in: write one character per box, then fill its bubble. No mixed numbers.', 8.5));
+        o.push(text(G.left, y, 'Grid-in: one character per box, minus sign in the first box. No mixed numbers.', 8.5));
         o.push(text(G.left, y + 12, 'Long decimals: fill every box (.6666 or .6667 for 2/3), or grid the fraction.', 8.5));
         y += 24;
       }
@@ -11622,7 +11626,8 @@
 
       // Student ID (right): a box to write each digit, then bubbles 0–9 below it
       const idMid = (layout.idColumns[0].x + layout.idColumns[layout.idColumns.length - 1].x) / 2;
-      o.push(text(idMid, 76, 'Student ID', 10, 'font-weight="700" text-anchor="middle"'));
+      o.push(text(idMid, 69, 'Student ID', 10, 'font-weight="700" text-anchor="middle"'));
+      o.push(text(idMid, 79, 'last ' + BUBBLE_ID_DIGITS + ' digits', 7, 'fill="#555" text-anchor="middle"'));
       for (const col of layout.idColumns) {
         o.push(`<rect x="${col.x - 8}" y="84" width="16" height="16" fill="none" stroke="#000" stroke-width="0.8"/>`);
         for (const b of col.bubbles) {
@@ -12597,7 +12602,7 @@
       if (issues.length) return `<span class="text-rose-700 font-semibold">${escapeXML(issues.join('. '))}</span>`;
       // Show the teacher's own form when it fits in the boxes (0.125 as .125), otherwise the shortest one that does
       const typed = String(gridIn.answer).trim().replace(/[\u2212\u2013]/g, '-').replace(/^(-?)0\./, '$1.');
-      const form = typed.length <= GRID_IN_COLUMNS ? typed : gridInShortestForm(parseGridValue(gridIn.answer));
+      const form = typed.replace(/^-/, '').length <= GRID_IN_COLUMNS ? typed : gridInShortestForm(parseGridValue(gridIn.answer));
       // A long decimal counts only when it fills every box (the SAT rule), so show those forms too
       const v = parseGridValue(gridIn.answer);
       const fills = gridNeedsFill(v) ? [...new Set([gridFillForm(v, false), gridFillForm(v, true)].filter(f => f && f !== form))] : [];
