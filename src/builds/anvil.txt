@@ -45,6 +45,8 @@ core/figures/distribution-curve.js
 core/figures/venn-and-tree.js
 core/figure-editor-panel.js
 core/png-export.js
+core/bubble-sheet.js
 anvil/render-and-startup.js
+anvil/bubble-sheet-dialog.js
 present/present-mode.js
 anvil/end.html

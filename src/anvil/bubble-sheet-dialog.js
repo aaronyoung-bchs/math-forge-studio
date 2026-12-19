@@ -1,0 +1,91 @@
+    /*
+     * BUBBLE SHEET DIALOG (roadmap Step 11.1)
+     * Print / PDF → Bubble Sheet opens this: the teacher names the test and picks its version, sees what goes on the
+     * sheet, and prints it. The layout and drawing live in core/bubble-sheet.js, shared with the reader to come.
+     * The test details are saved with the worksheet (worksheetTest), so the sheet and the file always agree.
+     */
+    function bubbleDialogTest() {
+      const id = (document.getElementById('bubble-test-id')?.value || '').trim().slice(0, 64);
+      const version = document.getElementById('bubble-test-version')?.value || 'A';
+      return { id, version };
+    }
+
+    function worksheetTitleText() {
+      return (document.getElementById('worksheet-title-input')?.value || '').trim() || 'Untitled Worksheet';
+    }
+
+    function openBubbleSheetDialog() {
+      const modal = document.getElementById('bubble-sheet-modal');
+      if (!modal) return;
+      const idIn = document.getElementById('bubble-test-id');
+      const verIn = document.getElementById('bubble-test-version');
+      idIn.value = (worksheetTest && worksheetTest.id) || worksheetTitleText().slice(0, 64);
+      verIn.value = (worksheetTest && worksheetTest.version) || 'A';
+      if (!verIn.value) verIn.value = 'A';   // a saved letter past the list's end
+      refreshBubbleSheetDialog();
+      modal.classList.remove('hidden');
+      idIn.focus();
+      idIn.select();
+    }
+
+    function closeBubbleSheetDialog() {
+      document.getElementById('bubble-sheet-modal')?.classList.add('hidden');
+    }
+
+    function refreshBubbleSheetDialog() {
+      const layout = bubbleSheetLayout(problems, bubbleDialogTest());
+      const summary = document.getElementById('bubble-sheet-summary');
+      const lines = [];
+      if (!layout.rows.length) {
+        lines.push('<p class="text-rose-700 font-semibold">Nothing on this worksheet can go on a bubble sheet yet. Multiple choice (including select all that apply) and matching questions go on the sheet.</p>');
+      } else {
+        lines.push(`<p><b>${layout.rows.length} answer row${layout.rows.length === 1 ? '' : 's'}:</b> ${escapeXML(bubbleSheetRowSummary(layout.rows))}</p>`);
+        if (!layout.fits) {
+          lines.push(`<p class="text-rose-700 font-semibold">Too many rows for one page: this sheet holds ${layout.capacity} rows of this width. Split the test into two worksheets.</p>`);
+        }
+      }
+      if (layout.teacherGraded.length) {
+        lines.push(`<p><b>Graded by you, not on the sheet:</b> ${layout.teacherGraded.join(', ')}. Students answer these on the test itself.</p>`);
+      }
+      if (!bubbleDialogTest().id) lines.push('<p class="text-rose-700 font-semibold">Give the test a name or ID.</p>');
+      summary.innerHTML = lines.join('');
+      document.getElementById('bubble-sheet-preview').innerHTML = bubbleSheetSVG(layout, worksheetTitleText());
+      const btn = document.getElementById('bubble-sheet-print-btn');
+      btn.disabled = !layout.rows.length || !layout.fits || !bubbleDialogTest().id;
+    }
+
+    function printBubbleSheet() {
+      const test = bubbleDialogTest();
+      if (!test.id) { showToast('Give the test a name or ID first'); return; }
+      // Keep the test details with the worksheet (undoable), along with any newer details a later version stored
+      const next = normalizeTestInfo({ ...(worksheetTest || {}), id: test.id, version: test.version });
+      if (JSON.stringify(next) !== JSON.stringify(worksheetTest)) commitChange(null, () => { worksheetTest = next; });
+      const layout = bubbleSheetLayout(problems, worksheetTest);
+      if (!layout.rows.length || !layout.fits) return;
+
+      const holder = document.getElementById('bubble-sheet-print');
+      holder.innerHTML = bubbleSheetSVG(layout, worksheetTitleText());
+      closeBubbleSheetDialog();
+      // The sheet is drawn edge to edge at true size, so the page has no margins while it prints
+      const pageStyle = document.createElement('style');
+      pageStyle.id = 'bubble-sheet-page-style';
+      pageStyle.textContent = '@page { size: letter; margin: 0; }';
+      document.head.appendChild(pageStyle);
+      document.body.classList.add('printing-bubble-sheet');
+      let restored = false;
+      const restore = () => {
+        if (restored) return;
+        restored = true;
+        document.body.classList.remove('printing-bubble-sheet');
+        pageStyle.remove();
+        holder.innerHTML = '';
+      };
+      window.addEventListener('afterprint', restore, { once: true });
+      window.print();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const modal = document.getElementById('bubble-sheet-modal');
+      if (modal && !modal.classList.contains('hidden')) closeBubbleSheetDialog();
+    });

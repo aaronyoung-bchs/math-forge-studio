@@ -410,6 +410,14 @@
     .present-title { font: 700 30px 'STIX Two Text', Georgia, serif; color: #0f172a; margin-bottom: 1rem; }
     .present-directions { font-size: 19px; color: #1e293b; text-align: left; }
 
+    /* Bubble sheet (Step 11.1): only on paper, and then alone, at true size */
+    #bubble-sheet-print { display: none; }
+    @media print {
+      body.printing-bubble-sheet > *:not(#bubble-sheet-print) { display: none !important; }
+      body.printing-bubble-sheet #bubble-sheet-print { display: block !important; width: 8.5in; height: 10.98in; overflow: hidden; }
+      #bubble-sheet-print > svg { display: block; width: 8.5in; height: 11in; }
+    }
+
     @media print {
       body {
         background: #ffffff !important;

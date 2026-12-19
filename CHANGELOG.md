@@ -8,6 +8,19 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19a
+*Roadmap Step 11.1 · commit (pending)*
+
+**New: Print / PDF → Print Bubble Sheet.** It prints one answer sheet for the worksheet, so multiple-choice and matching answers can later be read from scans (the reader comes in a later build).
+- Name the test and pick its version (A–H). Both are saved with the worksheet.
+- The dialog shows which questions go on the sheet and which you grade yourself, with a preview of the sheet.
+- The sheet has a student ID grid (6 digits), one bubble row per multiple-choice question (square boxes for "select all that apply"), and one row per matching item (4a, 4b, ...).
+- Teacher-graded questions are left off and listed on the sheet so students answer them on the test.
+- Corner marks and a printed sheet code let the reader line up the scan and tell version A from version B. The sheet never shows answers.
+- It prints as one Letter page at full size. Up to 96 rows fit.
+
+---
+
 ## Build 2026-12-18m
 *Feedback (present mode on a big TV) · commit d315ab1*
 

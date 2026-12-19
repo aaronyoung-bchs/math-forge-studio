@@ -66,6 +66,10 @@
               🔑 Print Answer Key
               <span class="block text-[10px] font-normal text-slate-500">Answers and solutions filled in</span>
             </button>
+            <button type="button" onclick="closeFigureDropdowns(); openBubbleSheetDialog()" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 font-semibold cursor-pointer border-t border-slate-100">
+              🔘 Print Bubble Sheet
+              <span class="block text-[10px] font-normal text-slate-500">Answer sheet for multiple choice and matching</span>
+            </button>
           </div>
         </div>
 
@@ -579,6 +583,43 @@
       <span id="toast-message"></span>
     </div>
   </div>
+
+  <!-- BUBBLE SHEET (roadmap Step 11.1): name the test, pick its version, check what's on the sheet, then print -->
+  <div id="bubble-sheet-modal" class="no-print fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="if(event.target === this) closeBubbleSheetDialog()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden" role="dialog" aria-labelledby="bubble-sheet-heading">
+      <div class="px-5 py-4 border-b border-slate-200 bg-slate-50">
+        <h2 id="bubble-sheet-heading" class="text-base font-bold text-slate-900">Print Bubble Sheet</h2>
+        <p class="text-xs text-slate-500">One answer sheet for this worksheet. Students bubble their ID number and their answers. The sheet never shows the answer key.</p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-5 p-5 overflow-auto text-sm text-slate-800">
+        <div class="flex-1 min-w-0 space-y-3">
+          <label class="block">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Test name or ID</span>
+            <input id="bubble-test-id" type="text" maxlength="64" oninput="refreshBubbleSheetDialog()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500" placeholder="U5 Quiz">
+          </label>
+          <label class="block">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Version</span>
+            <select id="bubble-test-version" onchange="refreshBubbleSheetDialog()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option>
+            </select>
+            <span class="block text-[11px] text-slate-500 mt-1">For A/B forms, make a copy of the worksheet for each form and give each its own letter.</span>
+          </label>
+          <div id="bubble-sheet-summary" class="space-y-2 text-[13px]"></div>
+          <p class="text-[11px] text-slate-500">Before using it with a class, print one, fill it in with a pencil, and check the bubbles are easy to fill. The name and version are saved with the worksheet.</p>
+        </div>
+        <div class="shrink-0 self-center sm:self-start">
+          <div id="bubble-sheet-preview" class="w-[255px] h-[330px] border border-slate-300 shadow-sm [&>svg]:w-full [&>svg]:h-full" aria-label="Preview of the bubble sheet"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+        <button type="button" onclick="closeBubbleSheetDialog()" class="px-3.5 py-1.5 rounded-lg text-slate-700 hover:bg-slate-200 text-sm font-semibold cursor-pointer">Cancel</button>
+        <button type="button" id="bubble-sheet-print-btn" onclick="printBubbleSheet()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-semibold cursor-pointer">Print Bubble Sheet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- The bubble sheet while it prints; empty the rest of the time -->
+  <div id="bubble-sheet-print"></div>
 
   <!-- Shown after the Feedback link is clicked, so the report can be copied again if the clipboard gets overwritten -->
   <div id="feedback-recopy" class="no-print hidden fixed bottom-5 left-5 z-50 max-w-sm">
