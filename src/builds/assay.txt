@@ -1,0 +1,23 @@
+# Assay: Grade Scans (roadmap Step 11.3). Reads scanned bubble sheets and grades them against the quiz's key.
+# output: assay.html
+#
+# Same rules as anvil.txt: one <script>, one scope, files load in this order. Assay uses the shared engine's
+# question model, .mathforge reading, forms, grid-in rules and bubble sheet layout, but none of the editing parts.
+# It never writes the builder's saved worksheet (assay/grade-scans.js turns autosave off on this page).
+assay/head.html
+assay/styles.css
+assay/body.html
+core/state-and-storage.js
+core/bug-reports-and-feedback.js
+core/math-builders-and-defaults.js
+core/figure-model.js
+core/grid-in.js
+core/forms.js
+core/targets.js
+core/figure-actions.js
+core/prompt-images.js
+core/bubble-sheet.js
+core/scan-reader.js
+assay/scan-files.js
+assay/grade-scans.js
+assay/end.html

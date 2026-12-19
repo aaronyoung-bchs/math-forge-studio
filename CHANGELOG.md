@@ -8,6 +8,19 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19g
+*Roadmap Step 11.3 · commit (pending)*
+
+**Grade Scans: the first piece of Assay.** Print / PDF → **Grade Scans (Assay)** opens a new page, `assay.html`, that reads scanned bubble sheets and grades them. Everything happens in your browser: scans are never uploaded.
+- **Pick the quiz:** the worksheet open in the builder, or its .mathforge file. With forms, each sheet's code says which form it is, so a mixed stack grades correctly.
+- **Add scans:** a PDF from the copier (scan in grayscale or color) or photos, one file per class. Give each its class period.
+- **Check:** each sheet shows its score and anything that needs a look: two bubbles in one row, a light or half-erased mark, a gap inside a grid-in answer, an unclear Student ID, or two sheets with the same ID. Click a sheet to see the scan with what was read circled, and type over any answer to fix it.
+- A sheet printed before the quiz was changed, or from another quiz, is caught rather than graded.
+- Results aren't saved yet: closing the tab clears them. Saving to a .assay file comes next.
+- Tested with made-up scans so far; real copier scans come next.
+
+---
+
 ## Build 2026-12-19f
 *Roadmap Step 11.2c · commit 2f52708*
 

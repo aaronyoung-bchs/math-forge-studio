@@ -1,0 +1,5 @@
+    /* Assay: Grade Scans (roadmap Step 11.3). Most styling is Tailwind classes in body.html and grade-scans.js. */
+    .assay-sheet-row { cursor: pointer; }
+    .assay-sheet-row:hover { background: #eef2ff; }
+    .assay-sheet-row.is-open { background: #e0e7ff; }
+    #assay-preview { max-width: 100%; height: auto; display: block; }

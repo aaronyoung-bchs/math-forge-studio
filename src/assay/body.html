@@ -1,0 +1,89 @@
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ASSAY TOP BAR -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center font-bold text-base shadow-inner">✓</div>
+        <div>
+          <h1 class="font-bold text-sm sm:text-base tracking-tight leading-none">Assay Alpha <span class="text-[11px] font-semibold text-emerald-400">Grade Scans</span></h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">Reads bubble sheets made in Math Forge Studio. Everything stays on this device.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span id="assay-build" class="text-slate-500"></span>
+        <a href="index.html" class="bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 rounded-lg font-semibold">← Worksheet builder</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-4 text-sm text-slate-800">
+    <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-amber-900">
+      <b>Student data stays here.</b> Scans and results are read in this browser tab and never uploaded. They aren’t saved yet either: closing the tab clears them. (Saving results to a .assay file is the next step.)
+    </div>
+
+    <!-- 1. THE QUIZ -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <h2 class="text-base font-bold text-slate-900 mb-1">1. The quiz</h2>
+      <p class="text-slate-600 mb-3">The answer key and bubble sheet layout come from the quiz’s worksheet.</p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="assayUseBuilderWorksheet()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">Use the worksheet open in the builder</button>
+        <button type="button" onclick="document.getElementById('assay-quiz-input').click()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 hover:bg-indigo-50 font-semibold cursor-pointer">Open a .mathforge file</button>
+        <input type="file" id="assay-quiz-input" accept=".mathforge,.json" class="hidden" onchange="assayOpenQuizFile(event)">
+      </div>
+      <div id="assay-quiz-summary" class="mt-3"></div>
+    </section>
+
+    <!-- 2. THE SCANS -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <h2 class="text-base font-bold text-slate-900 mb-1">2. The scans</h2>
+      <p class="text-slate-600 mb-3">Add one scan file per class (a copier PDF, or photos), and give each its class period. Scan in grayscale or color.</p>
+      <div class="flex flex-wrap gap-2 items-center">
+        <button type="button" id="assay-add-scans" onclick="document.getElementById('assay-scan-input').click()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 hover:bg-indigo-50 font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled>Add scan files</button>
+        <input type="file" id="assay-scan-input" accept=".pdf,image/*" multiple class="hidden" onchange="assayAddScanFiles(event)">
+        <span id="assay-scan-hint" class="text-slate-500">Choose the quiz first.</span>
+      </div>
+      <div id="assay-queue" class="mt-3"></div>
+    </section>
+
+    <!-- 3. RESULTS -->
+    <section id="assay-results-section" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-base font-bold text-slate-900">3. Check and grade</h2>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <label class="flex items-center gap-1">Show
+            <select id="assay-filter" onchange="assayRenderResults()" class="border border-slate-300 rounded-md px-2 py-1 bg-white">
+              <option value="all">every sheet</option>
+              <option value="look">sheets that need a look</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1">Period
+            <select id="assay-period-filter" onchange="assayRenderResults()" class="border border-slate-300 rounded-md px-2 py-1 bg-white"></select>
+          </label>
+        </div>
+      </div>
+      <div id="assay-results-summary" class="mb-3"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-4">
+        <div class="overflow-auto max-h-[75vh] border border-slate-200 rounded-lg">
+          <table class="w-full text-left">
+            <thead class="bg-slate-50 sticky top-0"><tr class="text-xs uppercase tracking-wider text-slate-500">
+              <th class="px-2 py-1.5">Period</th><th class="px-2 py-1.5">ID</th><th class="px-2 py-1.5">Form</th><th class="px-2 py-1.5">Score</th><th class="px-2 py-1.5">Needs a look</th>
+            </tr></thead>
+            <tbody id="assay-results-body"></tbody>
+          </table>
+        </div>
+        <div id="assay-detail" class="border border-slate-200 rounded-lg p-3 min-h-[200px] text-slate-500">Click a sheet to see how it was read.</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TOAST -->
+  <div id="toast-banner" class="no-print fixed bottom-5 right-5 z-50 pointer-events-none transition-all duration-200 opacity-0 translate-y-2">
+    <div id="toast-content" class="bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 rounded-lg shadow-lg border border-slate-700 flex items-center gap-2">
+      <span id="toast-message"></span>
+    </div>
+  </div>
+
+  <script>
