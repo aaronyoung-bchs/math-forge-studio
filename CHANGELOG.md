@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19d
-*Feedback (bubble sheet) · commit (pending)*
+*Feedback (bubble sheet) · commit 3ce5314*
 
 **Bubble sheet: a minus-sign box for grid-ins, and a 4-digit Student ID.**
 - **Grid-ins:** the minus sign now has its own box on the left. A positive answer gets 5 characters and a negative one 6, as on the digital SAT. So -2/3 as a decimal is **-.6666** or **-.6667**.
