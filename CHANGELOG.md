@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19f
-*Roadmap Step 11.2c · commit (pending)*
+*Roadmap Step 11.2c · commit 2f52708*
 
 **Tag questions with learning targets and standards.** ⋯ → **Tag Questions** opens one table with a row per question. Type a target code (5.2, or 5.2a for one skill in a lesson), and the question's KAS standards fill in from your target list. Type over them for a question that doesn't fit its target.
 - **Target lists** are CSV files: Unit, Target, Name, Standards. Import a course's list once; it stays in your browser and is saved with each worksheet that uses it. The app ships no lists.
