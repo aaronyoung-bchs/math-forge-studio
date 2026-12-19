@@ -205,7 +205,7 @@
       }
       if (layout.rows.some(r => r.kind === 'grid')) {
         o.push(text(G.left, y, 'Grid-in: write one character per box, then fill its bubble. No mixed numbers.', 8.5));
-        o.push(text(G.left, y + 12, 'An answer that doesn\u2019t end, like 2/3: give 2 or more decimal places (.66 or .67).', 8.5));
+        o.push(text(G.left, y + 12, 'Long decimals: fill every box (.6666 or .6667 for 2/3), or grid the fraction.', 8.5));
         y += 24;
       }
       if (layout.teacherGraded.length) {

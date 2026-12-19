@@ -8,6 +8,14 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19c
+*Feedback (grading rule) · commit (pending)*
+
+**Grid-in decimals now follow the SAT rule.** When a decimal answer is too long for the 5 boxes, like 2/3, the student must fill every box, cut off or rounded: **.6666** or **.6667** (or **-.666** / **-.667** if it's negative). Shorter decimals such as .66 or .67 are marked wrong, as on the SAT. Gridding the fraction (2/3) is always right.
+- The bubble sheet's instructions say so, and the grid-in setup on each question shows the decimals that would count.
+
+---
+
 ## Build 2026-12-19b
 *Roadmap Step 11.2 · commit ec8c653*
 

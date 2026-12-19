@@ -7,8 +7,9 @@
      *
      * How a student's answer is graded (printed on the sheet in short form, and used by the reader in Step 11.3):
      *   - any form of the same value is right: 1/2, .5, 0.5 and 2/4 are all one half;
-     *   - when the value has no short exact decimal (2/3), a decimal with at least 2 places, cut off or rounded at its
-     *     last place, is right too: .66, .67, .666 and .667 (not .6 or .7);
+     *   - the SAT rule for long decimals (Aaron, 2026-12-19): when the value's exact decimal doesn't fit in the 5 boxes
+     *     (2/3, or 1/32 = .03125), a decimal that fills every box, cut off or rounded at its last place, is right too:
+     *     .6666, .6667, 0.666 and 0.667 for 2/3, and -.666 or -.667 for -2/3. Shorter ones (.66, .67) are wrong;
      *   - with a tolerance, anything within it is right;
      *   - "Also accept" values are right too, for a question with more than one answer (x = 2 or x = -3).
      * Mixed numbers (1 1/2) can't be gridded, so students write 3/2 or 1.5.
@@ -61,10 +62,34 @@
       return Math.sign(v.num) * k / scale;
     }
 
+    // The value's exact decimal as a student would grid it (.125, -2.5), or null if it never ends
+    function gridExactDecimal(v) {
+      if (!gridValueTerminates(v)) return null;
+      const str = String(Math.abs(v.num) / v.den);
+      if (/e/.test(str)) return null;
+      return (v.num < 0 ? '-' : '') + str.replace(/^0\./, '.');
+    }
+
+    // Does a decimal answer for this value have to be cut off or rounded (its exact decimal won't fit in the boxes)?
+    function gridNeedsFill(v) {
+      const exact = gridExactDecimal(v);
+      return !exact || exact.length > GRID_IN_COLUMNS;
+    }
+
+    // The decimal that fills every box, cut off or rounded (2/3 → .6666 or .6667), or null if there's no room for one
+    function gridFillForm(v, round) {
+      const sign = v.num < 0 ? '-' : '';
+      const whole = Math.floor(Math.abs(v.num) / v.den);
+      const places = GRID_IN_COLUMNS - sign.length - (whole ? String(whole).length : 0) - 1;
+      if (places < 1) return null;
+      return sign + Math.abs(gridValueAt(v, places, round)).toFixed(places).replace(/^0\./, '.');
+    }
+
     // Is a student's gridded text right for this question's gridIn?
     function gridAnswerCorrect(studentText, gridIn) {
       const s = parseGridValue(studentText);
       if (!s || !gridIn) return false;
+      const typed = String(studentText).trim().replace(/[\u2212\u2013]/g, '-').replace(/\s+/g, '');
       const targets = [gridIn.answer, ...(Array.isArray(gridIn.also) ? gridIn.also : [])].map(parseGridValue).filter(Boolean);
       const sv = s.num / s.den;
       const tol = typeof gridIn.tolerance === 'number' && gridIn.tolerance > 0 ? gridIn.tolerance : 0;
@@ -72,7 +97,7 @@
         if (s.num * t.den === t.num * s.den) return true;
         const tv = t.num / t.den;
         if (tol && Math.abs(sv - tv) <= tol + 1e-12) return true;
-        if (s.places !== null && s.places >= 2 && !gridValueTerminates(t)) {
+        if (s.places !== null && s.places >= 1 && typed.length === GRID_IN_COLUMNS && gridNeedsFill(t)) {
           if (Math.abs(sv - gridValueAt(t, s.places, false)) < 1e-9 || Math.abs(sv - gridValueAt(t, s.places, true)) < 1e-9) return true;
         }
       }
@@ -85,12 +110,9 @@
       const sign = v.num < 0 ? '-' : '';
       const n = Math.abs(v.num);
       forms.push(v.den === 1 ? sign + n : sign + n + '/' + v.den);
-      if (gridValueTerminates(v)) {
-        const str = String(n / v.den);
-        if (!/e/.test(str)) forms.push(sign + str.replace(/^0\./, '.'));
-      } else {
-        forms.push(sign + gridValueAt({ num: n, den: v.den }, 2, true).toFixed(2).replace(/^0\./, '.'));
-      }
+      const exact = gridExactDecimal(v);
+      if (exact) forms.push(exact);
+      if (gridNeedsFill(v)) forms.push(gridFillForm(v, true) || '');
       const fits = forms.filter(f => f.length <= GRID_IN_COLUMNS).sort((a, b) => a.length - b.length);
       return fits.length ? fits[0] : null;
     }

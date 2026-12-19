@@ -27,7 +27,11 @@
       // Show the teacher's own form when it fits in the boxes (0.125 as .125), otherwise the shortest one that does
       const typed = String(gridIn.answer).trim().replace(/[\u2212\u2013]/g, '-').replace(/^(-?)0\./, '$1.');
       const form = typed.length <= GRID_IN_COLUMNS ? typed : gridInShortestForm(parseGridValue(gridIn.answer));
-      return `<span class="text-emerald-700">Read from the bubble sheet. ${form ? 'Students can grid it as <b class="font-mono">' + escapeXML(form) + '</b>. ' : ''}Any equal form counts (1/2 = .5).</span>`;
+      // A long decimal counts only when it fills every box (the SAT rule), so show those forms too
+      const v = parseGridValue(gridIn.answer);
+      const fills = gridNeedsFill(v) ? [...new Set([gridFillForm(v, false), gridFillForm(v, true)].filter(f => f && f !== form))] : [];
+      const fillText = fills.length ? ` (or <b class="font-mono">${fills.map(escapeXML).join('</b> / <b class="font-mono">')}</b>, filling every box)` : '';
+      return `<span class="text-emerald-700">Read from the bubble sheet. ${form ? 'Students can grid it as <b class="font-mono">' + escapeXML(form) + '</b>' + fillText + '. ' : ''}Any equal form counts (1/2 = .5).</span>`;
     }
 
     function setGridInMode(probId, on) {
