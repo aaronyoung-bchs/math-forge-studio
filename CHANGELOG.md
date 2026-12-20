@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19j
-*Combinations and permutations (Aaron's request) · commit (pending)*
+*Combinations and permutations (Aaron's request) · commit 222a88b*
 
 - **New ₙCᵣ and ₙPᵣ notation**, with small n and r boxes you fill in (Tab moves between them).
 - Buttons on Algebra (Structures) and Statistics (Probability).
