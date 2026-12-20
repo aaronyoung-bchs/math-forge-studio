@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19n
-*Assay: Step 11.4c, share and compare · commit (pending)*
+*Assay: Step 11.4c, share and compare · commit d476141*
 
 **Share and compare**, at the top of the Analysis view:
 - **⬇ Share summary** saves a `.assay-summary` file with **no student IDs or scores**. It holds percents and counts per question, per learning target and standard, and per period.
