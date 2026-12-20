@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19l
-*Assay: Step 11.4a, results in a .assay file · commit (pending)*
+*Assay: Step 11.4a, results in a .assay file · commit fc3f3d3*
 
 **Class periods.** Before adding a scan, you type its class period. To add absent students later, use the same period: their sheets join that period, and the page shows "Adds on to Period 3 (27 sheets so far)." The same student ID twice in one period is flagged. The same ID in two different periods isn't.
 
