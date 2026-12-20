@@ -8,6 +8,23 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19n
+*Assay: Step 11.4c, share and compare · commit (pending)*
+
+**Share and compare**, at the top of the Analysis view:
+- **⬇ Share summary** saves a `.assay-summary` file with **no student IDs or scores**. It holds percents and counts per question, per learning target and standard, and per period.
+  - Any count of 1 to 4 is written "fewer than 5".
+  - A period with fewer than 5 students shows no numbers.
+  - A quiz needs at least 5 graded sheets before you can make a summary.
+  - Type a name for the summary (for example, "Young, A2") so your colleague knows whose it is.
+- **Compare with…** opens a colleague's summary, or another of your own .assay files, beside your results (all periods or the one you pick).
+  - An .assay file is summarized and set aside. Your own results stay as they are.
+  - **Same quiz:** question by question, with each side's percent correct, the difference, and each side's most common wrong answer, plus targets and standards.
+  - **Different quiz** (a unit test, say): compared by learning target and standard.
+  - Your own side shows your full numbers; only the colleague's side hides counts under 5.
+
+---
+
 ## Build 2026-12-19m
 *Assay: Step 11.4b, analysis · commit d07adba*
 

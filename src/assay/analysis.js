@@ -81,7 +81,7 @@
       const notes = [];
       if (handLeft) notes.push(`${handLeft} sheet${handLeft === 1 ? ' still has' : 's still have'} hand grading to do; ${handLeft === 1 ? 'its' : 'their'} score${handLeft === 1 ? ' is' : 's are'} counted without it.`);
       if (copies) notes.push(`${copies} sheet${copies === 1 ? ' is' : 's are'} on a form that is a separate copy, so some of ${copies === 1 ? 'its' : 'their'} questions can’t be lined up with Form A and are left out of the question table.`);
-      box.innerHTML = (notes.length ? `<div class="rounded-lg bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 mb-3">${notes.map(assayEsc).join('<br>')}</div>` : '')
+      box.innerHTML = assayShareCompareHTML(list) + (notes.length ? `<div class="rounded-lg bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 mb-3">${notes.map(assayEsc).join('<br>')}</div>` : '')
         + assayScoresHTML(list, pf)
         + assayQuestionsHTML(list)
         + assayTargetsHTML(list)
