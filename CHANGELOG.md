@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19m
-*Assay: Step 11.4b, analysis · commit (pending)*
+*Assay: Step 11.4b, analysis · commit d07adba*
 
 **New Analysis view** in Assay, for all periods or the one you pick:
 - **Scores:** students, mean, median, standard deviation, low and high. A **histogram** of percent scores and a **boxplot** for each period (up to 3), drawn with the app's own figures.
