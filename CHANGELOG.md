@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19h
-*Toolbar redesign (Aaron's feedback) · commit (pending)*
+*Toolbar redesign (Aaron's feedback) · commit 2a25179*
 
 **A simpler toolbar.** The bar now reads: **+ Problem · Forms · Student | Key**, then **Present · Print / PDF**, then **Page · ⋯**.
 - **Build | Grade tabs** under the app name switch between the worksheet builder and Grade Scans (Assay). Grade Scans has left the Print / PDF menu.
