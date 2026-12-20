@@ -405,21 +405,85 @@
       }, 2200);
     }
 
+    // The ribbon (Build 19i): five tabs, the last one used remembered; ^ hides the ribbon until a tab is clicked
+    const RIBBON_TABS = ['graphs', 'algebra', 'geometry', 'calculus', 'statistics'];
+    const RIBBON_TAB_KEY = 'math_forge_ribbon_tab';
+    const RIBBON_COLLAPSED_KEY = 'math_forge_ribbon_collapsed';
+
     function switchPaletteTab(tabName) {
-      ['algebra', 'geometry', 'calculus', 'statistics'].forEach(t => {
+      if (!RIBBON_TABS.includes(tabName)) tabName = 'graphs';
+      RIBBON_TABS.forEach(t => {
         const panel = document.getElementById(`palette-${t}`);
         const btn = document.getElementById(`tab-btn-${t}`);
         if (!panel || !btn) return;
-        if (t === tabName) {
-          panel.classList.remove('hidden');
-          btn.classList.add('bg-white', 'text-indigo-700', 'shadow-sm');
-          btn.classList.remove('text-slate-600');
-        } else {
-          panel.classList.add('hidden');
-          btn.classList.remove('bg-white', 'text-indigo-700', 'shadow-sm');
-          btn.classList.add('text-slate-600');
-        }
+        const on = t === tabName;
+        panel.classList.toggle('hidden', !on);
+        btn.classList.toggle('text-indigo-700', on);
+        btn.classList.toggle('border-indigo-600', on);
+        btn.classList.toggle('border-transparent', !on);
+        btn.classList.toggle('text-slate-600', !on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
       });
+      try { localStorage.setItem(RIBBON_TAB_KEY, tabName); } catch (e) { /* private mode: not remembered */ }
+      // With the ribbon hidden, a tab click shows it until the next click outside it
+      const ribbon = document.getElementById('ribbon');
+      if (ribbon && ribbon.classList.contains('ribbon-collapsed')) ribbon.classList.add('ribbon-peek');
+      updateRibbonOffset();
+    }
+
+    function ribbonCollapsedSaved() {
+      try { return localStorage.getItem(RIBBON_COLLAPSED_KEY) === '1'; } catch (e) { return false; }
+    }
+
+    function applyRibbonCollapsed(collapsed) {
+      const ribbon = document.getElementById('ribbon');
+      const btn = document.getElementById('ribbon-collapse-btn');
+      if (!ribbon) return;
+      ribbon.classList.toggle('ribbon-collapsed', collapsed);
+      ribbon.classList.remove('ribbon-peek');
+      if (btn) {
+        btn.textContent = collapsed ? '▾' : '▴';
+        btn.title = collapsed ? 'Keep the ribbon open' : 'Hide the ribbon (click a tab to show it)';
+        btn.setAttribute('aria-label', collapsed ? 'Keep the ribbon open' : 'Hide the ribbon');
+      }
+      updateRibbonOffset();
+    }
+
+    function toggleRibbonCollapsed() {
+      const collapsed = !document.getElementById('ribbon')?.classList.contains('ribbon-collapsed');
+      try { localStorage.setItem(RIBBON_COLLAPSED_KEY, collapsed ? '1' : '0'); } catch (e) { /* not remembered */ }
+      applyRibbonCollapsed(collapsed);
+    }
+
+    // The ribbon sticks right under the header, whose height changes as the toolbar wraps
+    function updateRibbonOffset() {
+      const header = document.querySelector('header');
+      const ribbon = document.getElementById('ribbon');
+      if (header && ribbon) ribbon.style.top = header.offsetHeight + 'px';
+    }
+
+    function initRibbon() {
+      let tab = null;
+      try { tab = localStorage.getItem(RIBBON_TAB_KEY); } catch (e) { tab = null; }
+      applyRibbonCollapsed(ribbonCollapsedSaved());
+      switchPaletteTab(tab || 'graphs');
+      document.getElementById('ribbon')?.classList.remove('ribbon-peek');
+      window.addEventListener('resize', updateRibbonOffset);
+      document.addEventListener('mousedown', (e) => {
+        const ribbon = document.getElementById('ribbon');
+        if (ribbon && ribbon.classList.contains('ribbon-peek') && !ribbon.contains(e.target)) ribbon.classList.remove('ribbon-peek');
+      });
+    }
+
+    // Run a "question id" action on the question being edited (the last one typed in, else the active one)
+    function runOnActiveProblem(fn) {
+      let target = null;
+      if (lastActiveEditable) {
+        const holder = lastActiveEditable.closest('[data-prob-id]');
+        if (holder) target = questionFor(holder.getAttribute('data-prob-id'));
+      }
+      if (!target) target = questionFor(activeProblemId);
+      if (target) fn(target.id);
     }
 
     function toggleFigureDropdown(menuKey) {

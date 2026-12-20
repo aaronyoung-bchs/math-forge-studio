@@ -8,6 +8,22 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19i
+*Ribbon redesign (Aaron's feedback) · commit (pending)*
+
+**An Office-style ribbon.** The tools under the toolbar are now tabs with labeled groups, and every figure has a big picture button.
+- **New Graphs and data tab** for every course: coordinate plane, number line, transformation, data table, and the data displays (dotplot, histogram, boxplot, stem and leaf, scatterplot).
+- **Algebra:** Symbols, Fractions and powers, Structures (now with Matrix), and Trig (Unit circle).
+- **Geometry:** Symbols, Notation, and Figures (Shapes, Lines and angles, Similar and congruent).
+- **Calculus:** Symbols, Limits and derivatives, Integrals and series, Vectors, and Graphs (sign chart, slope field, polar, parametric).
+- **Statistics:** Symbols, Inference (H₀, Hₐ, z-score, plus new buttons for the hypothesis test and confidence interval templates), Distributions (normal curve, t curve, regression output), Probability (Venn, tree), and a Data displays menu repeating the Graphs and data tab's displays.
+- The most-used symbols show as buttons; **▾** opens the full list.
+- **▴ hides the ribbon** (remembered). While it's hidden, clicking a tab shows the ribbon until you click elsewhere.
+- The ribbon remembers your last tab and no longer jumps to Geometry after you insert a figure.
+- Each figure button's tip shows its / shortcut (for example, /dotplot).
+
+---
+
 ## Build 2026-12-19h
 *Toolbar redesign (Aaron's feedback) · commit 2a25179*
 

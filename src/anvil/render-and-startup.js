@@ -788,6 +788,7 @@
       logAction(`page loaded (${APP_BUILD})`);
 
       applyAnswerKeyUI();
+      initRibbon();
       if (answerToggle) {
         answerToggle.addEventListener('change', (e) => {
           logAction(`answer key toggle → ${e.target.checked ? 'on' : 'off'}`);

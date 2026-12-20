@@ -569,3 +569,9 @@
         margin-bottom: 0.6rem !important;
       }
     }
+
+    /* Ribbon (Build 19i): hidden with ▴ until a tab is clicked (peek) */
+    #ribbon.ribbon-collapsed:not(.ribbon-peek) #ribbon-body { display: none; }
+    #ribbon.ribbon-collapsed.ribbon-peek #ribbon-body { box-shadow: 0 8px 16px -8px rgba(15, 23, 42, 0.25); }
+    #ribbon .ribbon-group:last-child { border-right: none; }
+

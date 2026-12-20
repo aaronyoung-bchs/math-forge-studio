@@ -382,7 +382,6 @@
         closeFiguresInProblem(prob);   // one open editor per question
         prob.figures.push(makeFigure(last ? last.diagram.shapeType : 'triangle'));
       });
-      switchPaletteTab('geometry');
     }
 
     // A matching item's own "+ Fig" (Step 3.3): one small figure beside the item's text, on either side.
@@ -404,7 +403,6 @@
         if (!model) Object.assign(fig.diagram, { nSideLabel: '', nShowApothem: false });
         pair[key].push(fig);
       });
-      switchPaletteTab('geometry');
     }
 
     // A part's own "+ Figure" (Step 3.2): adds a figure under that part of a multi-part question
@@ -418,7 +416,6 @@
         closeFiguresInProblem(prob);
         part.figures.push(makeFigure(last ? last.diagram.shapeType : 'triangle'));
       });
-      switchPaletteTab('geometry');
     }
 
     // Each figure's own Remove button (Undo brings it back)
@@ -477,9 +474,8 @@
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => { placeFigureInProblem(targetProb, shapeType, target); });
-      // Statistics figures keep the Statistics tab open (it used to jump back to Geometry)
+      // The ribbon stays on the tab in use (Build 19i; it used to jump to Geometry after a figure)
       const statNames = { boxplot: 'a boxplot', dotplot: 'a dotplot', histogram: 'a histogram', stemleaf: 'a stem-and-leaf plot', distcurve: 'a normal curve', venn: 'a Venn diagram', tree: 'a probability tree' };
-      if (!statNames[shapeType]) switchPaletteTab('geometry');
       showToast(`Inserted ${statNames[shapeType] || `${shapeType} diagram`} in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
     }
 
@@ -551,7 +547,6 @@
           diag.simReflexiveTick = true;
         }
       });
-      switchPaletteTab('geometry');
       const modeNames = {
         bowtie: 'Bowtie / Hourglass Triangles',
         nested: 'Nested / Proportionality Triangles',
@@ -589,7 +584,6 @@
       if (!targetProb) return;
       const target = activeFigureTarget(targetProb);
       commitChange('all', () => { Object.assign(placeFigureInProblem(targetProb, shapeType, target).diagram, settings); });
-      switchPaletteTab('geometry');
       showToast(`Inserted ${name} in Problem ${questionNumber(targetProb)}${targetWords(target)}`);
     }
 
