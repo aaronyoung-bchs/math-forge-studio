@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19i
-*Ribbon redesign (Aaron's feedback) · commit (pending)*
+*Ribbon redesign (Aaron's feedback) · commit f468fb7*
 
 **An Office-style ribbon.** The tools under the toolbar are now tabs with labeled groups, and every figure has a big picture button.
 - **New Graphs and data tab** for every course: coordinate plane, number line, transformation, data table, and the data displays (dotplot, histogram, boxplot, stem and leaf, scatterplot).
