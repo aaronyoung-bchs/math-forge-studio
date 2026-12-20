@@ -8,6 +8,17 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19k
+*Bug fix (Aaron's report) · commit (pending)*
+
+**Math pieces can be deleted.** Fractions (including z-score and dy/dx), roots, |x|, limits, sums, integrals, evaluation bars, piecewise, systems, and segment/ray/line/arc notation could only be removed with undo.
+- **Backspace** right after a piece, or **Delete** right before it, now removes the whole piece. Ctrl+Z brings it back.
+- **Backspace at the start of a box inside a piece** moves to the box before it. From the first box, it moves to just before the piece.
+- **Backspace in a piece whose boxes are all empty** removes the piece.
+- Selecting text that includes pieces and pressing Backspace removes all of it.
+
+---
+
 ## Build 2026-12-19j
 *Combinations and permutations (Aaron's request) · commit 222a88b*
 

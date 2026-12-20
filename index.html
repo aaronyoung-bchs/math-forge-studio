@@ -1399,7 +1399,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-19j';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-19k';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -3556,6 +3556,13 @@
         return;
       }
 
+      // Backspace / Delete on math pieces (fractions, roots, limits, |x|, sums, piecewise, AB notation).
+      // They are locked units the browser won't delete, so we do it (Aaron's bug report, Build 19k).
+      if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.metaKey && !e.altKey && handleMathPieceDelete(e.key === 'Backspace')) {
+        e.preventDefault();
+        return;
+      }
+
       // Tab / Shift+Tab navigation inside inline math structures (fractions, roots, limits, etc.)
       if (e.key === 'Tab') {
         finishNamedShapeAtCaret();   // "tri XYZ" typed in a fraction box converts on the way out
@@ -3599,6 +3606,139 @@
         }
       }
     });
+
+    // ---- Deleting math pieces (Build 19k) ----
+    const MATH_PIECE_SELECTOR = '.math-frac, .math-root, .math-abs, .math-limit, .math-bigop, .math-eval, .math-piecewise, .geo-notation';
+    const MATH_SLOT_SELECTOR = '.math-frac-num, .math-frac-den, .math-edit-slot, .geo-letters';
+    const ZWSP_ONLY = /^[\u200b]*$/;
+
+    function isMathPiece(node) {
+      return !!(node && node.nodeType === 1 && node.matches(MATH_PIECE_SELECTOR));
+    }
+
+    // The node just before (or after) the caret, skipping empty text and the invisible spacer that follows each piece
+    function nodeBesideCaret(range, backward, root) {
+      let node = range.startContainer, offset = range.startOffset;
+      if (node.nodeType === 3) {
+        const text = node.data;
+        const side = backward ? text.slice(0, offset) : text.slice(offset);
+        if (!ZWSP_ONLY.test(side)) return null;  // real letters beside the caret: let the browser delete them
+      } else {
+        const kids = node.childNodes;
+        node = backward ? kids[offset - 1] : kids[offset];
+        if (!node) node = range.startContainer; else if (!(node.nodeType === 3 && ZWSP_ONLY.test(node.data))) return node;
+      }
+      // walk to the neighbor, climbing out of inline wrappers (not out of the box being edited)
+      for (;;) {
+        let sib = backward ? node.previousSibling : node.nextSibling;
+        while (sib && sib.nodeType === 3 && ZWSP_ONLY.test(sib.data)) sib = backward ? sib.previousSibling : sib.nextSibling;
+        if (sib) return sib;
+        const up = node.parentNode;
+        if (!up || up === root || (up.nodeType === 1 && up.matches(MATH_SLOT_SELECTOR))) return null;
+        node = up;
+      }
+    }
+
+    function removeMathPiece(piece) {
+      const root = piece.parentNode;
+      // First try the browser's own delete on the selected piece, so Ctrl+Z can bring it back
+      const box0 = piece.closest('[data-rich-editable="true"]');
+      if (box0) {
+        box0.focus();
+        const sel0 = window.getSelection();
+        const r0 = document.createRange();
+        r0.setStartBefore(piece);
+        const after = piece.nextSibling;
+        if (after && after.nodeType === 3 && /^\u200b/.test(after.data)) r0.setEnd(after, 1); else r0.setEndAfter(piece);
+        sel0.removeAllRanges();
+        sel0.addRange(r0);
+        try { document.execCommand('delete', false); } catch (err) { /* fall back below */ }
+        if (!piece.isConnected) return true;
+      }
+      // drop the spacer after it too
+      const next = piece.nextSibling;
+      if (next && next.nodeType === 3 && /^\u200b/.test(next.data)) next.data = next.data.slice(1);
+      const sel = window.getSelection();
+      const r = document.createRange();
+      r.setStartBefore(piece);
+      r.collapse(true);
+      piece.remove();
+      const box = (root && root.closest) ? root.closest('[data-rich-editable="true"]') : null;
+      if (box) box.focus();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      if (box) box.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    }
+
+    function caretToSlotEnd(slot) {
+      slot.focus();
+      const r = document.createRange();
+      r.selectNodeContents(slot);
+      r.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+
+    function caretBeforePiece(piece) {
+      const box = piece.closest('[data-rich-editable="true"]');
+      if (box) box.focus();
+      const r = document.createRange();
+      r.setStartBefore(piece);
+      r.collapse(true);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+
+    function handleMathPieceDelete(backward) {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return false;
+      const range = sel.getRangeAt(0);
+      const startEl = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+      const box = startEl ? startEl.closest('[data-rich-editable="true"]') : null;
+      if (!box) return false;
+
+      // A selection that covers pieces: delete it ourselves so locked pieces go too
+      if (!range.collapsed) {
+        const frag = range.cloneContents();
+        if (!frag.querySelector || !frag.querySelector(MATH_PIECE_SELECTOR)) return false;
+        const inSlot = startEl.closest(MATH_SLOT_SELECTOR);
+        if (inSlot && inSlot.contains(range.endContainer)) return false;
+        range.deleteContents();
+        box.querySelectorAll(MATH_PIECE_SELECTOR).forEach(p => { if (!p.querySelector(MATH_SLOT_SELECTOR) && p.matches('.math-frac, .math-root, .math-abs')) p.remove(); });
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      }
+
+      const slot = startEl.closest(MATH_SLOT_SELECTOR);
+      const piece = slot ? slot.closest(MATH_PIECE_SELECTOR) : null;
+      if (slot && piece && box.contains(piece)) {
+        const slots = Array.from(piece.querySelectorAll(MATH_SLOT_SELECTOR));
+        const allEmpty = slots.every(sl => ZWSP_ONLY.test(sl.textContent));
+        if (allEmpty) return removeMathPiece(piece);
+        // At the edge of the box? (only spacers between the caret and that edge)
+        const edge = document.createRange();
+        edge.selectNodeContents(slot);
+        if (backward) edge.setEnd(range.startContainer, range.startOffset); else edge.setStart(range.startContainer, range.startOffset);
+        if (!ZWSP_ONLY.test(edge.toString())) return false;  // ordinary deleting inside the box
+        const idx = slots.indexOf(slot);
+        if (backward) {
+          if (idx > 0) caretToSlotEnd(slots[idx - 1]); else caretBeforePiece(piece);
+        } else if (idx < slots.length - 1) {
+          const nextSlot = slots[idx + 1];
+          nextSlot.focus();
+          const r = document.createRange(); r.selectNodeContents(nextSlot); r.collapse(true);
+          sel.removeAllRanges(); sel.addRange(r);
+        }
+        return true;  // never let the browser merge boxes
+      }
+
+      const beside = nodeBesideCaret(range, backward, box);
+      if (isMathPiece(beside)) return removeMathPiece(beside);
+      return false;
+    }
 
     /**
      * ============================================================================
