@@ -21,7 +21,7 @@
     let assaySheets = [];    // [{ id, scanId, page, preview, previewScale, corners, map, result, studentId, answers, checked, hand }]
     let assayOpenSheet = null;
     let assayNextId = 1;
-    let assayView = 'check';          // 'check' | 'hand' | 'results'
+    let assayView = 'check';          // 'check' | 'hand' | 'results' | 'analysis'
     let assaySort = { key: 'period', dir: 1 };
     let assayDirty = false;           // changes not yet saved to a .assay file
     let assayFileName = '';
@@ -88,6 +88,7 @@
       activeFormLetter = 'A';
       formAProblems = null;
       worksheetTest = normalizeTestInfo(parsed.test);
+      worksheetTargetList = normalizeTargetList(parsed.targetList);   // tags for the analysis (Step 11.4b)
       const title = (typeof parsed.title === 'string' && parsed.title.trim()) || 'Untitled Worksheet';
       // The test name printed in the sheet code: as the bubble sheet dialog and Print All Forms choose it
       const testId = (worksheetTest && worksheetTest.id) || title.slice(0, 64);
@@ -99,7 +100,7 @@
       });
       // What the .assay file keeps of the quiz: the worksheet itself, so the file opens on its own. The forms are
       // kept as built here, with their question and choice order, so a shuffled form reads the same way next time.
-      const worksheet = { title, problems: parsed.problems, forms: JSON.parse(JSON.stringify(worksheetForms)), test: parsed.test || null };
+      const worksheet = { title, problems: parsed.problems, forms: JSON.parse(JSON.stringify(worksheetForms)), test: parsed.test || null, targetList: parsed.targetList || null };
       return { title, testId, source, worksheet, forms, hasForms: worksheetForms.length > 0, teacherGraded: forms[0].layout.teacherGraded, handCols: forms[0].hand };
     }
 
@@ -397,7 +398,7 @@
         ${look ? `<b class="text-amber-800">${look} need${look === 1 ? 's' : ''} a look</b>` : '<span class="text-emerald-700 font-semibold">none need a look</span>'}
         ${assayQuiz && assayQuiz.handCols.length ? ` · ${handLeft ? `<b class="text-amber-800">${handLeft} still to hand-grade</b>` : '<span class="text-emerald-700 font-semibold">hand grading done</span>'}` : ''}</p>`;
       // view tabs
-      const tabs = [['check', 'Check sheets'], ...(assayQuiz && assayQuiz.handCols.length ? [['hand', 'Hand grading']] : []), ['results', 'Results']];
+      const tabs = [['check', 'Check sheets'], ...(assayQuiz && assayQuiz.handCols.length ? [['hand', 'Hand grading']] : []), ['results', 'Results'], ['analysis', 'Analysis']];
       document.getElementById('assay-view-tabs').innerHTML = tabs.map(([k, label]) =>
         `<button type="button" onclick="assaySetView('${k}')" class="px-3 py-1 rounded-md font-semibold cursor-pointer ${assayView === k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}" ${assayView === k ? 'aria-current="true"' : ''}>${label}</button>`).join('');
       document.getElementById('assay-look-filter').classList.toggle('hidden', assayView !== 'check');
@@ -405,8 +406,10 @@
       document.getElementById('assay-view-check').classList.toggle('hidden', assayView !== 'check');
       document.getElementById('assay-view-hand').classList.toggle('hidden', assayView !== 'hand');
       document.getElementById('assay-view-results').classList.toggle('hidden', assayView !== 'results');
+      document.getElementById('assay-view-analysis').classList.toggle('hidden', assayView !== 'analysis');
       if (assayView === 'check') assayRenderCheck(idCounts);
       else if (assayView === 'hand') assayRenderHand();
+      else if (assayView === 'analysis') assayRenderAnalysis();
       else assayRenderTable();
     }
 

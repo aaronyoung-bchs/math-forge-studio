@@ -18,6 +18,10 @@ core/figure-actions.js
 core/prompt-images.js
 core/bubble-sheet.js
 core/scan-reader.js
+core/figures/shared.js
+core/figures/boxplot.js
+core/figures/dotplot-histogram.js
 assay/scan-files.js
 assay/grade-scans.js
+assay/analysis.js
 assay/end.html

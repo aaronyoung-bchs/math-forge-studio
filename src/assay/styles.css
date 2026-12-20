@@ -8,3 +8,6 @@
     .assay-sheet-row:hover { background: #eef2ff; }
     .assay-sheet-row.is-open { background: #e0e7ff; }
     #assay-preview { max-width: 100%; height: auto; display: block; }
+
+    /* Analysis charts (Step 11.4b): the app's own figures, sized to their box */
+    .assay-chart svg { width: 100%; height: auto; max-height: 260px; }

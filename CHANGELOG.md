@@ -8,6 +8,25 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19m
+*Assay: Step 11.4b, analysis · commit (pending)*
+
+**New Analysis view** in Assay, for all periods or the one you pick:
+- **Scores:** students, mean, median, standard deviation, low and high. A **histogram** of percent scores and a **boxplot** for each period (up to 3), drawn with the app's own figures.
+- **Questions,** numbered as on Form A. Every form is lined up with Form A, even with shuffled questions and choices, so "B" means the same answer on every form. For each question:
+  - **percent correct**
+  - **how many chose each answer:** the key is green; a wrong answer chosen by a quarter of the class or more is red
+  - **the most common wrong grid-in answers**
+  - **blanks**
+  - **discrimination:** did the top 27% get it right more often than the bottom 27%? Shown with 10 or more students.
+  - **notes:** "reteach" under 50%, "many chose B", and "top scorers did no better: check the question and key"
+  - hand-graded questions show the average points.
+- **Learning targets and standards** (from the tags on Form A): percent of points earned on each, for everyone and for each period.
+- **Periods:** students, mean, median, low and high for each.
+- **Students by target:** each student's score and their percent on each target.
+
+---
+
 ## Build 2026-12-19l
 *Assay: Step 11.4a, results in a .assay file · commit fc3f3d3*
 
