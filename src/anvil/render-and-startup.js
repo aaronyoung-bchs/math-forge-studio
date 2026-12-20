@@ -32,6 +32,7 @@
             <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="answerHTML" data-placeholder="Enter teacher solution steps or final answer..." oninput="handleSmartAutoFormat(this, event)" class="math-doc text-sm font-semibold text-rose-900 min-h-[24px]">${prob.answerHTML}</div>
             ${prob.gridIn ? `<div id="gridin-key-${id}" class="text-xs text-rose-800 mt-1">${escapeXML(gridInKeyText(prob.gridIn))}</div>` : ''}
           </div>
+          ${keyNotesHTML(prob)}
         `;
       }
 
@@ -90,6 +91,7 @@
               `;
             }).join('')}
           </div>
+          ${keyNotesHTML(prob)}
         `;
       }
 
@@ -716,6 +718,7 @@
                   #${qNum}
                 </span>
                 ${questionTargets(prob).length ? `<button type="button" onclick="openTagQuestions('${prob.id}')" title="Learning targets${questionStandards(prob).length ? ' · ' + escapeXML(questionStandards(prob).join(', ')) : ''} (click to change)" class="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded cursor-pointer">LT ${escapeXML(questionTargets(prob).join(', '))}</button>` : ''}
+                ${answerNoteCount(prob) ? `<button type="button" onclick="openAnswerDetails('${prob.id}')" title="Wrong-answer notes (click to change)" class="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded cursor-pointer">📝 ${answerNoteCount(prob)}</button>` : ''}
 
                 <select onchange="changeQuestionType('${prob.id}', this.value)" aria-label="Question Format" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-indigo-400">
                   <option value="open" ${qType === 'open' ? 'selected' : ''}>Open Response</option>

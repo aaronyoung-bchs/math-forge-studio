@@ -8,6 +8,20 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19o
+*Smithy: Step 11.2d, answer details · commit (pending)*
+
+**⋯ → 📝 Answer Details** (optional): write why a student would choose each wrong answer.
+- **Multiple choice:** a short note on each wrong choice. **Grid-in:** expected wrong answers, each with its reason (`3/2`: flipped the fraction). A wrong answer the key would mark right, or that can't be gridded, is flagged.
+- Questions with notes show a small **📝** count on their card; click it to edit.
+- On a worksheet with forms, notes are written for Form A. **Every linked form keeps each note with its choice**, however the choices are shuffled. Removing a choice removes its note.
+- **Print / PDF → Wrong-answer notes on the key** (off at first): shows the notes under each question in Key view and on Print Answer Key. Never on a student copy.
+- **Print / PDF → 📝 Print Wrong-Answer Key:** one sheet listing each question, its key, and every wrong answer with its reason, with a blank line where there's no note yet. For a PLC, beside an item report.
+- **Assay** quotes your note: "many chose B: 'picked the x-intercept'". It also flags a wrong choice that a quarter of the class marked on select-all questions, and a grid-in wrong answer a quarter of the class wrote, matched to your expected wrong answers by value. Wrong grid-ins with a note get a * (hover to read it).
+- File format 5: two optional fields on questions (`mcChoiceNotes`, `gridInWrong`). Older files open as before.
+
+---
+
 ## Build 2026-12-19n
 *Assay: Step 11.4c, share and compare · commit d476141*
 

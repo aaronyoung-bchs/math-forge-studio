@@ -92,6 +92,8 @@ Each entry is one question or one section heading. Settings left out take their 
 | `gridIn` | *Optional, open response only (format 2).* A grid-in answer read from the bubble sheet: `answer` (the correct value as text: `"12"`, `"-0.25"`, `"2/3"`), and optionally `also` (up to 8 more accepted values) and `tolerance` (a number above 0). Any equal form is right (1/2 = .5 = 2/4). When the exact decimal doesn't fit in the 5 boxes (2/3, 1/32), a decimal that fills every box, cut off or rounded, is also right (.6666 or .6667 for 2/3), as on the SAT; shorter decimals (.66) are not. Students grid up to 5 characters, plus a minus sign in its own first box (so 6 for a negative answer, as on the digital SAT). |
 | `targets` | *Optional (format 4).* Learning target codes, as typed: `["5.2", "5.2a"]`. A code ending in a letter also counts toward the code without it (`5.2a` toward `5.2`). On a worksheet with forms, tags are kept on Form A's questions; other forms find them through the question mapping. |
 | `standards` | *Optional (format 4).* Standard codes for this question, only when they differ from its targets'. Missing means the question's standards are its targets' standards from `targetList`. |
+| `mcChoiceNotes` | *Optional, multiple choice (format 5).* Why a student would pick each choice, as plain text (up to 200 characters), lined up with `mcChoices`: `["", "picked the x-intercept", ""]`. `""` means no note. Only notes on wrong choices are used. When choices shuffle, each note moves with its choice. Teacher-only: never shown on a student copy. |
+| `gridInWrong` | *Optional, grid-in (format 5).* Expected wrong answers and why: up to 8 of `{ "answer": "-3", "note": "didn't flip the sign" }`. A student's answer matches by value, the same way the key is checked (`-3` = `-3.0` = `-6/2`). Teacher-only. |
 
 A section heading saves only `id`, `qType`, `questionHTML` and `directionsHTML`.
 
@@ -128,3 +130,4 @@ color and math are kept.
 | 2 | 2026-12-19b | Adds the optional `gridIn` on open-response questions, which makes them read from the bubble sheet. Nothing was removed or renamed, so format 0 and 1 files read as before; a format 1 build keeps `gridIn` as a part it doesn't know. |
 | 3 | 2026-12-19e | Adds the optional `forms` and `openForm`. Nothing was removed or renamed. An older build opens Form A and keeps `forms` as a part it doesn't know. |
 | 4 | 2026-12-19f | Adds the optional `targets` and `standards` on questions and `targetList` on the worksheet. Nothing was removed or renamed; older builds keep them as parts they don't know. |
+| 5 | 2026-12-19o | Adds the optional `mcChoiceNotes` and `gridInWrong` on questions (answer details). Nothing was removed or renamed; older builds keep them as parts they don't know. |

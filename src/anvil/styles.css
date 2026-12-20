@@ -421,6 +421,28 @@
       #bubble-sheet-print > .bubble-page > svg { display: block; width: 8.5in; height: 11in; }
     }
 
+    /* Wrong-answer key (Step 11.2d): only on paper, and then alone */
+    #wrong-key-print { display: none; }
+    @media print {
+      body.printing-wrong-key > *:not(#wrong-key-print) { display: none !important; }
+      body.printing-wrong-key #wrong-key-print { display: block !important; }
+    }
+    .wk-sheet { font: 12px/1.35 'Inter', system-ui, sans-serif; color: #0f172a; }
+    .wk-sheet h1 { font: 700 18px 'STIX Two Text', Georgia, serif; margin: 0 0 2px; }
+    .wk-sheet .wk-sub { color: #475569; margin: 0 0 8px; }
+    .wk-sheet table { width: 100%; border-collapse: collapse; }
+    .wk-sheet th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: #475569; border-bottom: 1.5px solid #0f172a; padding: 3px 6px; }
+    .wk-sheet td { vertical-align: top; border-bottom: 1px solid #cbd5e1; padding: 5px 6px; break-inside: avoid; }
+    .wk-sheet tr { break-inside: avoid; }
+    .wk-sheet .wk-num { font-weight: 700; width: 24px; }
+    .wk-sheet .wk-q { width: 38%; }
+    .wk-sheet .wk-q .math-doc { font-size: 13px; }
+    .wk-sheet .wk-key { font-weight: 700; color: #047857; width: 50px; font-family: ui-monospace, monospace; }
+    .wk-sheet .wk-line { margin-bottom: 4px; }
+    .wk-sheet .wk-choice { color: #334155; margin-left: 4px; }
+    .wk-sheet .wk-note { margin-left: 14px; font-style: italic; }
+    .wk-sheet .wk-blank { display: inline-block; width: 85%; border-bottom: 1px solid #94a3b8; height: 1.1em; }
+
     /* Step 11.2b: a linked form can't be edited (it follows Form A) */
     #problems-list.form-locked > * { pointer-events: none; }
     /* Print All Forms: each form's paper, one after another, each starting a new page */

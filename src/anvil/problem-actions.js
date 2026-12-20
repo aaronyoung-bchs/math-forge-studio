@@ -206,6 +206,7 @@
           if (idx < prob.mcCorrect) prob.mcCorrect--;
           else if (idx === prob.mcCorrect || prob.mcCorrect >= prob.mcChoices.length) prob.mcCorrect = 0;
           prob.mcCorrectList = (prob.mcCorrectList || []).filter(n => n !== idx).map(n => (n > idx ? n - 1 : n));
+          if (Array.isArray(prob.mcChoiceNotes)) { prob.mcChoiceNotes.splice(idx, 1); normalizeAnswerNotes(prob); }   // its note goes with it
         } else if (kind === 'matching' && prob.matchPairs.length > 2) {
           prob.matchPairs.splice(idx, 1);
         } else if (kind === 'multipart' && prob.multiParts.length > 1) {

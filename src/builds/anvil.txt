@@ -18,6 +18,7 @@ core/figure-model.js
 core/grid-in.js
 core/forms.js
 core/targets.js
+core/answer-notes.js
 core/slash-menu-and-tab-stepping.js
 core/smart-shortcuts.js
 core/toolbar-insertion.js
@@ -54,5 +55,6 @@ anvil/bubble-sheet-dialog.js
 anvil/answer-keys.js
 anvil/forms-panel.js
 anvil/tag-questions.js
+anvil/answer-details.js
 present/present-mode.js
 anvil/end.html

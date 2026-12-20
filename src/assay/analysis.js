@@ -142,7 +142,7 @@
         let choices;
         if (row.kind === 'grid') {
           const wrong = [...counts].filter(([v]) => v !== '∅' && !gridAnswerCorrect(v, p.gridIn || {})).sort((x, y) => y[1] - x[1]).slice(0, 3);
-          choices = (wrong.length ? 'Wrong: ' + wrong.map(([v, c]) => `<span class="font-mono">${assayEsc(v)}</span> (${c})`).join(', ') : '<span class="text-slate-400">no wrong answers</span>');
+          choices = (wrong.length ? 'Wrong: ' + wrong.map(([v, c]) => { const w = gridWrongMatch(p, v); return `<span class="font-mono"${w && w.note ? ` title="${assayEsc(w.note)}"` : ''}>${assayEsc(v)}</span> (${c})${w && w.note ? '<span class="text-amber-700">*</span>' : ''}`; }).join(', ') : '<span class="text-slate-400">no wrong answers</span>');
         } else {
           const letters = row.letters.map(L => {
             const c = row.kind === 'selectall' ? [...counts].filter(([v]) => v.includes(L)).reduce((s, [, c2]) => s + c2, 0) : (counts.get(L) || 0);
@@ -155,7 +155,22 @@
         // Notes for the teacher
         const notes = [];
         if (pct !== null && pct < 50) notes.push('reteach');
-        if (row.kind !== 'grid' && row.kind !== 'selectall') {
+        // Step 11.2d: the teacher's own note on why a wrong answer is tempting, quoted when many chose it
+        const letterNote = L => (p && p.qType === 'mc' ? choiceNote(p, L.charCodeAt(0) - 65) : '');
+        const withNote = (text, note) => (note ? `${text}: “${note}”` : text);
+        if (row.kind === 'mc') {
+          const top = [...counts].filter(([v]) => v !== '∅' && v !== String(keyShown)).sort((x, y) => y[1] - x[1])[0];
+          if (top && got.length && top[1] / got.length >= 0.25) notes.push(withNote(`many chose ${top[0]}`, letterNote(top[0])));
+        } else if (row.kind === 'selectall') {
+          const keyLetters = String(keyShown).replace(/[,\s]/g, '');
+          row.letters.filter(L => !keyLetters.includes(L)).forEach(L => {
+            const c = [...counts].filter(([v]) => v.includes(L)).reduce((s2, [, c2]) => s2 + c2, 0);
+            if (got.length && c / got.length >= 0.25) notes.push(withNote(`many marked ${L}`, letterNote(L)));
+          });
+        } else if (row.kind === 'grid') {
+          const top = [...counts].filter(([v]) => v !== '∅' && !gridAnswerCorrect(v, p.gridIn || {})).sort((x, y) => y[1] - x[1])[0];
+          if (top && got.length && top[1] / got.length >= 0.25) { const w = gridWrongMatch(p, top[0]); notes.push(withNote(`many wrote ${top[0]}`, w && w.note)); }
+        } else {   // matching: no notes yet
           const top = [...counts].filter(([v]) => v !== '∅' && v !== String(keyShown)).sort((x, y) => y[1] - x[1])[0];
           if (top && got.length && top[1] / got.length >= 0.25) notes.push(`many chose ${top[0]}`);
         }
@@ -212,7 +227,7 @@
       const targets = assayTagGroups('target'), standards = assayTagGroups('standard');
       if (!targets.length && !standards.length) {
         return `<h3 class="text-sm font-bold text-slate-900 mb-1">Learning targets and standards</h3>
-          <p class="text-slate-500 mb-5">No questions are tagged. Tag them in the builder (⋯ → Targets and standards) to see results by target here.</p>`;
+          <p class="text-slate-500 mb-5">No questions are tagged. Tag them in the builder (⋯ → Tag Questions) to see results by target here.</p>`;
       }
       const periods = [...new Set(list.map(a => assayPeriod(a.sheet)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
       const showPeriods = periods.length > 1 && periods.length <= 8;

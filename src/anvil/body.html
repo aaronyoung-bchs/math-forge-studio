@@ -67,6 +67,13 @@
               🔑 Print Answer Key
               <span class="block text-[10px] font-normal text-slate-500">Answers and solutions filled in</span>
             </button>
+            <button type="button" onclick="setKeyNotesOn(!keyNotesOn())" class="w-full text-left px-3.5 py-1.5 hover:bg-amber-50 cursor-pointer" title="Show your notes from ⋯ → Answer Details on the answer key">
+              <span id="key-notes-check" class="inline-block w-4">☐</span> Wrong-answer notes on the key
+            </button>
+            <button type="button" onclick="closeFigureDropdowns(); printWrongAnswerKey()" class="w-full text-left px-3.5 py-2 hover:bg-amber-50 font-semibold cursor-pointer">
+              📝 Print Wrong-Answer Key
+              <span class="block text-[10px] font-normal text-slate-500">Each wrong answer and why, for a PLC</span>
+            </button>
             <button type="button" onclick="closeFigureDropdowns(); openBubbleSheetDialog()" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 font-semibold cursor-pointer border-t border-slate-100">
               🔘 Print Bubble Sheet
               <span class="block text-[10px] font-normal text-slate-500">Answer sheet for multiple choice, matching and grid-in</span>
@@ -133,6 +140,10 @@
             <button type="button" onclick="openTagQuestions(); closeFigureDropdowns()" class="w-full text-left px-3.5 py-2 hover:bg-emerald-50 font-medium cursor-pointer">
               🏷️ Tag Questions
               <span class="block text-[10px] font-normal text-slate-500">Learning targets and standards, for grading by target</span>
+            </button>
+            <button type="button" onclick="openAnswerDetails(); closeFigureDropdowns()" class="w-full text-left px-3.5 py-2 hover:bg-amber-50 font-medium cursor-pointer">
+              📝 Answer Details
+              <span class="block text-[10px] font-normal text-slate-500">Optional: why students choose each wrong answer</span>
             </button>
             <a href="https://docs.google.com/forms/d/e/1FAIpQLSfhUlohozZbSqOHMTLx6NGYeO6yF-Kr1wM70qpRxrx7kGPyCA/viewform" onclick="prepareFeedbackLink(this); closeFigureDropdowns()" target="_blank" rel="noopener noreferrer" class="block w-full text-left px-3.5 py-2 hover:bg-amber-50 font-semibold text-amber-800 cursor-pointer" title="Report a bug or suggest a feature">
               💬 Feedback
@@ -620,6 +631,23 @@
       </div>
     </div>
   </div>
+
+  <!-- ANSWER DETAILS (roadmap Step 11.2d): why students choose each wrong answer -->
+  <div id="answer-notes-modal" class="no-print fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="if(event.target === this) closeAnswerDetails()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200">
+        <h2 class="text-base font-bold text-slate-900">Answer Details</h2>
+        <button type="button" onclick="closeAnswerDetails()" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer" aria-label="Close">×</button>
+      </div>
+      <div id="answer-notes-modal-body" class="p-5 overflow-auto text-sm text-slate-800 space-y-2"></div>
+      <div class="px-5 py-3 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeAnswerDetails()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- The wrong-answer key while it prints; empty the rest of the time -->
+  <div id="wrong-key-print"></div>
 
   <!-- The bubble sheet while it prints; empty the rest of the time -->
   <div id="bubble-sheet-print"></div>

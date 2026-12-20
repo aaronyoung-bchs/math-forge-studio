@@ -103,6 +103,12 @@
         prob.mcChoices = order.map(i => old[i]);
         prob.mcCorrect = Math.max(0, order.indexOf(prob.mcCorrect));
         prob.mcCorrectList = (prob.mcCorrectList || []).map(i => order.indexOf(i)).filter(i => i >= 0).sort((a, b) => a - b);
+        // Step 11.2d: each choice's note moves with it
+        if (Array.isArray(prob.mcChoiceNotes)) {
+          const notes = prob.mcChoiceNotes.slice();
+          prob.mcChoiceNotes = order.map(i => notes[i] || '');
+          normalizeAnswerNotes(prob);
+        }
       } else if (prob.qType === 'matching') {
         const pairs = prob.matchPairs;
         const n = pairs.length;
