@@ -314,7 +314,28 @@
       const badge = document.getElementById('answer-key-badge');
       if (toggle) toggle.checked = showAnswerKey;
       if (badge) badge.classList.toggle('hidden', !showAnswerKey);
+      applyAnswerKeyUI();
       renderProblems();
+    }
+
+    // The Student | Key switch in the toolbar (Aaron 2026-12-19; it replaced the Answer Key checkbox)
+    function chooseAnswerKeyView(on) {
+      if (!!on === showAnswerKey) return;
+      logAction(`answer key toggle → ${on ? 'on' : 'off'}`);
+      setAnswerKeyMode(on);
+    }
+
+    function applyAnswerKeyUI() {
+      [['key-btn-student', false, 'bg-indigo-600'], ['key-btn-key', true, 'bg-rose-600']].forEach(([id, key, onBg]) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        const on = showAnswerKey === key;
+        b.classList.toggle(onBg, on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('text-slate-300', !on);
+        b.classList.toggle('hover:text-white', !on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
     }
 
     function printWorksheet(withKey) {

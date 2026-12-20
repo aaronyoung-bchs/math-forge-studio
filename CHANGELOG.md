@@ -8,6 +8,19 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19h
+*Toolbar redesign (Aaron's feedback) · commit (pending)*
+
+**A simpler toolbar.** The bar now reads: **+ Problem · Forms · Student | Key**, then **Present · Print / PDF**, then **Page · ⋯**.
+- **Build | Grade tabs** under the app name switch between the worksheet builder and Grade Scans (Assay). Grade Scans has left the Print / PDF menu.
+- **Student | Key** replaces the Answer Key checkbox.
+- **Page ▾** holds the column count (1 or 2) and text size (Standard or Compact), which used to be two toggles on the bar.
+- **💬 Feedback** moved into the ⋯ menu.
+- The "/ quick insert, Tab" tip moved from the header to ⋯ → Shortcuts Cheat Sheet.
+- The bubble sheet dialog now points to the Grade tab for after the quiz.
+
+---
+
 ## Build 2026-12-19g
 *Roadmap Step 11.3 · commit e45d0af*
 

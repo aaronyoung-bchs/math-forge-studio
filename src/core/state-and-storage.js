@@ -56,7 +56,7 @@
 
     function applyTextSizeUI() {
       document.getElementById('worksheet-paper')?.classList.toggle('ws-compact', worksheetTextSize === 'compact');
-      const on = 'bg-indigo-600 text-white', off = 'text-slate-300 hover:text-white';
+      const on = 'bg-indigo-600 text-white', off = 'text-slate-600 hover:bg-white';   // in the Page menu (white)
       [['text-btn-standard', 'standard'], ['text-btn-compact', 'compact']].forEach(([btnId, size]) => {
         const b = document.getElementById(btnId);
         if (!b) return;

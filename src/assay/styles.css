@@ -1,4 +1,9 @@
     /* Assay: Grade Scans (roadmap Step 11.3). Most styling is Tailwind classes in body.html and grade-scans.js. */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
     .assay-sheet-row { cursor: pointer; }
     .assay-sheet-row:hover { background: #eef2ff; }
     .assay-sheet-row.is-open { background: #e0e7ff; }

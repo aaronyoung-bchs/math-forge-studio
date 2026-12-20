@@ -787,6 +787,7 @@
       if (buildLabel) buildLabel.textContent = APP_BUILD;
       logAction(`page loaded (${APP_BUILD})`);
 
+      applyAnswerKeyUI();
       if (answerToggle) {
         answerToggle.addEventListener('change', (e) => {
           logAction(`answer key toggle → ${e.target.checked ? 'on' : 'off'}`);

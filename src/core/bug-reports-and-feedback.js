@@ -5,7 +5,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-19g';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-19h';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -275,17 +275,11 @@
         }
       }
       if (b1 && b2) {
-        if (worksheetColumns === 2) {
-          b2.classList.add('bg-indigo-600', 'text-white');
-          b2.classList.remove('text-slate-300');
-          b1.classList.remove('bg-indigo-600', 'text-white');
-          b1.classList.add('text-slate-300');
-        } else {
-          b1.classList.add('bg-indigo-600', 'text-white');
-          b1.classList.remove('text-slate-300');
-          b2.classList.remove('bg-indigo-600', 'text-white');
-          b2.classList.add('text-slate-300');
-        }
+        // In the Page menu (white): the chosen one is indigo, the other plain
+        [[b1, worksheetColumns !== 2], [b2, worksheetColumns === 2]].forEach(([b, on]) => {
+          ['bg-indigo-600', 'text-white'].forEach(c => b.classList.toggle(c, on));
+          ['text-slate-600', 'hover:bg-white'].forEach(c => b.classList.toggle(c, !on));
+        });
       }
     }
 
