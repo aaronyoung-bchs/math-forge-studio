@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-19o
-*Smithy: Step 11.2d, answer details · commit (pending)*
+*Smithy: Step 11.2d, answer details · commit 66a72c4*
 
 **⋯ → 📝 Answer Details** (optional): write why a student would choose each wrong answer.
 - **Multiple choice:** a short note on each wrong choice. **Grid-in:** expected wrong answers, each with its reason (`3/2`: flipped the fraction). A wrong answer the key would mark right, or that can't be gridded, is flagged.
