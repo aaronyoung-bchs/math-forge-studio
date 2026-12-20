@@ -40,6 +40,12 @@
       return `<span>log</span><sub class="math-edit-slot" contenteditable="true">${escapeXML(base)}</sub><span>(</span><span class="math-edit-slot" contenteditable="true">${escapeXML(arg)}</span><span>)</span>&#8203;`;
     }
 
+    // Combinations and permutations (Aaron 2026-12-19): ₙCᵣ and ₙPᵣ, with n and r as slots (Tab steps between them)
+    function createCountHTML(kind = 'C', n = 'n', r = 'r') {
+      const letter = kind === 'P' ? 'P' : 'C';
+      return `<sub class="math-edit-slot" contenteditable="true">${escapeXML(n)}</sub><span>${letter}</span><sub class="math-edit-slot" contenteditable="true">${escapeXML(r)}</sub>&#8203;`;
+    }
+
     function createPiecewiseHTML() {
       return `<span class="math-piecewise" contenteditable="false"><span class="math-piecewise-brace">{</span><span class="math-piecewise-rows"><span class="math-piecewise-row"><span class="math-edit-slot" contenteditable="true">x + 2</span><span>, if </span><span class="math-edit-slot" contenteditable="true">x &lt; 0</span></span><span class="math-piecewise-row"><span class="math-edit-slot" contenteditable="true">x²</span><span>, if </span><span class="math-edit-slot" contenteditable="true">x ≥ 0</span></span></span></span>&#8203;`;
     }

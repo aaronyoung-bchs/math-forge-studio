@@ -128,6 +128,17 @@
       insertHTMLAtCursor(createLogHTML(base, arg));
     }
 
+    function insertCount(kind, n = 'n', r = 'r') {
+      if (lastFocusedDiagramInput && document.body.contains(lastFocusedDiagramInput)) {
+        // A figure's text box can't hold slots: use subscript characters (₅C₂, ₙCᵣ)
+        const SUB = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉', n: 'ₙ', r: 'ᵣ', k: 'ₖ' };
+        const sub = s => String(s).split('').map(c => SUB[c] || c).join('');
+        insertTextAtCursor(sub(n) + (kind === 'P' ? 'P' : 'C') + sub(r));
+        return;
+      }
+      insertHTMLAtCursor(createCountHTML(kind, n, r));
+    }
+
     function insertPiecewise() {
       insertHTMLAtCursor(createPiecewiseHTML());
     }

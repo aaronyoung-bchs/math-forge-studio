@@ -286,7 +286,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-19i';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-19j';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -604,6 +604,12 @@
 
     function createLogHTML(base = 'b', arg = 'x') {
       return `<span>log</span><sub class="math-edit-slot" contenteditable="true">${escapeXML(base)}</sub><span>(</span><span class="math-edit-slot" contenteditable="true">${escapeXML(arg)}</span><span>)</span>&#8203;`;
+    }
+
+    // Combinations and permutations (Aaron 2026-12-19): ₙCᵣ and ₙPᵣ, with n and r as slots (Tab steps between them)
+    function createCountHTML(kind = 'C', n = 'n', r = 'r') {
+      const letter = kind === 'P' ? 'P' : 'C';
+      return `<sub class="math-edit-slot" contenteditable="true">${escapeXML(n)}</sub><span>${letter}</span><sub class="math-edit-slot" contenteditable="true">${escapeXML(r)}</sub>&#8203;`;
     }
 
     function createPiecewiseHTML() {

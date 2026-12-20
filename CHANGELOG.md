@@ -8,6 +8,17 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19j
+*Combinations and permutations (Aaron's request) · commit (pending)*
+
+- **New ₙCᵣ and ₙPᵣ notation**, with small n and r boxes you fill in (Tab moves between them).
+- Buttons on Algebra (Structures) and Statistics (Probability).
+- **Type it:** 5C2, 10P3, nCr or nPr, then a space. Or use /ncr or /npr.
+- In a figure's label box it becomes plain text, such as ₅C₂.
+- On Statistics, t curve and Regression output are now small stacked buttons, so the tab still fits on one row.
+
+---
+
 ## Build 2026-12-19i
 *Ribbon redesign (Aaron's feedback) · commit f468fb7*
 

@@ -300,6 +300,14 @@
         return;
       }
 
+      // 3b. Combinations and permutations (triggered by space): 5C2, 10P3, nCr, nPr, nCk → ₅C₂ and so on
+      const countMatch = before.match(/(^|[^A-Za-z0-9_])([0-9]{1,3}|n)([CP])([0-9]{1,3}|r|k)\s$/);
+      if (countMatch) {
+        const len = countMatch[0].length - countMatch[1].length;
+        replaceTextWithHTML(len, createCountHTML(countMatch[3], countMatch[2], countMatch[4]) + ' ', countMatch[3] === 'C' ? 'Formatted combinations' : 'Formatted permutations');
+        return;
+      }
+
       // 4. Calculus Limits, Integrals, Summations, Derivatives (triggered by space)
       const limMatch = before.match(/\blim\s+([A-Za-z])->([^\s]+)\s$/i);
       if (limMatch) {
