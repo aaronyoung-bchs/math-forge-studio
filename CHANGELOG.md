@@ -8,6 +8,28 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-19l
+*Assay: Step 11.4a, results in a .assay file · commit (pending)*
+
+**Class periods.** Before adding a scan, you type its class period. To add absent students later, use the same period: their sheets join that period, and the page shows "Adds on to Period 3 (27 sheets so far)." The same student ID twice in one period is flagged. The same ID in two different periods isn't.
+
+**Save your results.** 💾 **Save .assay file** keeps everything in one file per quiz:
+- the quiz, so the file opens on its own
+- every batch and each sheet's reading
+- your fixes and your hand-graded points
+- a small picture of each scan, for checking later
+
+Use **Open a .assay file** to pick up where you left off, add another batch, or fix something. The file downloads to this computer and is never uploaded. The page warns you before you leave with unsaved changes.
+
+**Fixed the key after grading?** Open the corrected .mathforge file. If the questions are the same, every sheet is graded again and nothing is lost.
+
+**Three views under "Check and grade":**
+- **Check sheets:** the same as before.
+- **Hand grading:** one row per sheet, in scan order, so you can work down your stack of tests. Type the points and press Enter to move to the next student. A shuffled form shows that student's own question number.
+- **Results:** student ID, period, form, score, percent and status, sortable, with **⬇ Export CSV** (Student ID, Period, Form, Score, Points possible, Percent) for entering grades by hand.
+
+---
+
 ## Build 2026-12-19k
 *Bug fix (Aaron's report) · commit d0a6422*
 
