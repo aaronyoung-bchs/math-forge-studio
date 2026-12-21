@@ -211,6 +211,11 @@
           prob.matchPairs.splice(idx, 1);
         } else if (kind === 'multipart' && prob.multiParts.length > 1) {
           prob.multiParts.splice(idx, 1);
+          // Step 11.6: the part's rubric criteria go with it; criteria on later parts move up a letter
+          if (prob.rubric && Array.isArray(prob.rubric.criteria)) {
+            prob.rubric.criteria = prob.rubric.criteria.filter(c => c.part !== idx).map(c => (Number.isInteger(c.part) && c.part > idx ? { ...c, part: c.part - 1 } : c));
+            normalizeRubric(prob);
+          }
         } else if (kind === 'proof' && prob.proofRows.length > 1) {
           prob.proofRows.splice(idx, 1);
         } else {

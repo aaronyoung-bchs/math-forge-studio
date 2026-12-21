@@ -19,6 +19,7 @@ core/grid-in.js
 core/forms.js
 core/targets.js
 core/answer-notes.js
+core/rubric.js
 core/slash-menu-and-tab-stepping.js
 core/smart-shortcuts.js
 core/toolbar-insertion.js
@@ -56,5 +57,6 @@ anvil/answer-keys.js
 anvil/forms-panel.js
 anvil/tag-questions.js
 anvil/answer-details.js
+anvil/rubric-editor.js
 present/present-mode.js
 anvil/end.html

@@ -8,6 +8,21 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-21a
+*Smithy: Step 11.6, rubric criteria (part 1) · commit (pending)*
+
+**⋯ → 📋 Rubrics:** criteria for the questions you grade by hand (open response without a grid-in, multi-part, proof, graphing).
+- **Each criterion is worth one point, earned or not,** and each one is scored on its own. A question with a rubric is worth one point per criterion. If something seems to need half credit, make it two criteria.
+- **Start from the key** makes one criterion per part of a multi-part question (or one for the whole question). Blank wording means "Correct answer", and **Look for** shows the key's value beside it, read from the key itself, so a form with its own numbers shows its own.
+- Tag each criterion **C** (conceptual), **P** (procedural) or **M** (communication), and pick one of the question's learning targets.
+- Optional **Examples**: answers that earn the point, and answers that don't (your settled calls).
+- Cards show a **📋** points count; in Key view, a question with no rubric yet shows **📋 Rubric** to add one, and the rubric shows under the question (on screen only for now).
+- On a worksheet with forms, the rubric is written for Form A and every linked form keeps it. Deleting a part deletes its criteria.
+- Grading by criteria in Assay comes next; for now Assay's hand grading uses the rubric's point total.
+- File format 6: one optional field on questions (`rubric`). Older files open as before.
+
+---
+
 ## Build 2026-12-19o
 *Smithy: Step 11.2d, answer details · commit 66a72c4*
 

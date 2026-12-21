@@ -15,6 +15,7 @@ core/grid-in.js
 core/forms.js
 core/targets.js
 core/answer-notes.js
+core/rubric.js
 core/figure-actions.js
 core/prompt-images.js
 core/bubble-sheet.js

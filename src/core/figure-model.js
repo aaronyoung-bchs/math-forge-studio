@@ -371,6 +371,8 @@
         }
         // Step 11.2d: why students choose each wrong answer (core/answer-notes.js)
         normalizeAnswerNotes(prob);
+        // Step 11.6: rubric criteria on questions graded by hand (core/rubric.js)
+        normalizeRubric(prob);
         // Multiple choice: keep the answer key pointing at choices that exist
         const choiceCount = Array.isArray(prob.mcChoices) ? prob.mcChoices.length : 0;
         const okIndex = n => Number.isInteger(n) && n >= 0 && n < choiceCount;
@@ -394,7 +396,8 @@
     // 2 (Build 2026-12-19b): adds the optional gridIn on questions; 3 (Build 2026-12-19e): forms B–H;
     // 4 (Build 2026-12-19f): learning targets and standards on questions, and the worksheet's target list;
     // 5 (Build 2026-12-19o): answer details on questions (mcChoiceNotes, gridInWrong)
-    const MATHFORGE_FORMAT_VERSION = 5;
+    // 6 (Build 2026-12-21a): rubric criteria on questions (rubric)
+    const MATHFORGE_FORMAT_VERSION = 6;
     const WORKSHEET_KNOWN_KEYS = new Set(['format', 'formatVersion', 'app', 'version', 'build', 'title', 'columns', 'directions', 'textSize', 'test', 'problems', 'forms', 'openForm', 'targetList']);
     let worksheetExtras = {};   // top-level parts of the open file this version doesn't use
     let worksheetTest = null;   // Assay test details: { id, version }, or null
@@ -431,6 +434,10 @@
       return prob.qType === 'mc' || prob.qType === 'matching' ? 'auto' : 'hand';
     }
     function problemPoints(prob) {
+      // Step 11.6: a rubric makes the question worth one point per criterion
+      // (only while it's graded by hand: a question switched to multiple choice keeps its rubric unused)
+      const n = prob && prob.rubric && Array.isArray(prob.rubric.criteria) && problemGrading(prob) === 'hand' ? prob.rubric.criteria.length : 0;
+      if (n) return n;
       return typeof prob.points === 'number' ? prob.points : 1;
     }
 

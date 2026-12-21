@@ -719,6 +719,7 @@
                 </span>
                 ${questionTargets(prob).length ? `<button type="button" onclick="openTagQuestions('${prob.id}')" title="Learning targets${questionStandards(prob).length ? ' · ' + escapeXML(questionStandards(prob).join(', ')) : ''} (click to change)" class="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded cursor-pointer">LT ${escapeXML(questionTargets(prob).join(', '))}</button>` : ''}
                 ${answerNoteCount(prob) ? `<button type="button" onclick="openAnswerDetails('${prob.id}')" title="Wrong-answer notes (click to change)" class="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded cursor-pointer">📝 ${answerNoteCount(prob)}</button>` : ''}
+                ${rubricCardButtonHTML(prob)}
 
                 <select onchange="changeQuestionType('${prob.id}', this.value)" aria-label="Question Format" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-indigo-400">
                   <option value="open" ${qType === 'open' ? 'selected' : ''}>Open Response</option>
@@ -770,6 +771,8 @@
                 ${diagramSection}
 
                 ${renderQuestionTemplateBody(prob)}
+
+                ${rubricKeyHTML(prob)}
               </div>
             </div>
           </div>
