@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-21a
-*Smithy: Step 11.6, rubric criteria (part 1) · commit (pending)*
+*Smithy: Step 11.6, rubric criteria (part 1) · commit 7969088*
 
 **⋯ → 📋 Rubrics:** criteria for the questions you grade by hand (open response without a grid-in, multi-part, proof, graphing).
 - **Each criterion is worth one point, earned or not,** and each one is scored on its own. A question with a rubric is worth one point per criterion. If something seems to need half credit, make it two criteria.
