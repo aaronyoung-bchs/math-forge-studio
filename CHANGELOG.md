@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-21d
-*Smithy + Assay: parallel-form link (Step 11.6) · commit (pending)*
+*Smithy + Assay: parallel-form link (Step 11.6) · commit ec71ae0*
 
 **On a form you change** ("Forms I'll change", or an unlinked form), each question now shows which Form A question it stands for.
 - A copied question already knew this, even after you change its numbers. The card now shows it: **= A #4**.
