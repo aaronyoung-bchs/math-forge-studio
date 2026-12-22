@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-21b
-*Assay: Step 11.6, rubric criteria (part 2) · commit (pending)*
+*Assay: Step 11.6, rubric criteria (part 2) · commit 7f595ed*
 
 **Grade with the rubric in Assay.** A hand-graded question that has rubric criteria (made in the builder: ⋯ → 📋 Rubrics) is graded with checkboxes instead of a typed score.
 - **Hand grading → Q*n* rubric** shows one question for the whole class, in scan order. The criteria sit above the list with their tag, the key's look-for value, and any earn / don't-earn examples.
