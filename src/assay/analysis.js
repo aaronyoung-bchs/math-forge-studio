@@ -228,7 +228,7 @@
       const handHTML = assayQuiz.handCols.map(c => {
         const got = list.map(a => a.byQuestion.get(c.probId)).filter(Boolean);
         const pct = got.length ? got.reduce((s, x) => s + x.earned, 0) / got.reduce((s, x) => s + x.worth, 0) * 100 : null;
-        return [c.n, `<tr class="border-t border-slate-100"><td class="px-2 py-1 font-semibold">${c.n}</td><td class="px-2 py-1 text-slate-500 text-xs">by hand</td>
+        return [c.sort, `<tr class="border-t border-slate-100"><td class="px-2 py-1 font-semibold">${assayEsc(c.label)}</td><td class="px-2 py-1 text-slate-500 text-xs">by hand${c.extra ? `<div class="text-[11px]">only on Form ${assayEsc(c.form)}</div>` : ''}</td>
           ${assayPctCell(pct, got.length)}<td class="px-2 py-1 text-xs text-slate-500">average ${got.length ? assayR1(got.reduce((s, x) => s + x.earned, 0) / got.length) : '—'} of ${c.worth} points (${got.length} graded)</td><td class="px-2 py-1"></td>
           <td class="px-2 py-1 text-xs text-amber-800">${pct !== null && pct < 50 ? 'reteach' : ''}</td></tr>`];
       });

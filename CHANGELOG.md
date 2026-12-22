@@ -8,6 +8,18 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-21e
+*Assay: hand grading on changed forms · commit (pending)*
+
+**Hand grading now matches questions across forms by question only, never by position.**
+- A hand-graded question that's only on a changed form (added or rewritten there, and not matched to Form A) gets its own column, such as **Form C Q1**. That includes its own rubric page and its own row in Analysis. Before, it borrowed the Form A column in the same position, which could put its points under the wrong question.
+- A Form A question deleted from a changed form shows **—** for that form's students and doesn't count toward their total.
+- Each rubric page lists only the students whose form has that question.
+- A question that's only on one form is left out of **Compare** with another file.
+- No change to the file formats. Files with no changed forms grade exactly as before.
+
+---
+
 ## Build 2026-12-21d
 *Smithy + Assay: parallel-form link (Step 11.6) · commit ec71ae0*
 

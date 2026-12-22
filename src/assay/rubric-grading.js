@@ -11,9 +11,15 @@
     let assayHandQ = null;   // the rubric question shown in Hand grading (Form A question id), or null = the points grid
 
     // Form A criteria of a hand-graded column
+    // (a column only on a changed form reads its criteria from that form)
     function assayColCriteria(col) {
-      const p = assayQuiz && assayQuiz.forms[0].list.find(x => x.id === col);
-      return p ? rubricCriteria(p) : [];
+      if (!assayQuiz) return [];
+      for (const f of assayQuiz.forms) { const p = f.list.find(x => x.id === col); if (p) return rubricCriteria(p); }
+      return [];
+    }
+    function assayColQuestion(col) {
+      for (const f of assayQuiz.forms) { const p = f.list.find(x => x.id === col); if (p) return p; }
+      return null;
     }
 
     // The hand-graded columns that have rubric criteria
@@ -27,8 +33,7 @@
       const form = assayForm(sheet);
       const aCrit = assayColCriteria(col);
       if (!form) return aCrit.map(() => null);
-      const k = assayQuiz.handCols.findIndex(c => c.probId === col);
-      const own = form.hand.find(h => h.probId === col) || form.hand[k];
+      const own = form.hand.find(h => h.probId === col);
       const p = own && form.list.find(x => x.id === own.probId);
       const mine = p ? rubricCriteria(p) : [];
       return aCrit.map((c, i) => mine.find(m => m.id === c.id) || mine[i] || null);
@@ -136,7 +141,7 @@
         class="px-2.5 py-1 rounded-md text-sm font-semibold cursor-pointer ${on ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}" ${on ? 'aria-current="true"' : ''}>${label}</button>`;
       return `<div class="flex flex-wrap items-center gap-1.5 mb-3"><span class="text-xs uppercase tracking-wider text-slate-500 mr-1">Grade</span>
         ${btn(null, plain ? 'Points grid' : 'All questions', !assayHandQ)}
-        ${rub.map(c => btn(c.probId, `Q${c.n} rubric`, assayHandQ === c.probId)).join('')}</div>`;
+        ${rub.map(c => btn(c.probId, `${assayEsc(c.name)} rubric`, assayHandQ === c.probId)).join('')}</div>`;
     }
 
     // Tag chip
@@ -146,7 +151,7 @@
 
     // The criteria of the question being graded: key, tag, text, look-for, and the earn / don't-earn examples
     function assayCriteriaPanelHTML(col) {
-      const p = assayQuiz.forms[0].list.find(x => x.id === col);
+      const p = assayColQuestion(col);
       const list = rubricCriteria(p);
       return `<div class="rounded-lg border border-indigo-200 bg-indigo-50/60 px-3 py-2 mb-3 text-sm">${list.map((c, i) => {
         const part = criterionPartLabel(c);
@@ -166,7 +171,8 @@
       const pf = assayPeriodFilter();
       const c = assayQuiz.handCols.find(h => h.probId === col);
       const aCrit = assayColCriteria(col);
-      const sheets = assaySheets.filter(s => s.result.status === 'read' && (pf === '*' || assayPeriod(s) === pf));
+      // only the students whose form has this question (a question can be missing from a changed form, or only on one)
+      const sheets = assaySheets.filter(s => s.result.status === 'read' && (pf === '*' || assayPeriod(s) === pf) && assaySheetHand(s).some(h => h.col === col));
       const head = aCrit.map((cr, i) => `<th class="px-1.5 py-1.5 text-center" title="${assayEsc(criterionText(cr))}">${i < 9 ? i + 1 : '·'}<div class="font-normal normal-case">${assayTagChip(cr.tag)}</div></th>`).join('');
       let left = 0;
       const body = sheets.map(s => {
@@ -182,13 +188,13 @@
             data-sheet="${s.id}" data-col="${assayEsc(col)}" onkeydown="assayCritKey(event, this)">
           <td class="px-2 py-1">${assayEsc(assayPeriod(s))}</td>
           <td class="px-2 py-1 font-mono">${assayEsc(s.studentId)}</td>
-          <td class="px-2 py-1">${assayEsc(s.result.form)}${h && h.n !== c.n ? `<div class="text-[10px] text-slate-400">Q${h.n}</div>` : ''}</td>
+          <td class="px-2 py-1">${assayEsc(s.result.form)}${h && !c.extra && h.n !== c.n ? `<div class="text-[10px] text-slate-400">Q${h.n}</div>` : ''}</td>
           ${cells}
           <td class="px-2 py-1 font-semibold">${ids === null ? '<span class="text-xs font-normal text-amber-800">not yet</span>' : `${h ? h.points : 0} / ${aCrit.length}`}</td>
         </tr>`;
       }).join('');
       box.innerHTML = assayHandPickerHTML() + assayCriteriaPanelHTML(col)
-        + `<p class="text-slate-600 mb-2">Q${c.n}: click a student’s row (or Tab to it), then press <b>1–${Math.min(9, aCrit.length)}</b> to check the criteria they earned and <b>Enter</b> to mark them graded and go to the next student. <b>↑ ↓</b> move without grading; <b>Delete</b> sets a row back to not graded. ${left ? `<b class="text-amber-800">${left} not graded yet.</b>` : '<span class="text-emerald-700 font-semibold">All graded.</span>'}</p>
+        + `<p class="text-slate-600 mb-2">${assayEsc(c.name)}: click a student’s row (or Tab to it), then press <b>1–${Math.min(9, aCrit.length)}</b> to check the criteria they earned and <b>Enter</b> to mark them graded and go to the next student. <b>↑ ↓</b> move without grading; <b>Delete</b> sets a row back to not graded. ${left ? `<b class="text-amber-800">${left} not graded yet.</b>` : '<span class="text-emerald-700 font-semibold">All graded.</span>'}</p>
         <div class="overflow-auto max-h-[65vh] border border-slate-200 rounded-lg">
         <table class="w-full text-left text-sm"><thead class="bg-slate-50 sticky top-0"><tr class="text-xs uppercase tracking-wider text-slate-500">
           <th class="px-2 py-1.5">Period</th><th class="px-2 py-1.5">ID</th><th class="px-2 py-1.5">Form</th>${head}<th class="px-2 py-1.5">Points</th>
@@ -212,7 +218,7 @@
       if (!rub.length) return '';
       const tagEarned = { C: 0, P: 0, M: 0, '': 0 }, tagWorth = { C: 0, P: 0, M: 0, '': 0 };
       const rows = rub.map(c => {
-        const p = assayQuiz.forms[0].list.find(x => x.id === c.probId);
+        const p = assayColQuestion(c.probId);
         const graded = list.filter(a => assayCheckedIds(a.sheet, c.probId) !== null);
         return rubricCriteria(p).map((cr, i) => {
           let got = 0, n = 0;
@@ -225,7 +231,7 @@
           tagEarned[cr.tag || ''] += got;
           tagWorth[cr.tag || ''] += n;
           const pct = n ? got / n * 100 : null;
-          return `<tr class="border-t border-slate-100"><td class="px-2 py-1 font-semibold">${i === 0 ? c.n : ''}</td><td class="px-2 py-1">${assayTagChip(cr.tag)}</td>
+          return `<tr class="border-t border-slate-100"><td class="px-2 py-1 font-semibold">${i === 0 ? assayEsc(c.label) : ''}</td><td class="px-2 py-1">${assayTagChip(cr.tag)}</td>
             <td class="px-2 py-1">${criterionPartLabel(cr) ? `<span class="text-slate-500">(${criterionPartLabel(cr)})</span> ` : ''}${assayEsc(criterionText(cr))}${cr.target ? ` <span class="text-[11px] text-emerald-700">LT ${assayEsc(cr.target)}</span>` : ''}</td>
             ${assayPctCell(pct, n)}<td class="px-2 py-1 text-xs text-slate-500">${got} of ${n}</td></tr>`;
         }).join('');

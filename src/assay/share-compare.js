@@ -58,7 +58,7 @@
           : row.letters.map(L => [L, assaySmall(counts[L] || 0)]);
         return { key, q: row.q, label: row.label, kind: row.kind, answerKey: keyShown, n: got.length, pct: got.length ? Math.round(right / got.length * 1000) / 10 : null, choices, blank: assaySmall(blank), D, targets: questionTargets(p) };
       });
-      const hand = assayQuiz.handCols.map(c => {
+      const hand = assayQuiz.handCols.filter(c => !c.extra).map(c => {   // a question only on one changed form isn't compared
         const got = list.map(a => a.byQuestion.get(c.probId)).filter(Boolean);
         const worth = got.reduce((s, x) => s + x.worth, 0);
         return { key: c.probId, q: c.n, label: String(c.n), kind: 'hand', worth: c.worth, n: got.length, pct: worth ? Math.round(got.reduce((s, x) => s + x.earned, 0) / worth * 1000) / 10 : null, targets: questionTargets(formA.list.find(p => p.id === c.probId)) };

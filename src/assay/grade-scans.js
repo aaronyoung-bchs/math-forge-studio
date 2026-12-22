@@ -100,8 +100,16 @@
       });
       // What the .assay file keeps of the quiz: the worksheet itself, so the file opens on its own. The forms are
       // kept as built here, with their question and choice order, so a shuffled form reads the same way next time.
+      // Hand-graded columns: Form A's questions, then any hand-graded question that is only on a changed form
+      // (added there and not matched to Form A), as its own column. Matching is by question id only.
+      const aIds = new Set(forms[0].list.map(p => p.id));
+      const handCols = forms[0].hand.map(h => ({ ...h, name: 'Q' + h.n, label: String(h.n), sort: h.n }));
+      forms.slice(1).forEach(f => f.hand.forEach(h => {
+        if (aIds.has(h.probId) || handCols.some(c => c.probId === h.probId)) return;
+        handCols.push({ ...h, form: f.letter, extra: true, name: `Form ${f.letter} Q${h.n}`, label: `${f.letter}·${h.n}`, sort: 1000 + handCols.length });
+      }));
       const worksheet = { title, problems: parsed.problems, forms: JSON.parse(JSON.stringify(worksheetForms)), test: parsed.test || null, targetList: parsed.targetList || null };
-      return { title, testId, source, worksheet, forms, hasForms: worksheetForms.length > 0, teacherGraded: forms[0].layout.teacherGraded, handCols: forms[0].hand };
+      return { title, testId, source, worksheet, forms, hasForms: worksheetForms.length > 0, teacherGraded: forms[0].layout.teacherGraded, handCols };
     }
 
     function assaySetQuiz(parsed, source) {
@@ -140,7 +148,7 @@
         ? '<p class="text-rose-700 font-semibold mt-1">Nothing on this worksheet is read from a bubble sheet (multiple choice, matching and grid-in questions are).</p>'
         : '';
       const hand = assayQuiz.handCols.length
-        ? `<p class="text-slate-600 mt-1">Graded by you, not the scan: question${assayQuiz.handCols.length > 1 ? 's' : ''} ${assayEsc(assayQuiz.handCols.map(h => h.n).join(', '))}. Enter those points under <b>Hand grading</b>.</p>`
+        ? `<p class="text-slate-600 mt-1">Graded by you, not the scan: question${assayQuiz.handCols.length > 1 ? 's' : ''} ${assayEsc(assayQuiz.handCols.map(h => h.extra ? h.name : h.n).join(', '))}. Enter those points under <b>Hand grading</b>.</p>`
         : '';
       box.innerHTML = `<div class="rounded-lg bg-indigo-50 border border-indigo-200 px-3 py-2">
         <p><b>${assayEsc(assayQuiz.title)}</b> <span class="text-slate-500">from ${assayEsc(assayQuiz.source)}</span></p>
@@ -294,8 +302,8 @@
     function assaySheetHand(sheet) {
       const form = assayForm(sheet);
       if (!form || !assayQuiz) return [];
-      return assayQuiz.handCols.map((c, k) => {
-        const own = form.hand.find(h => h.probId === c.probId) || form.hand[k];
+      return assayQuiz.handCols.map(c => {
+        const own = form.hand.find(h => h.probId === c.probId);   // by question only: never by position
         if (!own) return null;
         const v = sheet.hand ? sheet.hand[c.probId] : undefined;
         return { col: c.probId, n: own.n, worth: own.worth, points: typeof v === 'number' ? v : null };
@@ -450,19 +458,19 @@
       const cols = assayQuiz.handCols;
       const rubricCols = new Set(assayRubricCols().map(c => c.probId));
       const sheets = assaySheets.filter(s => s.result.status === 'read' && (pf === '*' || assayPeriod(s) === pf));
-      const head = cols.map(c => `<th class="px-2 py-1.5 text-center">Q${c.n}<div class="font-normal normal-case tracking-normal">of ${c.worth}</div></th>`).join('');
+      const head = cols.map(c => `<th class="px-2 py-1.5 text-center">${assayEsc(c.name)}<div class="font-normal normal-case tracking-normal">of ${c.worth}</div></th>`).join('');
       const body = sheets.map(s => {
         const hand = assaySheetHand(s);
         const g = assayGrade(s);
         const cells = cols.map((c, k) => {
           const h = hand.find(x => x.col === c.probId);
           if (!h) return '<td class="px-2 py-1 text-center text-slate-400">—</td>';
-          if (rubricCols.has(c.probId)) return `<td class="px-2 py-1 text-center"><button type="button" onclick="assaySetHandQ('${assayEsc(c.probId)}')" title="Grade Q${c.n} with its rubric"
+          if (rubricCols.has(c.probId)) return `<td class="px-2 py-1 text-center"><button type="button" onclick="assaySetHandQ('${assayEsc(c.probId)}')" title="Grade ${assayEsc(c.name)} with its rubric"
               class="text-xs px-2 py-0.5 rounded border cursor-pointer ${h.points === null ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-300 text-slate-700'}">${h.points === null ? 'rubric' : h.points}</button></td>`;
           return `<td class="px-2 py-1 text-center"><input type="number" min="0" max="${h.worth}" step="0.5" value="${h.points ?? ''}"
               data-hand-col="${k}" aria-label="Points for question ${h.n}, student ${assayEsc(s.studentId)}"
               class="assay-hand-input w-16 border ${h.points === null ? 'border-amber-300 bg-amber-50' : 'border-slate-300'} rounded px-1.5 py-0.5 text-center"
-              onchange="assaySetHand(${s.id}, '${assayEsc(c.probId)}', this.value, ${h.worth})" onkeydown="assayHandKey(event, this)">${s.result.form !== 'A' && h.n !== c.n ? `<div class="text-[10px] text-slate-400">Q${h.n} on Form ${assayEsc(s.result.form)}</div>` : ''}</td>`;
+              onchange="assaySetHand(${s.id}, '${assayEsc(c.probId)}', this.value, ${h.worth})" onkeydown="assayHandKey(event, this)">${s.result.form !== 'A' && !c.extra && h.n !== c.n ? `<div class="text-[10px] text-slate-400">Q${h.n} on Form ${assayEsc(s.result.form)}</div>` : ''}</td>`;
         }).join('');
         return `<tr class="border-t border-slate-100">
           <td class="px-2 py-1">${assayEsc(assayPeriod(s))}</td>
