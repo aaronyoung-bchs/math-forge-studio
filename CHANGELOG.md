@@ -9,7 +9,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 ---
 
 ## Build 2026-12-21c
-*Smithy: Step 11.6, rubric criteria (part 3) · commit (pending)*
+*Smithy: Step 11.6, rubric criteria (part 3) · commit 268c956*
 
 **Points by learning target** at the bottom of **✅ Check Answer Key** (Print / PDF menu).
 - Every point on the worksheet is counted toward its learning targets, split by C / P / M.
