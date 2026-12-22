@@ -8,6 +8,25 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-21d
+*Smithy + Assay: parallel-form link (Step 11.6) · commit (pending)*
+
+**On a form you change** ("Forms I'll change", or an unlinked form), each question now shows which Form A question it stands for.
+- A copied question already knew this, even after you change its numbers. The card now shows it: **= A #4**.
+- A question you added or rewrote on that form shows **Not on Form A**. Use its menu to point it at the Form A question it stands for. Assay then lines its results up with that question, and its learning targets come from Form A's question.
+- If another question on the form already stands for that Form A question, you're asked first, and that one becomes "Not on Form A". Undo puts both back.
+
+**⊞ Compare forms** (in the forms bar): every Form A question beside its number, key and points on each form.
+- Shaded: a question missing from a form, a point total that differs from Form A's, or a different question type.
+- Questions that aren't on Form A are listed below the table.
+
+**Assay: forms you changed are lined up more carefully in Analysis.**
+- Multiple-choice answers are matched to Form A's choices by their text. A shuffled copy now pools "chose C" correctly.
+- When a form has its own choices or its own grid-in key (new numbers), its students count in **Correct**. They are left out of **Answers chosen** and the wrong-answer notes, and a note says how many. Before, those answers were pooled by letter, which mixed different choices.
+- No change to either file format.
+
+---
+
 ## Build 2026-12-21c
 *Smithy: Step 11.6, rubric criteria (part 3) · commit 268c956*
 

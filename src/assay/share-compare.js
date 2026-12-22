@@ -41,6 +41,7 @@
         const counts = {};
         let blank = 0;
         got.forEach(x => {
+          if (x.r.apart) return;   // a changed form's own choices: in percent correct only
           const v = x.r.value;
           if (v === null || v === undefined || v === '') { blank++; return; }
           if (row.kind === 'selectall') String(v).split('').forEach(L => { counts[L] = (counts[L] || 0) + 1; });

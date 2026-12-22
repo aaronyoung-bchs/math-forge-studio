@@ -58,5 +58,6 @@ anvil/forms-panel.js
 anvil/tag-questions.js
 anvil/answer-details.js
 anvil/rubric-editor.js
+anvil/form-links.js
 present/present-mode.js
 anvil/end.html

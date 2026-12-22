@@ -23,6 +23,39 @@
       }).sort().join('');
     }
 
+    // A changed form (not linked): its choices can't be lined up through a stored shuffle. They are matched to
+    // Form A's by their text; a question whose choices (or grid-in key) differ from Form A's is "apart": it counts in
+    // percent correct, but its answers aren't pooled with Form A's in "answers chosen".
+    // Returns, per question id: null (same as Form A), { map: [Form A index for each own index] }, or 'apart'.
+    const assayChangedFormCache = new Map();
+    function assayChangedFormLineup(form) {
+      if (!form || form.letter === 'A') return null;
+      const f = (typeof worksheetForms !== 'undefined' ? worksheetForms : []).find(x => x.letter === form.letter);
+      if (!f || f.linked) return null;
+      const cacheKey = assayQuiz.testId + '|' + form.letter;
+      if (assayChangedFormCache.has(cacheKey) && assayChangedFormCache.get(cacheKey).quiz === assayQuiz) return assayChangedFormCache.get(cacheKey).out;
+      const plain = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+      const aById = new Map(assayQuiz.forms[0].list.map(p => [p.id, p]));
+      const out = new Map();
+      for (const p of form.list) {
+        const q = aById.get(p.id);
+        if (!q || isSection(p)) continue;
+        if (p.qType === 'mc' && q.qType === 'mc') {
+          const aText = q.mcChoices.map(plain);
+          const map = p.mcChoices.map(c => aText.indexOf(plain(c)));
+          const ok = map.length === aText.length && map.every(i => i >= 0) && new Set(map).size === map.length;
+          out.set(p.id, !ok ? 'apart' : map.every((v, i) => v === i) ? null : { map });
+        } else if (p.qType === 'matching' && q.qType === 'matching') {
+          const same = p.matchPairs.length === q.matchPairs.length && p.matchPairs.every((x, i) => plain(x.left) === plain(q.matchPairs[i].left) && plain(x.right) === plain(q.matchPairs[i].right));
+          out.set(p.id, same ? null : 'apart');
+        } else if (p.gridIn || q.gridIn) {
+          out.set(p.id, p.gridIn && q.gridIn && String(p.gridIn.answer).trim() === String(q.gridIn.answer).trim() ? null : 'apart');
+        }
+      }
+      assayChangedFormCache.set(cacheKey, { quiz: assayQuiz, out });
+      return out;
+    }
+
     // One sheet, lined up with Form A: { pct, byQuestion: Map(probId → { earned, worth }), rows: Map(rowKey → { value, correct }) }
     function assaySheetAnalysis(sheet) {
       const g = assayGrade(sheet);
@@ -33,12 +66,15 @@
       const byId = new Map(form.list.map(p => [p.id, p]));
       const rows = new Map();
       const perQ = new Map();
+      const lineup = assayChangedFormLineup(form);
       form.layout.rows.forEach((row, i) => {
-        if (!inA.has(row.probId)) return;   // a separate copy (not linked to Form A) can't be lined up
+        if (!inA.has(row.probId)) return;   // a question added on a changed form (not on Form A) can't be lined up
         const r = g.rows[i];
         const key = row.probId + (row.kind === 'match' ? ':' + row.item : '');
-        const value = row.kind === 'grid' ? r.value : assayLetterToA(form, row.probId, r.value);
-        rows.set(key, { value, correct: r.correct });
+        const how = lineup ? lineup.get(row.probId) : null;
+        let value = row.kind === 'grid' ? r.value : assayLetterToA(form, row.probId, r.value);
+        if (how && how.map && value) value = String(value).split('').map(c => { const k = how.map[c.charCodeAt(0) - 65]; return k === undefined ? c : String.fromCharCode(65 + k); }).sort().join('');
+        rows.set(key, { value, correct: r.correct, apart: how === 'apart' });
         const q = perQ.get(row.probId) || { right: 0, total: 0 };
         q.total++;
         if (r.correct) q.right++;
@@ -139,7 +175,9 @@
         }
         // What was chosen
         const counts = new Map();
-        got.forEach(x => { const v = x.r.value === null || x.r.value === undefined || x.r.value === '' ? '∅' : String(x.r.value); counts.set(v, (counts.get(v) || 0) + 1); });
+        const apart = got.filter(x => x.r.apart).length;
+        const pooled = got.length - apart;
+        got.filter(x => !x.r.apart).forEach(x => { const v = x.r.value === null || x.r.value === undefined || x.r.value === '' ? '∅' : String(x.r.value); counts.set(v, (counts.get(v) || 0) + 1); });
         let choices;
         if (row.kind === 'grid') {
           const wrong = [...counts].filter(([v]) => v !== '∅' && !gridAnswerCorrect(v, p.gridIn || {})).sort((x, y) => y[1] - x[1]).slice(0, 3);
@@ -148,7 +186,7 @@
           const letters = row.letters.map(L => {
             const c = row.kind === 'selectall' ? [...counts].filter(([v]) => v.includes(L)).reduce((s, [, c2]) => s + c2, 0) : (counts.get(L) || 0);
             const isKey = String(keyShown).replace(/[,\s]/g, '').includes(L);
-            return `<span class="inline-block min-w-[2.6rem] mr-1 px-1 rounded ${isKey ? 'bg-emerald-100 text-emerald-900 font-semibold' : c && got.length && c / got.length >= 0.25 ? 'bg-rose-100 text-rose-900 font-semibold' : ''}">${L}: ${c}</span>`;
+            return `<span class="inline-block min-w-[2.6rem] mr-1 px-1 rounded ${isKey ? 'bg-emerald-100 text-emerald-900 font-semibold' : c && pooled && c / pooled >= 0.25 ? 'bg-rose-100 text-rose-900 font-semibold' : ''}">${L}: ${c}</span>`;
           }).join('');
           choices = letters + (row.kind === 'selectall' ? '<span class="text-slate-400"> (each letter marked)</span>' : '');
         }
@@ -161,20 +199,21 @@
         const withNote = (text, note) => (note ? `${text}: “${note}”` : text);
         if (row.kind === 'mc') {
           const top = [...counts].filter(([v]) => v !== '∅' && v !== String(keyShown)).sort((x, y) => y[1] - x[1])[0];
-          if (top && got.length && top[1] / got.length >= 0.25) notes.push(withNote(`many chose ${top[0]}`, letterNote(top[0])));
+          if (top && pooled && top[1] / pooled >= 0.25) notes.push(withNote(`many chose ${top[0]}`, letterNote(top[0])));
         } else if (row.kind === 'selectall') {
           const keyLetters = String(keyShown).replace(/[,\s]/g, '');
           row.letters.filter(L => !keyLetters.includes(L)).forEach(L => {
             const c = [...counts].filter(([v]) => v.includes(L)).reduce((s2, [, c2]) => s2 + c2, 0);
-            if (got.length && c / got.length >= 0.25) notes.push(withNote(`many marked ${L}`, letterNote(L)));
+            if (pooled && c / pooled >= 0.25) notes.push(withNote(`many marked ${L}`, letterNote(L)));
           });
         } else if (row.kind === 'grid') {
           const top = [...counts].filter(([v]) => v !== '∅' && !gridAnswerCorrect(v, p.gridIn || {})).sort((x, y) => y[1] - x[1])[0];
-          if (top && got.length && top[1] / got.length >= 0.25) { const w = gridWrongMatch(p, top[0]); notes.push(withNote(`many wrote ${top[0]}`, w && w.note)); }
+          if (top && pooled && top[1] / pooled >= 0.25) { const w = gridWrongMatch(p, top[0]); notes.push(withNote(`many wrote ${top[0]}`, w && w.note)); }
         } else {   // matching: no notes yet
           const top = [...counts].filter(([v]) => v !== '∅' && v !== String(keyShown)).sort((x, y) => y[1] - x[1])[0];
-          if (top && got.length && top[1] / got.length >= 0.25) notes.push(`many chose ${top[0]}`);
+          if (top && pooled && top[1] / pooled >= 0.25) notes.push(`many chose ${top[0]}`);
         }
+        if (apart) notes.push(`${apart} on a changed form with its own ${row.kind === 'grid' ? 'answer' : 'choices'}: counted in Correct, not in the answers`);
         // (when nearly everyone got it right, the groups can't differ, so no warning)
         if (D !== null && D < 0.1 && pct !== null && pct < 90) notes.push('top scorers did no better: check the question and key');
         return [row.q, `<tr class="border-t border-slate-100 align-top">

@@ -672,6 +672,20 @@
     </div>
   </div>
 
+  <!-- COMPARE FORMS (parallel-form link): every Form A question beside its number, key and points on each form -->
+  <div id="forms-table-modal" class="no-print fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="if(event.target === this) closeFormsTable()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200">
+        <h2 class="text-base font-bold text-slate-900">Compare forms</h2>
+        <button type="button" onclick="closeFormsTable()" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer" aria-label="Close">×</button>
+      </div>
+      <div id="forms-table-body" class="p-5 overflow-auto text-sm text-slate-800"></div>
+      <div class="px-5 py-3 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeFormsTable()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">Done</button>
+      </div>
+    </div>
+  </div>
+
   <!-- The rubric sheet while it prints; empty the rest of the time -->
   <div id="rubric-sheet-print"></div>
 

@@ -717,6 +717,7 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
                   #${qNum}
                 </span>
+                ${formLinkChipHTML(prob)}
                 ${questionTargets(prob).length ? `<button type="button" onclick="openTagQuestions('${prob.id}')" title="Learning targets${questionStandards(prob).length ? ' · ' + escapeXML(questionStandards(prob).join(', ')) : ''} (click to change)" class="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded cursor-pointer">LT ${escapeXML(questionTargets(prob).join(', '))}</button>` : ''}
                 ${answerNoteCount(prob) ? `<button type="button" onclick="openAnswerDetails('${prob.id}')" title="Wrong-answer notes (click to change)" class="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded cursor-pointer">📝 ${answerNoteCount(prob)}</button>` : ''}
                 ${rubricCardButtonHTML(prob)}

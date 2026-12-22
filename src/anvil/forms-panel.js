@@ -236,6 +236,7 @@
         inner.innerHTML = `<span class="font-bold text-slate-500 uppercase tracking-wider text-[10px] mr-0.5">Forms</span>
           ${['A', ...worksheetForms.map(x => x.letter)].map(tab).join('')}
           ${worksheetForms.length < FORM_LETTERS.length - 1 ? btn('openFormsPanel()', '+', 'Add more forms', 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50') : ''}
+          ${btn('openFormsTable()', '⊞ Compare forms', 'Every form side by side: which Form A question each one stands for, with its key and points')}
           ${actions}`;
       }
       applyFormLock();
