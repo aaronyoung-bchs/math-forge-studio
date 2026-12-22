@@ -8,6 +8,23 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-21c
+*Smithy: Step 11.6, rubric criteria (part 3) · commit (pending)*
+
+**Points by learning target** at the bottom of **✅ Check Answer Key** (Print / PDF menu).
+- Every point on the worksheet is counted toward its learning targets, split by C / P / M.
+- A rubric criterion counts toward its own target if it has one, otherwise toward its question's targets. Bubble-sheet questions and untagged criteria count under **Not tagged**.
+- A target with no points is highlighted. Other targets in the same unit of your target list show as 0, so a gap is easy to see.
+- Points with no target are listed on their own row.
+
+**📋 Print Rubric Sheet** (Print / PDF menu, or in the Rubrics dialog): the criteria for every question you grade by hand.
+- For each question: its text and points, then each criterion with its tag, target, the key's look-for value, any earn / don't-earn examples, and a ✓ box.
+- A line at the top states your grading principles. Change it at the bottom of the Rubrics dialog; this browser keeps it, and **Reset** brings back the default.
+- It prints the form you're on, so a form with its own numbers shows its own look-for values. For teachers only.
+- No change to the file format.
+
+---
+
 ## Build 2026-12-21b
 *Assay: Step 11.6, rubric criteria (part 2) · commit 7f595ed*
 

@@ -427,6 +427,22 @@
       body.printing-wrong-key > *:not(#wrong-key-print) { display: none !important; }
       body.printing-wrong-key #wrong-key-print { display: block !important; }
     }
+    /* Rubric sheet (Step 11.6 part 3): same rules as the wrong-answer key, plus its own blocks */
+    #rubric-sheet-print { display: none; }
+    @media print {
+      body.printing-rubric-sheet > *:not(#rubric-sheet-print) { display: none !important; }
+      body.printing-rubric-sheet #rubric-sheet-print { display: block !important; }
+    }
+    .rs-sheet .rs-principles { margin: 0 0 4px; padding: 4px 8px; border: 1px solid #94a3b8; border-radius: 4px; font-size: 11.5px; }
+    .rs-sheet .rs-block { break-inside: avoid; margin: 10px 0 0; }
+    .rs-sheet .rs-head { font-size: 13px; border-top: 1.5px solid #0f172a; padding-top: 4px; }
+    .rs-sheet .rs-pts { color: #475569; }
+    .rs-sheet .rs-lt { font-size: 10px; color: #047857; }
+    .rs-sheet .rs-q { font-size: 12.5px; margin: 2px 0 4px; }
+    .rs-sheet .rs-tag { font-weight: 700; width: 28px; }
+    .rs-sheet .rs-look { font-family: ui-monospace, monospace; color: #047857; width: 22%; }
+    .rs-sheet .rs-box { width: 22px; border-left: 1px solid #cbd5e1; }
+    .rs-sheet .rs-ex { font-size: 10.5px; color: #475569; margin-top: 1px; }
     .wk-sheet { font: 12px/1.35 'Inter', system-ui, sans-serif; color: #0f172a; }
     .wk-sheet h1 { font: 700 18px 'STIX Two Text', Georgia, serif; margin: 0 0 2px; }
     .wk-sheet .wk-sub { color: #475569; margin: 0 0 8px; }

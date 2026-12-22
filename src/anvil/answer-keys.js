@@ -144,7 +144,7 @@
         <table class="w-full text-left text-[13px] mt-3">
           <thead><tr class="text-[11px] uppercase tracking-wider text-slate-500"><th class="pb-1 pr-3">#</th><th class="pb-1 pr-3">Type</th><th class="pb-1 pr-3">Key</th><th class="pb-1">Check</th></tr></thead>
           <tbody>${rowsHTML}</tbody>
-        </table>` : '');
+        </table>` : '') + rubricCoverageHTML(problems);
       modal.classList.remove('hidden');
     }
 

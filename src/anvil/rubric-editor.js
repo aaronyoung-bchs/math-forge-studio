@@ -11,6 +11,8 @@
     function openRubrics(focusProbId) {
       rubricChanged = false;
       renderRubrics();
+      const pr = document.getElementById('rubric-principles');
+      if (pr) pr.value = rubricPrinciples();
       document.getElementById('rubric-modal')?.classList.remove('hidden');
       const block = focusProbId ? document.querySelector(`#rubric-modal [data-rubric-prob="${focusProbId}"]`) : null;
       if (block) block.scrollIntoView({ block: 'start' });
@@ -218,3 +220,118 @@
       const modal = document.getElementById('rubric-modal');
       if (modal && !modal.classList.contains('hidden')) closeRubrics();
     });
+
+    // ---------- Coverage by learning target (Step 11.6 part 3, shown in the Answer Key Check) ----------
+    // Every point on the worksheet, counted toward learning targets. A rubric criterion counts toward its own target
+    // if it has one, else its question's; any other question counts all its points toward each of its targets.
+    // C / P / M come from rubric criteria; bubble-sheet questions and untagged criteria are "not tagged".
+    function rubricCoverage(list) {
+      const rows = new Map();
+      const row = code => {
+        if (!rows.has(code)) rows.set(code, { code, qs: new Set(), pts: 0, C: 0, P: 0, M: 0, none: 0 });
+        return rows.get(code);
+      };
+      const loose = { qs: new Set(), pts: 0, C: 0, P: 0, M: 0, none: 0 };
+      let total = 0, num = 0, multi = false;
+      const add = (codes, n, tag, pts) => {
+        const into = codes.length ? codes.map(row) : [loose];
+        for (const r of into) { r.qs.add(n); r.pts += pts; r[tag || 'none'] += pts; }
+      };
+      for (const p of list) {
+        if (isSection(p)) continue;
+        num++;
+        const targets = questionTargets(p);
+        if (targets.length > 1) multi = true;
+        targets.forEach(row);   // a question's target shows even if its criteria all count elsewhere
+        const crit = takesRubric(p) ? rubricCriteria(p) : [];
+        if (crit.length) crit.forEach(c => add(c.target ? [c.target] : targets, num, c.tag, 1));
+        else add(targets, num, '', problemPoints(p));
+        total += problemPoints(p);
+      }
+      // Targets of the same units in the target list, with no points here: shown as 0 so a gap is seen
+      const units = new Set([...rows.keys()].map(c => targetInfo(c)?.unit).filter(Boolean));
+      for (const t of (worksheetTargetList && worksheetTargetList.targets) || []) if (units.has(t.unit) && !rows.has(t.code)) row(t.code);
+      const sorted = [...rows.values()].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+      return { rows: sorted, loose, total, multi };
+    }
+
+    function rubricCoverageHTML(list) {
+      const cov = rubricCoverage(list);
+      if (!cov.rows.length) {
+        return `<div class="mt-5 pt-3 border-t border-slate-200"><h3 class="font-bold text-slate-900">Points by learning target</h3>
+          <p class="text-slate-500">No questions are tagged with learning targets yet (⋯ → Tag Questions).</p></div>`;
+      }
+      const cell = (v, strong) => `<td class="py-1 pr-3 text-right ${v ? (strong ? 'font-semibold' : '') : 'text-slate-300'}">${v ? Math.round(v * 100) / 100 : 0}</td>`;
+      const line = (label, name, r) => `<tr class="border-t border-slate-100 ${r.pts ? '' : 'bg-amber-50/70'}">
+          <td class="py-1 pr-3"><b>${label}</b>${name ? ` <span class="text-xs text-slate-500">${escapeXML(name)}</span>` : ''}</td>
+          <td class="py-1 pr-3 text-xs text-slate-600">${r.qs.size ? [...r.qs].join(', ') : '<span class="text-amber-800">none</span>'}</td>
+          ${cell(r.pts, true)}${cell(r.C)}${cell(r.P)}${cell(r.M)}${cell(r.none)}</tr>`;
+      const zero = cov.rows.filter(r => !r.pts).length;
+      return `<div class="mt-5 pt-3 border-t border-slate-200"><h3 class="font-bold text-slate-900">Points by learning target</h3>
+        <p class="text-xs text-slate-500">Every point on the worksheet (${cov.total} in all). Rubric criteria count toward their own target, or their question’s. C / P / M come from rubric criteria; bubble-sheet questions and criteria with no tag are under “Not tagged”.${cov.multi ? ' A question with two targets counts toward both, so the column doesn’t add up to the total.' : ''}${zero ? ` <span class="text-amber-800 font-semibold">${zero} target${zero === 1 ? ' has' : 's have'} no points.</span>` : ''}</p>
+        <table class="w-full text-left text-[13px] mt-2">
+          <thead><tr class="text-[11px] uppercase tracking-wider text-slate-500"><th class="pb-1 pr-3">Target</th><th class="pb-1 pr-3">Questions</th><th class="pb-1 pr-3 text-right">Points</th><th class="pb-1 pr-3 text-right" title="Conceptual">C</th><th class="pb-1 pr-3 text-right" title="Procedural">P</th><th class="pb-1 pr-3 text-right" title="Communication">M</th><th class="pb-1 pr-3 text-right">Not tagged</th></tr></thead>
+          <tbody>${cov.rows.map(r => line('LT ' + escapeXML(r.code), targetInfo(r.code)?.name || '', r)).join('')}${cov.loose.pts ? line('No target', '', cov.loose) : ''}</tbody>
+        </table></div>`;
+    }
+
+    // ---------- The rubric sheet (Step 11.6 part 3): criteria by question, for grading or a PLC ----------
+    const RUBRIC_PRINCIPLES_KEY = 'math_forge_rubric_principles';
+    const RUBRIC_PRINCIPLES_DEFAULT = 'Each criterion is one point, earned or not, and scored on its own. Grade the skill, not the digit: an error carried from an earlier part doesn’t lose the later point. Equivalent forms earn credit.';
+
+    function rubricPrinciples() {
+      try { const v = localStorage.getItem(RUBRIC_PRINCIPLES_KEY); return v === null ? RUBRIC_PRINCIPLES_DEFAULT : v; } catch (e) { return RUBRIC_PRINCIPLES_DEFAULT; }
+    }
+    function setRubricPrinciples(v) {
+      const t = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+      try { if (t === RUBRIC_PRINCIPLES_DEFAULT) localStorage.removeItem(RUBRIC_PRINCIPLES_KEY); else localStorage.setItem(RUBRIC_PRINCIPLES_KEY, t); } catch (e) { /* kept for this visit only */ }
+    }
+    function resetRubricPrinciples() {
+      setRubricPrinciples(RUBRIC_PRINCIPLES_DEFAULT);
+      const box = document.getElementById('rubric-principles');
+      if (box) box.value = RUBRIC_PRINCIPLES_DEFAULT;
+    }
+
+    function rubricSheetHTML() {
+      const title = document.getElementById('worksheet-title-input')?.value || 'Untitled Worksheet';
+      const form = worksheetForms.length ? ` · Form ${activeFormLetter}` : '';
+      const principles = rubricPrinciples();
+      let num = 0;
+      const blocks = [];
+      problems.forEach(p => {
+        if (isSection(p)) return;
+        num++;
+        if (!takesRubric(p)) return;
+        const list = rubricCriteria(p);
+        const pts = problemPoints(p);
+        const head = `<div class="rs-head"><b>${num}.</b> <span class="rs-pts">${pts} point${pts === 1 ? '' : 's'}</span>${questionTargets(p).length ? ` <span class="rs-lt">LT ${escapeXML(questionTargets(p).join(', '))}</span>` : ''}</div>
+          <div class="rs-q math-doc">${p.questionHTML || ''}</div>`;
+        if (!list.length) { blocks.push(`<div class="rs-block">${head}<p class="wk-sub">No rubric yet: graded out of ${pts}.</p></div>`); return; }
+        const rows = list.map((c, i) => {
+          const part = criterionPartLabel(c);
+          const look = criterionLookFor(p, c);
+          const ex = (label, xs) => xs && xs.length ? `<div class="rs-ex"><b>${label}:</b> ${xs.map(escapeXML).join(' · ')}</div>` : '';
+          return `<tr><td class="wk-num">${i + 1}</td><td class="rs-tag">${c.tag || ''}</td>
+            <td>${part ? `(${part}) ` : ''}${escapeXML(criterionText(c))}${c.target ? ` <span class="rs-lt">LT ${escapeXML(c.target)}</span>` : ''}${ex('Earns', c.earns)}${ex('Doesn’t earn', c.misses)}</td>
+            <td class="rs-look">${escapeXML(look)}</td><td class="rs-box"></td></tr>`;
+        }).join('');
+        blocks.push(`<div class="rs-block">${head}<table><thead><tr><th>#</th><th>Tag</th><th>Criterion</th><th>Look for</th><th>✓</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+      });
+      return `<div class="wk-sheet rs-sheet">
+        <h1>${escapeXML(title)}${escapeXML(form)}: rubric</h1>
+        ${principles ? `<p class="rs-principles">${escapeXML(principles)}</p>` : ''}
+        <p class="wk-sub">Tags: C conceptual · P procedural · M communication. For teachers only.</p>
+        ${blocks.join('')}
+      </div>`;
+    }
+
+    function printRubricSheet() {
+      if (!problems.some(p => takesRubric(p))) { showToast('No questions graded by hand to list'); return; }
+      const holder = document.getElementById('rubric-sheet-print');
+      if (!holder) return;
+      holder.innerHTML = rubricSheetHTML();
+      document.body.classList.add('printing-rubric-sheet');
+      const done = () => { document.body.classList.remove('printing-rubric-sheet'); holder.innerHTML = ''; };
+      window.addEventListener('afterprint', done, { once: true });
+      window.print();
+    }
