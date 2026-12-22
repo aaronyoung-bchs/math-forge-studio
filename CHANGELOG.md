@@ -8,6 +8,20 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-21b
+*Assay: Step 11.6, rubric criteria (part 2) · commit (pending)*
+
+**Grade with the rubric in Assay.** A hand-graded question that has rubric criteria (made in the builder: ⋯ → 📋 Rubrics) is graded with checkboxes instead of a typed score.
+- **Hand grading → Q*n* rubric** shows one question for the whole class, in scan order. The criteria sit above the list with their tag, the key's look-for value, and any earn / don't-earn examples.
+- **Keyboard:** click a student's row, press **1–9** to check the criteria they earned, then **Enter** to mark them graded and go to the next student. **↑ ↓** move without grading, and **Delete** sets a row back to not graded. Enter with nothing checked records 0 points.
+- Points for the question are the number of checked criteria. The points grid shows them, and a rubric question's cell opens its rubric page.
+- The one-sheet view (Check sheets) shows the same checkboxes.
+- **Analysis → Rubric criteria:** the percent of graded students who earned each criterion, and the class split by tag (conceptual, procedural, communication). Each student has only a few points of each kind, so read the split for the class, not one student.
+- The results CSV stays points only.
+- The `.assay` file now saves which criteria each student earned (results file format 2). An older version of Assay won't open a format 2 file; this one opens format 1 files as before.
+
+---
+
 ## Build 2026-12-21a
 *Smithy: Step 11.6, rubric criteria (part 1) · commit 7969088*
 
@@ -18,7 +32,7 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 - Optional **Examples**: answers that earn the point, and answers that don't (your settled calls).
 - Cards show a **📋** points count; in Key view, a question with no rubric yet shows **📋 Rubric** to add one, and the rubric shows under the question (on screen only for now).
 - On a worksheet with forms, the rubric is written for Form A and every linked form keeps it. Deleting a part deletes its criteria.
-- Grading by criteria in Assay comes next; for now Assay's hand grading uses the rubric's point total.
+- Grading by criteria in Assay came in Build 2026-12-21b.
 - File format 6: one optional field on questions (`rubric`). Older files open as before.
 
 ---

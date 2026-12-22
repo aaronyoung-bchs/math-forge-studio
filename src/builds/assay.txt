@@ -25,6 +25,7 @@ core/figures/boxplot.js
 core/figures/dotplot-histogram.js
 assay/scan-files.js
 assay/grade-scans.js
+assay/rubric-grading.js
 assay/analysis.js
 assay/share-compare.js
 assay/end.html

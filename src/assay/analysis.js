@@ -84,6 +84,7 @@
       box.innerHTML = assayShareCompareHTML(list) + (notes.length ? `<div class="rounded-lg bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 mb-3">${notes.map(assayEsc).join('<br>')}</div>` : '')
         + assayScoresHTML(list, pf)
         + assayQuestionsHTML(list)
+        + assayCriteriaAnalysisHTML(list)
         + assayTargetsHTML(list)
         + (pf === '*' ? assayPeriodsHTML(list) : '')
         + assayStudentsHTML(list);

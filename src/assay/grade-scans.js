@@ -15,7 +15,7 @@
     function persistWorksheetToStorage() {}
     function saveWorksheetNow() {}
 
-    const ASSAY_FORMAT = 1;
+    const ASSAY_FORMAT = 2;   // 2 (Build 2026-12-21b): sheets keep checked rubric criteria (crit)
     let assayQuiz = null;    // { title, testId, source, worksheet, forms: [{ letter, list, layout, hand }], hasForms, teacherGraded, handCols }
     let assayScans = [];     // batches: [{ id, name, period, added, pages, read, failed, reading }]
     let assaySheets = [];    // [{ id, scanId, page, preview, previewScale, corners, map, result, studentId, answers, checked, hand }]
@@ -444,8 +444,11 @@
     // ---------- Hand grading: one row per sheet, in scan order (the order of the paper stack) ----------
     function assayRenderHand() {
       const box = document.getElementById('assay-view-hand');
+      if (assayHandQ && assayRubricCols().some(c => c.probId === assayHandQ)) { assayRenderHandRubric(box, assayHandQ); return; }
+      assayHandQ = null;
       const pf = assayPeriodFilter();
       const cols = assayQuiz.handCols;
+      const rubricCols = new Set(assayRubricCols().map(c => c.probId));
       const sheets = assaySheets.filter(s => s.result.status === 'read' && (pf === '*' || assayPeriod(s) === pf));
       const head = cols.map(c => `<th class="px-2 py-1.5 text-center">Q${c.n}<div class="font-normal normal-case tracking-normal">of ${c.worth}</div></th>`).join('');
       const body = sheets.map(s => {
@@ -454,6 +457,8 @@
         const cells = cols.map((c, k) => {
           const h = hand.find(x => x.col === c.probId);
           if (!h) return '<td class="px-2 py-1 text-center text-slate-400">—</td>';
+          if (rubricCols.has(c.probId)) return `<td class="px-2 py-1 text-center"><button type="button" onclick="assaySetHandQ('${assayEsc(c.probId)}')" title="Grade Q${c.n} with its rubric"
+              class="text-xs px-2 py-0.5 rounded border cursor-pointer ${h.points === null ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-300 text-slate-700'}">${h.points === null ? 'rubric' : h.points}</button></td>`;
           return `<td class="px-2 py-1 text-center"><input type="number" min="0" max="${h.worth}" step="0.5" value="${h.points ?? ''}"
               data-hand-col="${k}" aria-label="Points for question ${h.n}, student ${assayEsc(s.studentId)}"
               class="assay-hand-input w-16 border ${h.points === null ? 'border-amber-300 bg-amber-50' : 'border-slate-300'} rounded px-1.5 py-0.5 text-center"
@@ -467,7 +472,7 @@
           <td class="px-2 py-1 font-semibold">${g ? `${g.points} / ${g.possible}` : '—'}</td>
         </tr>`;
       }).join('');
-      box.innerHTML = `<p class="text-slate-600 mb-2">Sheets are listed in the order they were scanned, so you can work down your stack of tests. Type the points and press <b>Enter</b> to go to the next student.</p>
+      box.innerHTML = assayHandPickerHTML() + `<p class="text-slate-600 mb-2">Sheets are listed in the order they were scanned, so you can work down your stack of tests. Type the points and press <b>Enter</b> to go to the next student.${rubricCols.size ? ' Questions with a rubric are graded on their own page: pick one above.' : ''}</p>
         <div class="overflow-auto max-h-[75vh] border border-slate-200 rounded-lg">
         <table class="w-full text-left text-sm"><thead class="bg-slate-50 sticky top-0"><tr class="text-xs uppercase tracking-wider text-slate-500">
           <th class="px-2 py-1.5">Period</th><th class="px-2 py-1.5">ID</th><th class="px-2 py-1.5">Form</th>${head}<th class="px-2 py-1.5">Score</th>
@@ -630,7 +635,7 @@
       }).join('');
       const hand = assaySheetHand(s);
       const handHTML = hand.length ? `<div class="mt-2 flex flex-wrap items-center gap-3 text-sm"><span class="text-xs uppercase tracking-wider text-slate-500">Graded by you</span>` +
-        hand.map(h => `<label>Q${h.n} <input type="number" min="0" max="${h.worth}" step="0.5" value="${h.points ?? ''}"
+        hand.map(h => assayColCriteria(h.col).length ? assayDetailCritHTML(s, h) : `<label>Q${h.n} <input type="number" min="0" max="${h.worth}" step="0.5" value="${h.points ?? ''}"
           class="w-16 border ${h.points === null ? 'border-amber-300 bg-amber-50' : 'border-slate-300'} rounded px-1.5 py-0.5 text-center"
           onchange="assaySetHand(${s.id}, '${assayEsc(h.col)}', this.value, ${h.worth})"> <span class="text-slate-500">of ${h.worth}</span></label>`).join('') + '</div>' : '';
       box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -779,7 +784,7 @@
         quiz: { source: assayQuiz.source, testId: assayQuiz.testId, checks: assayQuiz.forms.map(f => ({ form: f.letter, check: f.layout.check })), worksheet: assayQuiz.worksheet },
         batches: assayScans.map(s => ({ id: s.id, name: s.name, period: s.period, added: s.added, pages: s.pages, read: s.read, failed: s.failed })),
         sheets: assaySheets.map(s => ({
-          id: s.id, batch: s.scanId, page: s.page, studentId: s.studentId ?? null, checked: !!s.checked, hand: s.hand || {},
+          id: s.id, batch: s.scanId, page: s.page, studentId: s.studentId ?? null, checked: !!s.checked, hand: s.hand || {}, crit: s.crit || {},
           result: { status: s.result.status, error: s.result.error || null, form: s.result.form || null, code: s.result.code || null, studentId: s.result.studentId ?? null, idDoubt: s.result.idDoubt || null },
           answers: s.answers || null, corners: s.corners || null, previewScale: s.previewScale, preview: s.preview || null
         }))
@@ -807,11 +812,14 @@
         assaySheets = data.sheets.map(s => ({
           id: s.id, scanId: s.batch, page: s.page, studentId: s.studentId ?? undefined, checked: !!s.checked,
           hand: s.hand && typeof s.hand === 'object' ? s.hand : {},
+          crit: assayCleanCrit(s.crit),
           result: { ...s.result, answers: s.answers || undefined },
           answers: Array.isArray(s.answers) ? s.answers : undefined,
           corners: s.corners || null, map: null, previewScale: s.previewScale || 1, preview: s.preview || null
         }));
         assayNextId = Math.max(0, ...assayScans.map(s => s.id), ...assaySheets.map(s => s.id)) + 1;
+        assaySyncAllCritPoints();
+        assayHandQ = null;
         assayOpenSheet = null;
         assayFileName = name;
         assayDirty = false;
