@@ -8,6 +8,15 @@ Each entry says what changed for teachers first, then what was fixed or tested b
 
 ---
 
+## Build 2026-12-22a
+*Smithy: matching items labeled a, b, c · commit (pending)*
+
+**Matching items are now labeled a, b, c instead of 1, 2, 3**, in both matching styles and on the answer key. The bubble sheet has always called them 7a, 7b, 7c, so the test and the bubble sheet now agree. The choices are still A, B, C.
+- Saved worksheets pick up the new labels when you open them. If you typed your own (a), (b), (c) into the items, you can delete them.
+- Bubble sheets didn't change, so ones you've already printed still work.
+
+---
+
 ## Build 2026-12-21e
 *Assay: hand grading on changed forms · commit 461ec5a*
 

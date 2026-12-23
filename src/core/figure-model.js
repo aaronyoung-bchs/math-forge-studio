@@ -106,7 +106,7 @@
 
     // Every figure list in a question: the question's own, one per multi-part part (Step 3.2),
     // and one per side of each matching row (Step 3.3: pair.leftFigures / pair.rightFigures).
-    // label says where the list is ('' for the question, '(b)', 'item 2', 'choice C'); partIndex is -1 unless it's a part.
+    // label says where the list is ('' for the question, '(b)', 'item b', 'choice C'); partIndex is -1 unless it's a part.
     function figureLists(prob) {
       const lists = [{ list: prob.figures || [], label: '', part: null, partIndex: -1 }];
       (prob.multiParts || []).forEach((part, i) => {
@@ -117,7 +117,7 @@
         ['left', 'right'].forEach(side => {
           const key = side + 'Figures';
           if (!Array.isArray(pair[key])) pair[key] = [];
-          lists.push({ list: pair[key], label: side === 'left' ? `item ${i + 1}` : `choice ${seqLetter(i)}`, part: null, partIndex: -1, pair, side });
+          lists.push({ list: pair[key], label: side === 'left' ? `item ${seqLetter(i).toLowerCase()}` : `choice ${seqLetter(i)}`, part: null, partIndex: -1, pair, side });
         });
       });
       return lists;

@@ -1508,7 +1508,7 @@
      * ============================================================================
      */
     // Bump this whenever a new version is published, so every bug report says which build it came from
-    const APP_BUILD = 'Alpha v2 · Build 2026-12-21e';
+    const APP_BUILD = 'Alpha v2 · Build 2026-12-22a';
     const PAGE_START = performance.now();
     const recentActions = [];   // last 40 user actions
     const recentErrors = [];    // last 10 script errors
@@ -2528,7 +2528,7 @@
 
     // Every figure list in a question: the question's own, one per multi-part part (Step 3.2),
     // and one per side of each matching row (Step 3.3: pair.leftFigures / pair.rightFigures).
-    // label says where the list is ('' for the question, '(b)', 'item 2', 'choice C'); partIndex is -1 unless it's a part.
+    // label says where the list is ('' for the question, '(b)', 'item b', 'choice C'); partIndex is -1 unless it's a part.
     function figureLists(prob) {
       const lists = [{ list: prob.figures || [], label: '', part: null, partIndex: -1 }];
       (prob.multiParts || []).forEach((part, i) => {
@@ -2539,7 +2539,7 @@
         ['left', 'right'].forEach(side => {
           const key = side + 'Figures';
           if (!Array.isArray(pair[key])) pair[key] = [];
-          lists.push({ list: pair[key], label: side === 'left' ? `item ${i + 1}` : `choice ${seqLetter(i)}`, part: null, partIndex: -1, pair, side });
+          lists.push({ list: pair[key], label: side === 'left' ? `item ${seqLetter(i).toLowerCase()}` : `choice ${seqLetter(i)}`, part: null, partIndex: -1, pair, side });
         });
       });
       return lists;
@@ -12772,7 +12772,7 @@
             <div class="flex items-center gap-2">
               <span class="font-semibold text-slate-600">Matching Style:</span>
               <select onchange="updateProblemProp('${id}', 'matchStyle', this.value)" class="bg-white border border-slate-300 rounded px-2 py-0.5 font-medium">
-                <option value="blank" ${!isDrawLine ? 'selected' : ''}>Write Letter Blanks (1. ____ )</option>
+                <option value="blank" ${!isDrawLine ? 'selected' : ''}>Write Letter Blanks (a. ____ )</option>
                 <option value="lines" ${isDrawLine ? 'selected' : ''}>Draw Connecting Lines (•   •)</option>
               </select>
             </div>
@@ -12784,23 +12784,24 @@
           <div class="mt-3 space-y-2">
             ${prob.matchPairs.map((pair, idx) => {
               const letter = seqLetter(idx);
+              const item = letter.toLowerCase();   // items are a, b, c, as on the bubble sheet (7a, 7b, 7c)
               const ansVal = showAnswerKey ? escapeXML(pair.answerLetter || '') : '';
               // Step 3.3: a small figure beside an item's text, on either side
               const sideFigs = side => pair[side + 'Figures'] || [];
               const matchFigHTML = side => sideFigs(side).map(f => `<div class="match-fig shrink-0">${renderFigureBoxHTML(f, { compact: true, highlight: f.open })}</div>`).join('');
-              const matchFigButton = side => sideFigs(side).length ? '' : `<button type="button" onclick="addFigureToMatchItem('${id}', ${idx}, '${side}')" title="Add a figure to ${side === 'left' ? 'item ' + (idx + 1) : 'choice ' + letter}" class="no-print shrink-0 text-[10px] font-semibold text-slate-400 hover:text-indigo-700 border border-transparent hover:border-slate-200 rounded px-1 py-0.5 cursor-pointer">+ Fig</button>`;
+              const matchFigButton = side => sideFigs(side).length ? '' : `<button type="button" onclick="addFigureToMatchItem('${id}', ${idx}, '${side}')" title="Add a figure to ${side === 'left' ? 'item ' + item : 'choice ' + letter}" class="no-print shrink-0 text-[10px] font-semibold text-slate-400 hover:text-indigo-700 border border-transparent hover:border-slate-200 rounded px-1 py-0.5 cursor-pointer">+ Fig</button>`;
               const openEditors = '';   // Aaron 2026-12-18: figure settings open in the side panel
               return `
                 <div class="grid grid-cols-12 items-center gap-2">
                   <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex flex-wrap items-center gap-2">
                     ${!isDrawLine ? `
-                      <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${idx + 1}.</span>
-                      <input type="text" maxlength="2" value="${ansVal}" data-match-ans="line" data-idx="${idx}" onkeydown="matchAnswerKeydown(event, this, '${id}', ${idx})" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" title="Answer Key Letter for #${idx + 1}" class="w-9 text-center border-b-2 border-slate-800 font-serif font-bold text-sm bg-transparent focus:outline-none ${showAnswerKey ? 'text-rose-700' : 'text-transparent'}"/>
+                      <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${item}.</span>
+                      <input type="text" maxlength="2" value="${ansVal}" data-match-ans="line" data-idx="${idx}" onkeydown="matchAnswerKeydown(event, this, '${id}', ${idx})" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" title="Answer key letter for item ${item}" class="w-9 text-center border-b-2 border-slate-800 font-serif font-bold text-sm bg-transparent focus:outline-none ${showAnswerKey ? 'text-rose-700' : 'text-transparent'}"/>
                     ` : `
-                      <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${idx + 1}.</span>
+                      <span class="font-serif font-semibold text-sm text-slate-800 shrink-0">${item}.</span>
                     `}
                     ${matchFigHTML('left')}
-                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="left" data-placeholder="Left item ${idx + 1}..." oninput="handleSmartAutoFormat(this, event)" class="match-text math-doc flex-1 ${sideFigs('left').length ? 'min-w-[9rem]' : 'min-w-0'} text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.left}</div>
+                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="left" data-placeholder="Item ${item}..." oninput="handleSmartAutoFormat(this, event)" class="match-text math-doc flex-1 ${sideFigs('left').length ? 'min-w-[9rem]' : 'min-w-0'} text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.left}</div>
                     ${matchFigButton('left')}
                   </div>
 
@@ -12815,7 +12816,7 @@
                   <div class="${isDrawLine ? 'col-span-5' : 'col-span-6'} flex flex-wrap items-center gap-2">
                     <span class="font-serif font-bold text-sm text-slate-800 shrink-0">${letter}.</span>
                     ${matchFigHTML('right')}
-                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="right" data-placeholder="Right choice ${letter}..." oninput="handleSmartAutoFormat(this, event)" class="match-text math-doc flex-1 ${sideFigs('right').length ? 'min-w-[9rem]' : 'min-w-0'} text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.right}</div>
+                    <div contenteditable="true" data-rich-editable="true" data-prob-id="${id}" data-field="matchPairs" data-sub-idx="${idx}" data-sub-key="right" data-placeholder="Choice ${letter}..." oninput="handleSmartAutoFormat(this, event)" class="match-text math-doc flex-1 ${sideFigs('right').length ? 'min-w-[9rem]' : 'min-w-0'} text-[15px] px-2 py-1 rounded border border-slate-200 bg-white min-h-[30px]">${pair.right}</div>
                     ${matchFigButton('right')}
                     ${prob.matchPairs.length > 2 ? `<button type="button" onclick="removeTemplateItem('${id}', 'matching', ${idx})" class="no-print text-slate-400 hover:text-rose-600 font-bold cursor-pointer">×</button>` : ''}
                   </div>
@@ -12829,7 +12830,7 @@
               <span class="font-bold uppercase tracking-wider text-rose-700">Answer Key Mapping:</span>
               ${prob.matchPairs.map((pair, idx) => `
                 <label class="flex items-center gap-1 font-semibold text-rose-900">
-                  <span>${idx + 1} →</span>
+                  <span>${seqLetter(idx).toLowerCase()} →</span>
                   <input type="text" maxlength="2" value="${escapeXML(pair.answerLetter || '')}" data-match-ans="panel" data-idx="${idx}" onkeydown="matchAnswerKeydown(event, this, '${id}', ${idx})" oninput="setMatchAnswer('${id}', ${idx}, this.value, false)" onchange="setMatchAnswer('${id}', ${idx}, this.value, true)" class="w-7 text-center bg-white border border-rose-300 rounded font-bold uppercase"/>
                 </label>
               `).join('')}
